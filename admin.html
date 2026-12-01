@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>진행자 · 우리반 오락실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.hdr{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 18px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.hdr b{font:400 22px "Black Han Sans";color:var(--yel)}
+.hdr .code{font:400 22px "Black Han Sans";background:var(--card);padding:4px 12px;border-radius:10px}
+.wrap{max-width:1500px;margin:0 auto;padding:18px}
+.console{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:16px;align-items:start}
+@media(max-width:1250px){.console{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.right{grid-column:1/-1}}
+@media(max-width:800px){.console{grid-template-columns:1fr}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{min-height:38px;font-size:14px;padding:0 12px;background:var(--bg2)}
+.tabs button.on{background:var(--yel);color:#1a1626}
+.left .ggrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){.left .ggrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.left .gc{min-height:100px;padding:12px 10px 10px}.left .gc b{font-size:16px}
+.pnl{background:var(--card);border-radius:18px;padding:16px;border:1px solid var(--line)}
+.pnl+.pnl{margin-top:14px}
+.stat{font:400 18px "Black Han Sans";padding:6px 12px;border-radius:10px;background:var(--bg2);display:inline-block}
+.stat.play{background:var(--green);color:#0e2a1d}.stat.pause{background:var(--yel);color:#1a1626}.stat.closed{background:var(--red)}
+.ctrls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.ctrls button{min-height:52px}
+.kbd{font:700 11px monospace;opacity:.7;margin-left:4px}
+.script{font:700 var(--fs,26px)/1.55 "Gothic A1";background:var(--bg2);border-radius:14px;padding:18px;min-height:180px;white-space:pre-wrap;border-left:6px solid var(--yel)}
+.next{font-size:15px;color:var(--mut);background:var(--bg2);border-radius:12px;padding:10px 12px;margin-top:10px}
+.steps{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.steps span{font-size:12px;font-weight:800;padding:4px 8px;border-radius:8px;background:var(--bg2);color:var(--mut);cursor:pointer}
+.steps span.on{background:var(--yel);color:#1a1626}.steps span.past{color:var(--green)}
+.mini .lane{grid-template-columns:minmax(0,6em) minmax(0,1fr) 3.5em;gap:8px}
+.mini .lane .nm{font-size:16px}.mini .lane .tr{height:22px}.mini .lane .fl::after{display:none}.mini .lane .pt{font-size:18px}
+.prow{display:grid;grid-template-columns:2em minmax(0,1fr) 5.2em 5.6em auto;gap:6px;align-items:center;padding:6px;border-radius:10px;background:var(--bg2);margin-bottom:6px}
+.prow.cur{outline:2px solid var(--yel)}
+.prow input,.prow select{padding:5px 6px;font-size:14px;min-height:34px}
+.prow .acts{display:flex;gap:3px}
+.prow .acts button{min-height:32px;padding:0 8px;font-size:13px}
+.flow{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.flow span{flex:none;font-size:12px;font-weight:800;padding:6px 10px;border-radius:10px;background:var(--bg2);color:var(--mut);white-space:nowrap}
+.flow span.on{background:var(--yel);color:#1a1626}.flow span.past{color:var(--green)}
+.modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:60;padding:16px}
+.modal>div{background:var(--card);border-radius:20px;padding:22px;max-width:min(760px,96vw);width:100%;max-height:90vh;overflow:auto;border:1px solid var(--line)}
+.evlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.evlist>h3,.evlist>.row,.evlist>.sm2,.evlist>p{grid-column:1/-1}.evg{display:contents}
+.ev{background:var(--card);border-radius:16px;padding:16px;border-top:5px solid var(--gc,var(--yel));display:flex;flex-direction:column;gap:8px}
+.tm{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:6px;margin-bottom:6px}
+.tm input[type=color]{width:54px;height:42px;border-radius:10px;border:2px solid var(--line);background:var(--bg2);padding:2px}
+canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;display:block}
+.sm2{font-size:13px;color:var(--mut)}
+.scrl{max-height:340px;overflow:auto}
+</style>
+</head>
+<body>
+<!-- 로그인 -->
+<section id="v-login" class="wrap" hidden style="max-width:440px;margin-top:8vh">
+  <h1 style="color:var(--yel)">우리반 오락실</h1>
+  <p class="sm2" style="margin:6px 0 18px">학교 행사용 실시간 팀 게임 · 진행자(교사) 로그인</p>
+  <form id="lf" class="pnl">
+    <label class="f" for="le">아이디</label><input class="t" id="le" autocomplete="username" autocapitalize="none" required placeholder="가입한 아이디 (예전 이메일 계정은 이메일)">
+    <label class="f" for="lp">비밀번호</label><input class="t" id="lp" type="password" autocomplete="current-password" required>
+    <div class="row" style="margin-top:14px"><button class="pri" style="flex:1">로그인</button><button type="button" class="ghost" id="su">처음이에요 (회원가입)</button></div>
+    <p class="sm2" id="lm" style="margin-top:10px"></p>
+  </form>
+  <form id="sf" class="pnl" hidden>
+    <h3 style="margin-bottom:4px">선생님 회원가입</h3><p class="sm2" style="margin-bottom:6px">이메일 인증 없이 바로 가입돼요. 관리자가 승인하면 쓸 수 있어요.</p>
+    <label class="f" for="sid">아이디 (영어 소문자·숫자 3~20자)</label><input class="t" id="sid" autocomplete="username" autocapitalize="none" maxlength="20" placeholder="예: hong2026">
+    <label class="f" for="spw">비밀번호 (6자 이상)</label><input class="t" id="spw" type="password" autocomplete="new-password" maxlength="64">
+    <label class="f" for="spw2">비밀번호 확인</label><input class="t" id="spw2" type="password" autocomplete="new-password" maxlength="64">
+    <label class="f" for="snm">이름</label><input class="t" id="snm" maxlength="30" placeholder="예: 홍길동">
+    <label class="f" for="ssc">학교</label><input class="t" id="ssc" maxlength="40" placeholder="예: 현화고등학교">
+    <div class="row" style="margin-top:14px"><button class="pri" style="flex:1">가입하기</button><button type="button" class="ghost" id="sback">← 로그인으로</button></div>
+    <p class="sm2" id="sm" style="margin-top:10px"></p>
+  </form>
+  <p class="sm2" style="margin-top:12px">선생님 계정은 가입 후 <b style="color:var(--yel)">관리자 승인</b>을 받아야 쓸 수 있어요. 비밀번호를 잊으면 관리자에게 초기화를 요청하세요.<br>학생은 로그인하지 않아요. 큰 화면의 QR로 바로 들어옵니다.</p>
+</section>
+
+<!-- 승인 대기 -->
+<section id="v-wait" class="wrap" hidden style="max-width:520px;margin-top:10vh;text-align:center">
+  <h1 style="color:var(--yel)">우리반 오락실</h1>
+  <div class="pnl" style="margin-top:16px"><h2 id="wt" style="margin-bottom:8px">승인을 기다리고 있어요</h2><p class="sm2" id="wd" style="line-height:1.7"></p>
+  <div class="row" style="justify-content:center;margin-top:14px"><button class="pri" id="wr">승인 확인하기</button><button class="ghost" id="wo">로그아웃</button></div></div>
+</section>
+
+<!-- 행사 목록 -->
+<section id="v-events" hidden>
+  <div class="hdr"><b>우리반 오락실</b><div class="row"><span class="sm2" id="who"></span><button class="ghost sm" id="lo">로그아웃</button></div></div>
+  <div class="wrap">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>내 행사</h2><div class="row" style="gap:8px"><button class="ghost sm" id="fbl">💬 게임 피드백</button><button class="ghost sm" id="stf" hidden>👩‍🏫 교사 계정 관리</button><button class="pri" id="nev">+ 새 행사 만들기</button></div></div>
+    <div class="evlist" id="evl"></div>
+  </div>
+</section>
+
+<!-- 진행 화면 -->
+<section id="v-con" hidden>
+  <div class="hdr">
+    <div class="row"><button class="ghost sm" id="back">← 행사 목록</button><b id="et"></b><span class="code" id="ec"></span></div>
+    <div class="row"><button class="sm" id="hpc" title="들어온 학생 명단 보기" style="background:#2ee6a6;color:#10241c;font-weight:800">👥 <span id="hpcn">0</span>명 들어옴</button><button class="sm" id="qrb">참가 QR</button><button class="sm" id="endb" style="background:#ff5a5f;color:#fff">🏁 행사 종료</button><button class="sm ghost" id="rstb">🔄 리셋</button><button class="sm ghost" id="fbl2">💬 피드백 모아 보기</button><a class="sm" id="dlink" target="_blank" rel="noopener"><button class="sm pri" type="button">전광판 열기 ↗</button></a><span class="sm2"><i class="dot" id="cdot" style="background:#888"></i> <span id="ctx">연결 중</span></span><span class="sm2">Space 다음 · Esc 일시정지 · R 재시작 · F 전체화면 · ←→ 멘트</span></div>
+  </div>
+  <div class="console">
+    <!-- 왼쪽 -->
+    <div class="left">
+      <div class="tabs" id="tabs">
+        <button data-t="games" class="on">게임 28</button><button data-t="prog">🎤 자동 진행</button><button data-t="board">점수판</button><button data-t="draw">경품 추첨</button><button data-t="cer">시상식</button><button data-t="set">행사 설정</button>
+      </div>
+      <div id="t-games"><div class="row" style="margin-bottom:10px"><select id="cf" style="width:auto"><option value="">전체 유형</option></select><select id="alv" style="width:auto"><option value="">난이도 한번에 바꾸기</option><option value="1">모든 게임 쉬움</option><option value="2">모든 게임 보통</option><option value="3">모든 게임 어려움</option></select><span class="sm2">카드를 누르면 가운데에서 진행할 수 있어요</span></div><div class="ggrid" id="gg"></div></div>
+      <div id="t-prog" hidden></div>
+      <div id="t-board" hidden></div>
+      <div id="t-draw" hidden></div>
+      <div id="t-cer" hidden></div>
+      <div id="t-set" hidden></div>
+    </div>
+    <!-- 가운데 -->
+    <div class="center">
+      <div class="pnl" id="flowp" hidden><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>자동 진행 중</b><div class="row"><button class="sm" id="fprev">◀ 이전 순서</button><button class="sm" id="fnext">다음 순서 ▶</button><button class="sm ghost" id="foff">자동 진행 끄기</button></div></div><div class="flow" id="flow"></div></div>
+      <div class="pnl" id="gp"></div>
+      <div class="pnl" id="rosp"><div class="row" style="justify-content:space-between"><b>들어온 학생 <span id="rosn" style="color:var(--yel)">0</span>명</b><span class="sm2" id="rosh"></span></div><div id="rosl" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:150px;overflow:auto"></div></div>
+      <div class="pnl"><div class="row" style="justify-content:space-between"><b>전광판 화면</b><span class="sm2" id="stv"></span></div><div class="row" style="margin-top:8px" id="stb">
+        <button class="sm" data-v="lobby">대기·QR</button><button class="sm" data-v="intro">게임 소개</button><button class="sm" data-v="game">게임 진행</button><button class="sm" data-v="result">게임 결과</button><button class="sm" data-v="total">전체 순위</button><button class="sm" data-v="ceremony">시상식</button></div></div>
+    </div>
+    <!-- 오른쪽 -->
+    <div class="right">
+      <div class="pnl">
+        <div class="row" style="justify-content:space-between"><b>🎤 진행 멘트 <span class="sm2">(학생·전광판에는 안 보여요)</span></b><div class="row"><button class="sm" id="fsm">가-</button><button class="sm" id="fsp">가+</button></div></div>
+        <div class="sm2" id="scn" style="margin-top:6px"></div>
+        <div class="steps" id="sst"></div>
+        <div class="script" id="scr"></div>
+        <div class="next" id="snx"></div>
+        <div class="row" style="margin-top:10px"><button class="sm" id="sprev">◀ 이전 멘트</button><button class="sm pri" id="snext">다음 멘트 ▶</button><button class="sm" id="scopy">복사</button><button class="sm" id="sedit">수정</button><button class="sm" id="sall">대본 전체</button></div>
+        <details style="margin-top:10px"><summary class="sm2" style="cursor:pointer">분위기 전환 멘트</summary><div id="moods" style="margin-top:8px"></div></details>
+      </div>
+      <div class="pnl"><div class="row" style="justify-content:space-between"><b>참가 현황</b><button class="sm ghost" id="plist">명단 보기</button></div><div id="pc" style="margin-top:8px"></div></div>
+      <div class="pnl"><b>현재 순위</b><div class="race mini" id="rk" style="margin-top:8px"></div></div>
+    </div>
+  </div>
+</section>
+<footer class="cpy" id="cpyA"><div class="h"><b>현화고등학교 교사 성백건 · 우리반 오락실</b><span>© 2026 현화고등학교 교사 성백건. All rights reserved.</span></div><p style="margin:0">이 사이트의 게임 구성·진행 대본·문제·그림·디자인·프로그램은 저작권법의 보호를 받습니다. 제작자의 허락 없이 복제·배포·전송·수정하거나 다른 곳에 올리는 것을 금지하며, 위반 시 「저작권법」 제136조 등에 따라 민·형사상 책임을 질 수 있습니다.</p></footer>
+<div class="modal" id="md" hidden><div id="mdb"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script src="games.js"></script>
+<script src="scripts.js"></script>
+<script src="api.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
+const views = id => { ['#v-login', '#v-wait', '#v-events', '#v-con'].forEach(v => $(v).hidden = v !== id); const f = $('#cpyA'); if (f) f.hidden = id === '#v-con'; };
+let ME = null;
+let USER = null, EV = null, ST = null, CH = null, sel = 'tap', live = {}, liveSid = null, tilts = {}, sim = null;
+let FUNRES = null; const funResHtml = r => `<b>${r.mode === 'race' ? '🏃 달리기' : '🎱 핀볼'} 결과</b> <button class="ghost sm" id="fcp">복사</button><ol style="padding-left:1.6em;margin-top:6px">${r.order.map(n => `<li>${TB.esc(n)}</li>`).join('')}</ol>`;
+let RUN = LS.get('stg_run', null); // {eid, fp, sp}
+let sp = 0, autoClosed = {}, chOK = false;
+const cfg = id => { const c = (EV.settings.gcfg || {})[id] || {}; const g = TB.byId(id); return { dur: c.dur || g.dur, lv: c.lv || 2, agg: c.agg || 'avg' }; };
+const team = i => (ST && ST.teams.find(t => t.idx === i)) || { name: '?', color: '#666' };
+
+/* ---------- 모달 ---------- */
+function modal(html, onReady) { $('#mdb').innerHTML = html; $('#md').hidden = false; onReady && onReady($('#mdb')); }
+function closeModal() { $('#md').hidden = true; $('#mdb').innerHTML = ''; }
+$('#md').addEventListener('click', e => { if (e.target.id === 'md') closeModal(); });
+function confirmBox(msg, ok, danger) { modal(`<h3 style="margin-bottom:12px">${E(msg)}</h3><div class="row"><button class="${danger ? 'red' : 'pri'}" id="mok">확인</button><button class="ghost" id="mno">취소</button></div>`, m => { m.querySelector('#mok').onclick = () => { closeModal(); ok(); }; m.querySelector('#mno').onclick = closeModal; m.querySelector('#mok').focus(); }); }
+
+/* ---------- 로그인 ---------- */
+async function boot() {
+  const { data } = await SB.auth.getSession(); USER = data.session && data.session.user;
+  if (!USER) { views('#v-login'); return; }
+  const pend = LS.get('stg_signup', {}) || {};
+  try { ME = await API.rpc('stg_my_role', { p_name: pend.name || null, p_school: pend.school || null }); LS.set('stg_signup', null); } catch (e) { views('#v-login'); $('#lm').textContent = API.err(e); return; }
+  if (ME.status !== 'approved') {
+    views('#v-wait');
+    $('#wt').textContent = ME.status === 'rejected' ? '승인이 거절되었어요' : '관리자 승인을 기다리고 있어요';
+    $('#wd').innerHTML = ME.status === 'rejected' ? '관리자에게 문의해 주세요.' : `<b>${E(showId(ME.email))}</b> 계정으로 가입했어요.<br>관리자가 승인하면 바로 행사를 만들 수 있어요.<br>승인 후 아래 버튼을 눌러 주세요.`;
+    return;
+  }
+  $('#who').textContent = (ME.role === 'admin' ? '👑 관리자 · ' : (ME.school ? ME.school + ' · ' : '')) + (ME.name || showId(USER.email)); try { await API.rpc('stg_purge'); } catch (e) {}
+  if ($('#stf')) $('#stf').hidden = ME.role !== 'admin'; if (ME.role === 'admin') staffBadge();
+  const eid = new URLSearchParams(location.search).get('e');
+  if (eid) openEvent(eid); else listEvents();
+}
+const ID_DOMAIN = 'teacher.example.com';
+const toEmail = v => { v = String(v || '').trim(); return v.includes('@') ? v : v.toLowerCase() + '@' + ID_DOMAIN; };
+const showId = em => String(em || '').endsWith('@' + ID_DOMAIN) ? em.split('@')[0] : em;
+async function acct(body) {
+  const { data: ss } = await SB.auth.getSession(); const h = { 'Content-Type': 'application/json', apikey: TB_KEY, Authorization: 'Bearer ' + (ss.session ? ss.session.access_token : TB_KEY) };
+  let r, j = {}; try { r = await fetch(TB_URL + '/functions/v1/stg-account', { method: 'POST', headers: h, body: JSON.stringify(body) }); j = await r.json().catch(() => ({})); } catch (e) { throw new Error('Failed to fetch'); }
+  if (!r.ok || j.error) throw new Error(j.error || 'failed'); return j;
+}
+const ACC_ERR = { bad_id: '아이디는 영어 소문자·숫자·밑줄(_) 3~20자로 써 주세요', bad_pw: '비밀번호는 6자 이상으로 써 주세요', need_info: '이름과 학교를 적어 주세요', id_taken: '이미 쓰고 있는 아이디예요', bad_word: '바른 말로 적어 주세요', create_failed: '가입 중 문제가 생겼어요. 잠시 뒤 다시 해 주세요', not_admin: '관리자만 할 수 있어요', self: '내 계정은 여기서 바꿀 수 없어요', no_user: '계정을 찾을 수 없어요' };
+const accErr = e => ACC_ERR[e.message] || API.err(e);
+$('#lf').onsubmit = async e => { e.preventDefault(); $('#lm').textContent = '로그인 중…'; const { error } = await SB.auth.signInWithPassword({ email: toEmail($('#le').value), password: $('#lp').value }); if (error) { $('#lm').textContent = /Invalid login/.test(error.message) ? '아이디 또는 비밀번호가 맞지 않아요' : API.err(error); return; } boot(); };
+$('#su').onclick = () => { $('#lf').hidden = true; $('#sf').hidden = false; $('#sid').focus(); };
+$('#sback').onclick = () => { $('#sf').hidden = true; $('#lf').hidden = false; };
+$('#sid').oninput = () => { $('#sid').value = $('#sid').value.toLowerCase().replace(/[^a-z0-9_]/g, ''); };
+$('#sf').onsubmit = async e => { e.preventDefault(); const m = $('#sm'), id = $('#sid').value.trim(), pw = $('#spw').value;
+  if (!/^[a-z0-9_]{3,20}$/.test(id)) { m.textContent = ACC_ERR.bad_id; return; } if (pw.length < 6) { m.textContent = ACC_ERR.bad_pw; return; } if (pw !== $('#spw2').value) { m.textContent = '비밀번호 확인이 맞지 않아요'; return; } if (!$('#snm').value.trim() || !$('#ssc').value.trim()) { m.textContent = ACC_ERR.need_info; return; }
+  m.textContent = '가입 중…';
+  try { await acct({ action: 'signup', id, pw, name: $('#snm').value.trim(), school: $('#ssc').value.trim() }); } catch (er) { m.textContent = accErr(er); return; }
+  const { error } = await SB.auth.signInWithPassword({ email: toEmail(id), password: pw }); if (error) { m.textContent = '가입은 됐어요. 로그인 화면에서 로그인해 주세요'; return; } $('#sf').hidden = true; $('#lf').hidden = false; boot(); };
+$('#lo').onclick = async () => { await SB.auth.signOut(); location.href = location.pathname; };
+$('#wo').onclick = async () => { await SB.auth.signOut(); location.href = location.pathname; };
+$('#wr').onclick = () => boot();
+/* ---------- 교사 승인 (관리자) ---------- */
+async function staffBadge() { try { const L = await API.rpc('stg_list_staff'); const n = L.filter(x => x.status === 'pending').length; $('#stf').textContent = '👩‍🏫 교사 계정 관리' + (n ? ` · 승인 대기 ${n}` : ''); $('#stf').className = n ? 'pri sm' : 'ghost sm'; } catch (e) {} }
+function infoModal(uid, nm, sch) {
+  modal(`<h3 style="margin-bottom:10px">선생님 정보 수정</h3><label class="f" for="inm">이름</label><input class="t" id="inm" maxlength="30" value="${E(nm)}"><label class="f" for="isc">학교</label><input class="t" id="isc" maxlength="40" value="${E(sch)}" placeholder="예: 현화고등학교"><p class="sm2" style="margin-top:6px">학교를 바꾸면 이 선생님이 만든 행사도 그 학교로 옮겨져요.</p><div class="row" style="margin-top:12px"><button class="pri" id="iok">저장</button><button class="ghost" id="ino">취소</button></div>`, m => {
+    m.querySelector('#ino').onclick = staffModal;
+    m.querySelector('#iok').onclick = async () => { try { await API.rpc('stg_set_staff_info', { p_user: uid, p_name: m.querySelector('#inm').value, p_school: m.querySelector('#isc').value }); API.toast('저장했어요'); if (uid === USER.id) { ME = await API.rpc('stg_my_role'); } staffModal(); listEvents(); } catch (er) { API.toast(API.err(er)); } };
+  });
+}
+let STF = { q: '', f: 'all' };
+async function staffModal() {
+  let L; try { L = await API.rpc('stg_list_staff'); } catch (e) { API.toast(API.err(e)); return; }
+  const ST2 = { pending: ['승인 대기', '#ffd23f'], approved: ['승인됨', '#2fd18b'], rejected: ['정지·거절', '#ff5a5f'] };
+  const cnt = k => L.filter(x => k === 'all' || (k === 'admin' ? x.role === 'admin' : x.status === k && x.role !== 'admin')).length;
+  const q = STF.q.trim().toLowerCase(), V = L.filter(x => (STF.f === 'all' || (STF.f === 'admin' ? x.role === 'admin' : x.status === STF.f && x.role !== 'admin')) && (!q || [x.name, x.school, x.login_id, x.email].some(v => String(v || '').toLowerCase().includes(q))));
+  const row = x => { const me = x.id === USER.id, adm = x.role === 'admin';
+    return `<div style="padding:10px 0;border-bottom:1px solid #ffffff14"><div class="row" style="justify-content:space-between;gap:8px"><div style="min-width:0"><b>${E(x.name || '(이름 없음)')}</b> ${adm ? '<span class="sm2" style="color:var(--yel)">👑 관리자</span>' : `<span class="sm2" style="color:${ST2[x.status][1]};font-weight:800">${ST2[x.status][0]}</span>`} <span class="sm2" style="color:var(--yel)">🏫 ${E(x.school || '학교 미입력')}</span><br><span class="sm2">아이디 <b style="color:var(--ink)">${E(x.login_id || showId(x.email))}</b> · 가입 ${new Date(x.at).toLocaleDateString('ko-KR')} · 최근 접속 ${x.last ? new Date(x.last).toLocaleDateString('ko-KR') : '없음'} · 행사 ${x.events}개</span></div>
+      <div class="row" style="gap:6px;flex:none">${!adm && x.status !== 'approved' ? `<button class="pri sm" data-a="approve" data-u="${x.id}">✅ 승인</button>` : ''}${!adm && x.status === 'approved' ? `<button class="ghost sm" data-a="suspend" data-u="${x.id}">⛔ 사용 정지</button>` : ''}${!adm && x.status === 'pending' ? `<button class="ghost sm" data-a="reject" data-u="${x.id}">거절</button>` : ''}</div></div>
+      <div class="row" style="gap:6px;margin-top:6px"><button class="ghost sm" data-a="info" data-u="${x.id}" data-nm="${E(x.name || '')}" data-cur="${E(x.school || '')}">✏️ 이름·학교</button><button class="ghost sm" data-a="pw" data-u="${x.id}" data-nm="${E(x.name || '')}">🔑 비밀번호 초기화</button>${!me ? `<button class="ghost sm" data-a="role" data-u="${x.id}" data-r="${adm ? 'teacher' : 'admin'}" data-nm="${E(x.name || '')}">${adm ? '관리자 해제' : '👑 관리자로 지정'}</button><button class="ghost sm" data-a="del" data-u="${x.id}" data-nm="${E(x.name || x.login_id || '')}" style="color:var(--red)">🗑 계정 삭제</button>` : ''}</div></div>`; };
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>👩‍🏫 교사 계정 관리</h3><div class="row" style="gap:6px"><button class="pri sm" id="mnew">+ 계정 직접 만들기</button><button class="ghost sm" id="mcl">닫기</button></div></div>
+  <p class="sm2" style="margin-bottom:8px">가입한 선생님은 <b>관리자가 승인해야</b> 쓸 수 있어요. 선생님은 <b>자기가 만든 행사만</b> 보고, 관리자는 학교별로 모든 행사를 봐요.</p>
+  <div class="row" style="gap:6px;margin-bottom:8px">${[['all', '전체'], ['pending', '승인 대기'], ['approved', '승인됨'], ['rejected', '정지·거절'], ['admin', '관리자']].map(([k, n]) => `<button class="sm ${STF.f === k ? 'pri' : 'ghost'}" data-f="${k}">${n} ${cnt(k)}</button>`).join('')}<input class="t" id="mq" placeholder="이름·학교·아이디 검색" value="${E(STF.q)}" style="flex:1;min-width:140px"></div>
+  <div style="max-height:58vh;overflow:auto">${V.map(row).join('') || '<p class="sm2">해당하는 계정이 없어요.</p>'}</div>`, m => {
+    m.querySelector('#mcl').onclick = closeModal; m.querySelector('#mnew').onclick = newStaffModal;
+    const mq = m.querySelector('#mq'); mq.oninput = () => { STF.q = mq.value; clearTimeout(mq._t); mq._t = setTimeout(() => { staffModal().then(() => { const n = $('#mq'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 300); };
+    m.onclick = async e => { const f = e.target.closest('[data-f]'); if (f) { STF.f = f.dataset.f; staffModal(); return; }
+      const b = e.target.closest('[data-a]'); if (!b) return; const u = b.dataset.u, a = b.dataset.a;
+      try {
+        if (a === 'info') { infoModal(u, b.dataset.nm, b.dataset.cur); return; }
+        if (a === 'approve' || a === 'suspend' || a === 'reject') { await API.rpc('stg_set_staff', { p_user: u, p_status: a === 'approve' ? 'approved' : 'rejected' }); API.toast(a === 'approve' ? '승인했어요' : a === 'suspend' ? '사용을 정지했어요 (다시 승인할 수 있어요)' : '거절했어요'); }
+        else if (a === 'pw') { const pw = prompt(`${b.dataset.nm || '이 선생님'}의 새 비밀번호 (6자 이상)를 입력하세요`); if (pw == null) return; if (pw.length < 6) { API.toast('6자 이상으로 입력해 주세요'); return; } await acct({ action: 'reset_pw', user: u, pw }); API.toast('비밀번호를 바꿨어요. 선생님께 새 비밀번호를 알려 주세요'); }
+        else if (a === 'role') { if (!confirm(b.dataset.r === 'admin' ? `${b.dataset.nm} 선생님을 관리자로 지정할까요? 모든 학교의 행사와 계정을 관리할 수 있게 돼요.` : `${b.dataset.nm} 선생님의 관리자 권한을 해제할까요?`)) return; await acct({ action: 'set_role', user: u, role: b.dataset.r }); API.toast('바꿨어요'); }
+        else if (a === 'del') { const v = prompt(`"${b.dataset.nm}" 계정을 삭제하려면 삭제 라고 입력하세요.\n이 선생님의 행사는 관리자(나)에게 옮겨지고, 계정은 되돌릴 수 없어요.`); if (v !== '삭제') return; await acct({ action: 'delete', user: u }); API.toast('계정을 삭제했어요'); }
+        staffModal(); staffBadge(); listEvents();
+      } catch (er) { API.toast(accErr(er)); } };
+  });
+}
+function newStaffModal() {
+  modal(`<h3 style="margin-bottom:6px">+ 선생님 계정 직접 만들기</h3><p class="sm2" style="margin-bottom:6px">만든 계정은 바로 승인돼요. 아이디와 비밀번호를 선생님께 알려 주세요.</p>
+  <label class="f">아이디 (영어 소문자·숫자 3~20자)</label><input class="t" id="nid" maxlength="20" autocapitalize="none"><label class="f">처음 비밀번호 (6자 이상)</label><input class="t" id="npw" maxlength="64"><label class="f">이름</label><input class="t" id="nnm" maxlength="30"><label class="f">학교</label><input class="t" id="nsc2" maxlength="40" value="${E(ME.school || '')}">
+  <div class="row" style="margin-top:12px"><button class="pri" id="nmk">만들기</button><button class="ghost" id="nbk">← 목록</button></div><p class="sm2" id="nmm"></p>`, m => {
+    m.querySelector('#nid').oninput = e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''); };
+    m.querySelector('#nbk').onclick = staffModal;
+    m.querySelector('#nmk').onclick = async () => { const g = id => m.querySelector(id).value.trim(); try { await acct({ action: 'create', id: g('#nid'), pw: m.querySelector('#npw').value, name: g('#nnm'), school: g('#nsc2') }); API.toast(`계정을 만들었어요: 아이디 ${g('#nid')}`); staffModal(); } catch (er) { m.querySelector('#nmm').textContent = accErr(er); } };
+  });
+}
+
+/* ---------- 행사 목록 ---------- */
+let EVF = '';
+async function listEvents() {
+  history.replaceState(null, '', location.pathname); views('#v-events');
+  let data; try { data = await API.rpc('stg_list_events'); } catch (er) { $('#evl').innerHTML = `<p class="sm2">${E(API.err(er))}</p>`; return; }
+  const adm = ME && ME.role === 'admin', schools = [...new Set(data.map(e => e.school || '(학교 미지정)'))].sort();
+  const card = (e, i) => `<div class="ev" style="--gc:${TB.COLS[i % 12]}"><b style="font:400 22px 'Black Han Sans'">${E(e.title)}</b><span class="sm2">${E(e.settings.className || '')} · 코드 ${E(e.code)} · ${new Date(e.created_at).toLocaleDateString('ko-KR')} · ${e.retain_days}일 보관</span><span class="sm2">${e.mine ? '내가 만든 행사' : `만든 사람: ${E(e.owner_name || '')}${adm && e.owner_email ? ' (' + E(e.owner_email) + ')' : ''}`}</span><div class="row"><button class="pri sm" data-o="${e.id}">진행하기</button>${adm ? `<button class="ghost sm" data-sch="${e.id}" data-cur="${E(e.school || '')}">🏫 학교 지정</button>` : ''}<button class="ghost sm" data-d="${e.id}" data-n="${E(e.title)}">삭제</button></div></div>`;
+  let html = '';
+  if (adm) {
+    html += `<div class="row" style="margin-bottom:12px;gap:8px"><span class="sm2">학교</span><select id="evf" style="width:auto">${['', ...schools].map(x => `<option value="${E(x)}" ${x === EVF ? 'selected' : ''}>${x ? E(x) : '전체 학교'}</option>`).join('')}</select><span class="sm2">전체 ${data.length}개</span></div>`;
+    const sh = EVF ? [EVF] : schools;
+    html += sh.map(sc => { const L = data.filter(e => (e.school || '(학교 미지정)') === sc); if (!L.length) return ''; const owners = [...new Set(L.map(e => e.owner_name || '(이름 없음)'))]; return `<h3 style="margin:16px 0 6px;color:var(--yel)">🏫 ${E(sc)} <span class="sm2">${L.length}개</span></h3>` + owners.map(o => { const LL = L.filter(e => (e.owner_name || '(이름 없음)') === o); return `<div class="sm2" style="margin:8px 0 6px;font-weight:800;color:var(--ink)">👩‍🏫 ${E(o)} 선생님 · ${LL.length}개</div><div class="evg">${LL.map(card).join('')}</div>`; }).join(''); }).join('');
+  } else {
+    html += `<p class="sm2" style="margin-bottom:10px">🏫 ${E(ME.school || '')} · 내가 만든 행사만 보여요.</p><div class="evg">` + data.map(card).join('') + '</div>';
+  }
+  $('#evl').innerHTML = data.length ? html : '<p class="sm2">아직 행사가 없어요. 새 행사를 만들어 보세요.</p>';
+  if ($('#evf')) $('#evf').onchange = e => { EVF = e.target.value; listEvents(); };
+}
+$('#evl').onclick = async e => { const sh = e.target.closest('[data-sch]'); if (sh) { const v = prompt('이 행사의 학교 이름을 입력하세요', sh.dataset.cur); if (v == null) return; try { await API.rpc('stg_set_event_school', { p_event: sh.dataset.sch, p_school: v }); API.toast('학교를 지정했어요'); listEvents(); } catch (er) { API.toast(API.err(er)); } return; } const o = e.target.closest('[data-o]'), d = e.target.closest('[data-d]'); if (o) openEvent(o.dataset.o); if (d) confirmBox(`"${d.dataset.n}" 행사를 삭제할까요? 참가자·점수 기록이 모두 지워지고 되돌릴 수 없어요.`, async () => { const { error } = await SB.from('stg_events').delete().eq('id', d.dataset.d); if (error) API.toast(API.err(error)); listEvents(); }, true); };
+const PRESET = {
+  mo: n => ({ names: [...Array(n)].map((_, i) => (i + 1) + '모둠'), colors: [] }),
+  cb: () => ({ names: ['청팀', '백팀'], colors: ['#3d8bff', '#f2f2f2'] }),
+  co: n => { const L = [['빨강팀', '#ff4d4d'], ['파랑팀', '#3d8bff'], ['노랑팀', '#ffd23f'], ['초록팀', '#2fd18b'], ['보라팀', '#9b5cff'], ['분홍팀', '#ff4fa3'], ['하늘팀', '#5ad1ff'], ['갈색팀', '#a0673a'], ['연두팀', '#a6e22e'], ['주황팀', '#ff8a2a'], ['남색팀', '#3949ab'], ['금색팀', '#d4af37']].slice(0, Math.max(2, n)); return { names: L.map(x => x[0]), colors: L.map(x => x[1]) }; },
+  solo: () => ({ names: ['개인전'], colors: ['#ffd23f'] })
+};
+function teamEditor(names, colors) { return names.map((n, i) => `<div class="tm"><input class="t" data-tn="${i}" value="${E(n)}" maxlength="20" aria-label="${i + 1}번 모둠 이름"><input type="color" data-tc="${i}" value="${E(colors[i] || TB.COLS[i % 12])}" aria-label="${i + 1}번 모둠 색"></div>`).join(''); }
+async function schoolList() { const set = new Set(); try { (await API.rpc('stg_list_staff')).forEach(x => x.school && set.add(x.school)); } catch (e) {} try { const { data } = await SB.from('stg_events').select('school'); (data || []).forEach(x => x.school && set.add(x.school)); } catch (e) {} return [...set].sort(); }
+/* ---------- 학생 출제 퀴즈: 받기 켜기 · 확인 · 채택하면 퀴즈 문제에 자동으로 들어가요 ---------- */
+const sqLine = r => { const c = v => String(v || '').replace(/\|/g, '/').replace(/\n/g, ' ').trim(), by = ` (출제: ${c(r.nick)})`; if (r.kind === 'cho') return `${c(r.a)} | ${c(r.hint)}${by}`; const w = [...r.w.map(c), '', '', ''].slice(0, 3); return `${c(r.q)} | ${c(r.a)} | ${w.join(' | ')} | ${c(r.x)}${by}`; };
+async function sqApply(r, on) {
+  const st = EV.settings, cc = st.contentText = st.contentText || {}, key = r.kind === 'cho' ? 'cho' : 'quiz', line = sqLine(r);
+  const L = String(cc[key] || '').split('\n').filter(l => l.trim() && l.trim() !== line); if (on) L.push(line); cc[key] = L.join('\n');
+  const pc = TB.parseCho(cc.cho), pq = TB.parseQuiz(cc.quiz); st.content = { ...(pc.length ? { cho: pc } : {}), ...(pq.length ? { quiz: pq } : {}) }; await saveSettings();
+}
+async function renderSQ() {
+  const box = $('#sqz'); if (!box || !EV) return; const st = EV.settings; let L = [];
+  try { L = await API.rpc('stg_quiz_list', { p_event: EV.id }); } catch (e) {}
+  const nP = L.filter(r => r.status === 'pending').length, nA = L.filter(r => r.status === 'approved').length;
+  const tn = i => { const t = ST && ST.teams.find(x => x.idx === i); return t ? t.name : ''; };
+  box.innerHTML = `<div class="row" style="justify-content:space-between"><b>✏️ 학생 출제 퀴즈 ${nP ? `<span style="color:var(--yel)">(확인 대기 ${nP})</span>` : ''}</b><div class="row" style="gap:6px"><button class="sm ghost" id="sqr">새로고침</button><button class="sm ${st.quizOpen ? 'red' : 'pri'}" id="sqo">${st.quizOpen ? '받기 끄기' : '문제 받기 켜기'}</button></div></div>
+  <p class="sm2" style="margin:6px 0 8px">켜면 학생 폰의 대기 화면에 <b>퀴즈 1문제 내기</b>가 떠요 (초성·4지선다·OX, 1인 1문제, 출제 약속 안내 포함). <b>채택</b>한 문제만 아래 초성·상식 퀴즈에 들어가고, 해설에 출제자 별명이 붙어요. 채택 ${nA}개 · 전체 ${L.length}개</p>
+  <div style="max-height:46vh;overflow:auto">${L.map(r => `<div style="padding:8px 0;border-bottom:1px solid #ffffff14"><div class="row" style="justify-content:space-between;gap:6px"><span class="sm2"><b style="color:#fff">${E(r.nick)}</b>${tn(r.team) && ST.teams.length > 1 ? ' · ' + E(tn(r.team)) : ''} · ${r.kind === 'cho' ? '초성' : r.w.length === 1 && /^[OX]$/.test(r.a) ? 'OX' : '4지선다'} · <span style="color:${{ pending: 'var(--yel)', approved: 'var(--green)', rejected: 'var(--red)' }[r.status]}">${{ pending: '확인 대기', approved: '채택됨', rejected: '반려' }[r.status]}</span></span><span class="row" style="gap:4px">${r.status !== 'approved' ? `<button class="pri sm" data-ok="${r.id}">채택</button>` : ''}${r.status !== 'rejected' ? `<button class="ghost sm" data-no="${r.id}">${r.status === 'approved' ? '채택 취소' : '반려'}</button>` : ''}</span></div>
+    <div style="margin-top:4px">${r.kind === 'cho' ? `초성 <b>${E(TB.cho(r.a))}</b> → 정답 <b>${E(r.a)}</b>${r.hint ? ` · 힌트 ${E(r.hint)}` : ''}` : `${E(r.q)}<br><span class="sm2">정답 <b style="color:var(--green)">${E(r.a)}</b> · 오답 ${r.w.map(E).join(', ')}${r.x ? ' · 해설 ' + E(r.x) : ''}</span>`}</div></div>`).join('') || '<p class="sm2">아직 들어온 문제가 없어요.</p>'}</div>`;
+  box.querySelector('#sqr').onclick = renderSQ;
+  box.querySelector('#sqo').onclick = async () => { st.quizOpen = !st.quizOpen; await saveSettings(); API.toast(st.quizOpen ? '학생 퀴즈 받기를 켰어요. 학생 폰 대기 화면에 출제 버튼이 떠요' : '퀴즈 받기를 껐어요'); renderSQ(); };
+  box.onclick = async e => { const a = e.target.closest('[data-ok]'), b = e.target.closest('[data-no]'); if (!a && !b) return; const id = +(a || b).dataset[a ? 'ok' : 'no'], r = L.find(x => x.id === id); if (!r) return;
+    try { await API.rpc('stg_quiz_set', { p_id: id, p_status: a ? 'approved' : 'rejected' }); if (a) await sqApply(r, true); else if (r.status === 'approved') await sqApply(r, false); API.toast(a ? '채택했어요. 퀴즈 문제에 넣었어요' : r.status === 'approved' ? '채택을 취소하고 문제에서 뺐어요' : '반려했어요. 학생이 고쳐 쓸 수 있어요'); renderSet(); } catch (er) { API.toast(API.err(er)); } };
+}
+/* ---------- 게임별 피드백 (교사가 운영하며 기록) ---------- */
+let FBN = {};
+const FB_TAGS = ['👍 잘 됐어요', '😆 학생 반응 좋음', '🐞 오류 있음', '🤔 설명이 어려움', '😴 너무 쉬움', '😵 너무 어려움', '⏱ 시간 조절 필요', '📱 폰마다 다르게 됨', '📺 전광판 문제'];
+async function fbCounts() { try { const { data } = await SB.from('stg_feedback').select('game_id').eq('user_id', USER.id); FBN = {}; (data || []).forEach(r => FBN[r.game_id] = (FBN[r.game_id] || 0) + 1); } catch (e) {} }
+function fbModal(gid) {
+  const g = TB.byId(gid); let rate = 0; const tags = new Set();
+  modal(`<h3 style="margin-bottom:4px">📝 ${E(g.n)} 피드백</h3><p class="sm2" style="margin-bottom:10px">운영하면서 느낀 점을 남겨 주세요. 관리자가 모아 보고 게임을 고쳐요.</p>
+  <label class="f">전체 만족도</label><div class="row" id="fbr" style="gap:4px">${[1, 2, 3, 4, 5].map(i => `<button class="ghost" data-r="${i}" style="font-size:26px;padding:2px 6px" aria-label="${i}점">☆</button>`).join('')}<span class="sm2" id="fbrt" style="margin-left:6px"></span></div>
+  <label class="f">빠르게 고르기 (여러 개 가능)</label><div class="row" id="fbt" style="flex-wrap:wrap;gap:6px">${FB_TAGS.map(t => `<button class="ghost sm" data-t="${E(t)}">${E(t)}</button>`).join('')}</div>
+  <label class="f" for="fbx">자세한 의견</label><textarea id="fbx" rows="4" maxlength="1000" placeholder="예: 3반에서 해 봤는데 아이폰은 기울기가 안 됐어요. 시간이 20초면 더 좋겠어요."></textarea>
+  <div class="row" style="margin-top:12px"><button class="pri" id="fbok">저장</button><button class="ghost" id="fbno">닫기</button><span class="sm2" id="fbm"></span></div>
+  <div id="fbh" style="margin-top:12px;max-height:30vh;overflow:auto"></div>`, async m => {
+    const rt = ['', '별로예요', '아쉬워요', '보통이에요', '좋아요', '최고예요'];
+    const drawR = () => { m.querySelectorAll('[data-r]').forEach(b => { b.textContent = +b.dataset.r <= rate ? '★' : '☆'; b.style.color = +b.dataset.r <= rate ? 'var(--yel)' : ''; }); m.querySelector('#fbrt').textContent = rt[rate]; };
+    m.querySelector('#fbr').onclick = e => { const b = e.target.closest('[data-r]'); if (b) { rate = +b.dataset.r; drawR(); } };
+    m.querySelector('#fbt').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; const t = b.dataset.t; if (tags.has(t)) tags.delete(t); else tags.add(t); b.className = tags.has(t) ? 'pri sm' : 'ghost sm'; };
+    m.querySelector('#fbno').onclick = closeModal;
+    const hist = async () => { const { data } = await SB.from('stg_feedback').select('id,rating,tags,body,created_at').eq('user_id', USER.id).eq('game_id', gid).order('created_at', { ascending: false }).limit(20); const h = m.querySelector('#fbh'); if (!h) return; h.innerHTML = (data || []).length ? '<b class="sm2">내가 남긴 피드백</b>' + data.map(r => `<div style="padding:8px 0;border-bottom:1px solid #ffffff14"><span style="color:var(--yel)">${'★'.repeat(r.rating || 0)}</span> <span class="sm2">${new Date(r.created_at).toLocaleString('ko-KR')}</span> <button class="ghost sm" data-del="${r.id}" style="padding:0 6px">삭제</button><br><span class="sm2">${(r.tags || []).map(E).join(' · ')}</span>${r.body ? `<div style="white-space:pre-wrap">${E(r.body)}</div>` : ''}</div>`).join('') : ''; h.onclick = async e => { const b = e.target.closest('[data-del]'); if (!b) return; await SB.from('stg_feedback').delete().eq('id', b.dataset.del); await fbCounts(); hist(); renderAll(); }; };
+    m.querySelector('#fbok').onclick = async () => { const body = m.querySelector('#fbx').value.trim(); if (!rate && !tags.size && !body) { m.querySelector('#fbm').textContent = '별점·태그·의견 중 하나는 남겨 주세요'; return; }
+      const { error } = await SB.from('stg_feedback').insert({ game_id: gid, event_id: EV ? EV.id : null, rating: rate || null, tags: [...tags], body }); if (error) { m.querySelector('#fbm').textContent = API.err(error); return; }
+      API.toast('피드백을 저장했어요. 고마워요!'); rate = 0; tags.clear(); drawR(); m.querySelectorAll('[data-t]').forEach(b => b.className = 'ghost sm'); m.querySelector('#fbx').value = ''; m.querySelector('#fbm').textContent = ''; await fbCounts(); hist(); if (EV && !$('#v-con').hidden) renderAll(); };
+    hist();
+  });
+}
+async function fbListModal() {
+  let L = []; try { L = await API.rpc('stg_feedback_list'); } catch (e) { API.toast(API.err(e)); return; }
+  const adm = ME && ME.role === 'admin', by = {}; L.forEach(r => (by[r.game_id] = by[r.game_id] || []).push(r));
+  const ids = TB.G.map(g => g.id).filter(id => by[id]);
+  const avg = a => { const v = a.filter(r => r.rating); return v.length ? (v.reduce((x, r) => x + r.rating, 0) / v.length).toFixed(1) : '-'; };
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>💬 게임 피드백 ${adm ? '(전체 선생님)' : '(내가 남긴 것)'}</h3><div class="row" style="gap:6px"><button class="ghost sm" id="fcsv">CSV 내려받기</button><button class="ghost sm" id="fcl">닫기</button></div></div>
+  <p class="sm2" style="margin-bottom:8px">총 ${L.length}개 · 게임 ${ids.length}종. 진행 화면에서 게임을 고른 뒤 <b>📝 이 게임 피드백</b>으로 남길 수 있어요.</p>
+  <div style="max-height:66vh;overflow:auto">${ids.map(id => { const a = by[id], tc = {}; a.forEach(r => (r.tags || []).forEach(t => tc[t] = (tc[t] || 0) + 1)); return `<details style="border-bottom:1px solid #ffffff14;padding:8px 0" ${ids.length <= 3 ? 'open' : ''}><summary style="cursor:pointer"><b>${E(TB.byId(id).n)}</b> <span class="sm2">${a.length}개 · 평균 <span style="color:var(--yel)">★${avg(a)}</span> · ${Object.entries(tc).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t, n]) => E(t) + ' ' + n).join(', ')}</span></summary>${a.map(r => `<div style="padding:6px 0 6px 12px"><span style="color:var(--yel)">${'★'.repeat(r.rating || 0)}</span> <span class="sm2">${adm ? E(r.name || r.email || '') + (r.school ? ' · ' + E(r.school) : '') + ' · ' : ''}${r.event_title ? E(r.event_title) + ' · ' : ''}${new Date(r.created_at).toLocaleString('ko-KR')}</span><br><span class="sm2">${(r.tags || []).map(E).join(' · ')}</span>${r.body ? `<div style="white-space:pre-wrap">${E(r.body)}</div>` : ''}</div>`).join('')}</details>`; }).join('') || '<p class="sm2">아직 피드백이 없어요.</p>'}</div>`, m => {
+    m.querySelector('#fcl').onclick = closeModal;
+    m.querySelector('#fcsv').onclick = () => { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; const rows = [['게임', '별점', '태그', '의견', '작성자', '학교', '행사', '시각'], ...L.map(r => [TB.byId(r.game_id) ? TB.byId(r.game_id).n : r.game_id, r.rating || '', (r.tags || []).join(' / '), r.body, r.name || r.email || '', r.school || '', r.event_title || '', new Date(r.created_at).toLocaleString('ko-KR')])]; download('게임피드백.csv', '﻿' + rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv'); };
+  });
+}
+$('#fbl').onclick = fbListModal; $('#fbl2').onclick = fbListModal;
+$('#stf').onclick = staffModal;
+$('#nev').onclick = () => {
+  let n = 4; const draw = (names) => `<h2 style="margin-bottom:10px">새 행사</h2>
+  <label class="f" for="nt">행사명</label><input class="t" id="nt" maxlength="60" value="학급 레크리에이션">
+  ${ME && ME.role === 'admin' ? `<label class="f" for="nsc">학교 (이 행사를 함께 볼 학교)</label><input class="t" id="nsc" maxlength="40" list="nscl" value="${E(ME.school || '')}" placeholder="예: 현화고등학교"><datalist id="nscl"></datalist>` : `<p class="sm2" style="margin-top:8px">🏫 학교: <b style="color:var(--yel)">${E((ME && ME.school) || '학교 미입력')}</b> (같은 학교 선생님과 함께 관리해요)</p>`}
+  <label class="f" for="nc">학급명 (대본에 자동으로 들어가요)</label><input class="t" id="nc" maxlength="20" placeholder="예: 3학년 2반">
+  <label class="f">모둠 수 · 이름 · 색</label><div class="row" style="margin-bottom:8px"><button class="sm" id="nmMinus" aria-label="모둠 하나 빼기">－</button><b id="nn">${n}</b><button class="sm" id="nmPlus" aria-label="모둠 하나 더하기">＋</button><button class="sm ghost" data-p="mo">1모둠…</button><button class="sm ghost" data-p="cb">청팀·백팀</button><button class="sm ghost" data-p="co">색깔팀</button><button class="sm ghost" data-p="solo">개인전</button></div><p class="sm2" id="nsolo" hidden>개인전: 모둠 없이 한 명 한 명이 순위를 겨뤄요. 학생은 별명만 쓰면 바로 참가해요.</p>
+  <div id="ntm">${teamEditor(names, [])}</div><div class="row" style="margin-top:14px"><button class="pri" id="nok">만들기</button><button class="ghost" id="nno">취소</button></div><p class="sm2" id="nmsg"></p>`;
+  modal(draw(PRESET.mo(n).names), m => {
+    const cur = () => [...m.querySelectorAll('[data-tn]')].map(x => x.value);
+    const curC = () => [...m.querySelectorAll('[data-tc]')].map(x => x.value);
+    let kind = 'mo';
+    const setN = (names, colors = []) => { n = names.length; m.querySelector('#nn').textContent = n === 1 ? '개인' : n; m.querySelector('#ntm').innerHTML = teamEditor(names, colors); m.querySelector('#nsolo').hidden = n !== 1; m.querySelector('#ntm').hidden = n === 1; };
+    m.querySelector('#nmMinus').onclick = () => { if (n > 2) setN(cur().slice(0, n - 1), curC().slice(0, n - 1)); };
+    m.querySelector('#nmPlus').onclick = () => {
+      if (n === 1) { const p = PRESET.mo(2); kind = 'mo'; setN(p.names, p.colors); return; }
+      if (n >= 12) { API.toast('모둠은 12개까지 만들 수 있어요'); return; }
+      if (kind === 'co') { const p = PRESET.co(n + 1); setN([...cur(), p.names[n]], [...curC(), p.colors[n]]); }
+      else setN([...cur(), (n + 1) + (kind === 'cb' ? '팀' : '모둠')], [...curC(), TB.COLS[n % 12]]);
+    };
+    m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { kind = b.dataset.p; const p = PRESET[kind](Math.max(2, n)); setN(p.names, p.colors); });
+    m.querySelector('#nno').onclick = closeModal;
+    if (m.querySelector('#nscl')) schoolList().then(L => { const d = m.querySelector('#nscl'); if (d) d.innerHTML = L.map(x => `<option value="${E(x)}">`).join(''); });
+    m.querySelector('#nok').onclick = async () => {
+      try { const r = await API.rpc('stg_create_event', { p_title: m.querySelector('#nt').value || '학급 레크리에이션', p_names: cur(), p_colors: [...m.querySelectorAll('[data-tc]')].map(x => x.value), p_settings: { className: m.querySelector('#nc').value.trim(), solo: n === 1 }, p_school: m.querySelector('#nsc') ? m.querySelector('#nsc').value.trim() || null : null }); closeModal(); openEvent(r.id); }
+      catch (e) { m.querySelector('#nmsg').textContent = API.err(e); }
+    };
+  });
+};
+
+/* ---------- 행사 열기 ---------- */
+async function openEvent(id) {
+  const { data, error } = await SB.from('stg_events').select('*').eq('id', id).single();
+  if (error || !data) { API.toast('행사를 열 수 없어요'); listEvents(); return; }
+  fbCounts().then(() => { if (EV && EV.id === id) renderAll(); });
+  EV = data; EV.settings = EV.settings || {}; EV.program = Array.isArray(EV.program) ? EV.program : [];
+  history.replaceState(null, '', '?e=' + id); views('#v-con');
+  $('#et').textContent = EV.title; $('#ec').textContent = EV.code; $('#dlink').href = displayURL(EV.code);
+  if (RUN && RUN.eid !== EV.id) RUN = null; if (RUN) sp = RUN.sp || 0;
+  if (CH) CH.close(); API.roster(EV.code, true);
+  CH = API.channel(EV.code, {
+    live: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } live[p.pid] = { t: R.t, s: Math.max(-1e5, Math.min(1e5, +p.s || 0)), n: R.n }; },
+    funres: p => { FUNRES = p; const f = $('#fres'); if (f) { f.innerHTML = funResHtml(p); const b = f.querySelector('#fcp'); if (b) b.onclick = () => { navigator.clipboard.writeText(p.order.map((n, i) => `${i + 1}. ${n}`).join('\n')); API.toast('복사했어요'); }; } },
+    tilt: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } tilts[p.pid] = { t: unitOf(p.pid, R.t), x: Math.max(-1, Math.min(1, +p.x || 0)), y: Math.max(-1, Math.min(1, +p.y || 0)), at: Date.now() }; }
+  }, s => { chOK = s === 'SUBSCRIBED'; });
+  renderGames(); fillCats(); await refresh(); renderTab(); renderAll();
+}
+$('#back').onclick = () => { stopSim(); listEvents(); };
+const ping = () => CH && CH.send('ping', { t: Date.now() });
+async function refresh() {
+  if (!EV) return;
+  try { ST = await API.state(EV.code); } catch (e) { $('#cdot').style.background = 'var(--red)'; $('#ctx').textContent = '연결 끊김'; return; }
+  $('#cdot').style.background = chOK ? 'var(--green)' : 'var(--yel)'; $('#ctx').textContent = chOK ? '실시간 연결됨' : '저장소 연결됨';
+  const s = ST.session;
+  if (s && s.id !== liveSid) { live = {}; tilts = {}; liveSid = s.id; }
+  // 시간이 끝나면 서버에 종료 알리기
+  if (s && s.status === 'playing' && API.now() > s.end + 1200 && !autoClosed[s.id]) { autoClosed[s.id] = 1; try { await API.rpc('stg_close', { p_session: s.id }); ping(); ST = await API.state(EV.code); } catch (e) {} }
+  syncStep(); renderAll();
+}
+setInterval(() => { if (EV && !$('#v-con').hidden) refresh(); }, 2000);
+setInterval(() => { if (EV && !$('#v-con').hidden) { renderLive(); simTick(); } }, 500);
+
+/* ---------- 게임 카드 ---------- */
+function fillCats() { const cats = [...new Set(TB.G.map(g => g.cat))]; $('#cf').innerHTML = '<option value="">전체 유형</option>' + cats.map(c => `<option>${E(c)}</option>`).join(''); }
+$('#cf').onchange = renderGames;
+function renderGames() {
+  const f = $('#cf').value, doneIds = new Set((EV && EV._played) || []);
+  $('#gg').innerHTML = TB.G.map((g, i) => (f && g.cat !== f) ? '' : `<button class="gc ${g.id === sel ? 'sel' : ''} ${doneIds.has(g.id) ? 'done' : ''}" style="--gc:${TB.COLS[i % 12]}" data-g="${g.id}"><span class="no">${String(i + 1).padStart(2, '0')}</span><span class="row" style="gap:8px"><span class="ic">${TB.icon(g.icon, TB.COLS[i % 12])}</span><span class="cat">${E(g.cat)}${g.team ? ' · 팀' : ''}</span></span><b>${E(g.n)}</b></button>`).join('');
+}
+$('#gg').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; if (isPlaying()) { API.toast('게임 진행 중에는 바꿀 수 없어요'); return; } sel = b.dataset.g; if (!RUN) sp = 0; renderGames(); renderAll(); if (EV) { setStage({ view: 'intro', game: sel }); if (sp === 0) { sp = 1; saveRun(); renderAll(); } } };
+const isPlaying = () => ST && ST.session && (ST.session.status === 'playing' || ST.session.status === 'paused');
+
+/* ---------- 진행 흐름 (자동 진행) ---------- */
+function flowItems() { return [{ type: 'opening' }, ...EV.program.map(p => ({ type: 'game', ...p })), { type: 'ceremony' }, { type: 'closing' }]; }
+function curItem() { if (!RUN) return { type: 'game', id: sel }; const it = flowItems(); RUN.fp = Math.max(0, Math.min(it.length - 1, RUN.fp)); return it[RUN.fp]; }
+function saveRun() { if (RUN) { RUN.sp = sp; LS.set('stg_run', RUN); } else LS.del('stg_run'); }
+function linesFor(it) {
+  if (it.type === 'game') { const ov = ((EV.settings.scripts || {})[it.id]) || []; return SCRIPTS[it.id].map((t, i) => [SCRIPT_STEPS[i], ov[i] || t]); }
+  const ov = ((EV.settings.eventScripts || {})[it.type]) || []; return EVENT_SCRIPTS[it.type].map(([h, t], i) => [h, ov[i] || t]);
+}
+function vars(it) {
+  const tot = ST ? ST.teams.map(t => ({ t, p: +(ST.totals[t.idx] || 0) })).sort((a, b) => b.p - a.p) : [];
+  let lead = tot[0] && tot[0].t.name;
+  if (ST && ST.result && ST.session && it.type === 'game' && ST.session.game === it.id && ST.result.teams[0]) lead = team(ST.result.teams[0].idx).name;
+  let nextName = '다음 게임';
+  if (RUN) { const items = flowItems(); const nx = items[RUN.fp + 1]; nextName = nx ? (nx.type === 'game' ? TB.byId(nx.id).n : nx.type === 'ceremony' ? '시상식' : '마무리') : '마무리'; }
+  return { '학급': EV.settings.className || '우리 반', '행사': EV.title, '게임': it.type === 'game' ? TB.byId(it.id).n : '', '팀목록': ST ? ST.teams.map(t => t.name).join(', ') : '', '선두팀': lead, '우승팀': tot[0] && tot[0].t.name, '2위팀': tot[1] && tot[1].t.name, '3위팀': tot[2] && tot[2].t.name, 'MVP': ST && ST.mvp[0] && ST.mvp[0].name, '다음게임': nextName };
+}
+function syncStep() {
+  const it = curItem(); if (it.type !== 'game' || !ST) return; const s = ST.session;
+  if (!s || s.game !== it.id) return;
+  let want = sp;
+  if (s.status === 'playing' || s.status === 'paused') want = API.now() < s.start ? 3 : 4;
+  else if (s.status === 'closed') want = 5;
+  else if (s.status === 'confirmed') want = Math.max(6, sp);
+  if (want > sp) { sp = want; saveRun(); }
+}
+async function setStage(st) { if (ST && ST.stage && ST.stage.groups && !('groups' in st)) st = { ...st, groups: ST.stage.groups, gl: ST.stage.gl }; const { error } = await SB.from('stg_events').update({ stage: st }).eq('id', EV.id); if (error) API.toast(API.err(error)); ping(); refresh(); }
+async function next() {
+  const it = curItem(), L = linesFor(it), s = ST && ST.session;
+  if (it.type === 'game') {
+    const sameS = s && s.game === it.id;
+    if (sp === 0) { await setStage({ view: 'intro', game: it.id }); sp = 1; }
+    else if (sp === 1) sp = 2;
+    else if (sp === 2) { await startGame(it.id); return; }
+    else if (sp === 3 || sp === 4) { if (sameS && (s.status === 'playing' || s.status === 'paused')) { API.toast('게임 진행 중이에요. 끝나면 자동으로 다음 단계로 가요 (지금 끝내려면 "지금 종료")'); return; } sp = 5; }
+    else if (sp === 5) { if (sameS && s.status !== 'confirmed') { await confirmRes(); return; } sp = 6; }
+    else if (sp === 6) { await setStage({ view: 'total' }); sp = 7; }
+    else if (sp === 7) { if (RUN) { moveFlow(1); return; } API.toast('다른 게임을 골라 주세요'); }
+  } else if (it.type === 'ceremony') {
+    if (sp < L.length - 1) { sp++; } else { moveFlow(1); return; }
+    await setStage({ view: 'ceremony', step: Math.min(4, sp) });
+  } else { if (sp < L.length - 1) sp++; else if (RUN) { moveFlow(1); return; } }
+  saveRun(); renderAll();
+}
+function moveFlow(d) {
+  if (!RUN) return; const items = flowItems(); const n = Math.max(0, Math.min(items.length - 1, RUN.fp + d)); if (n === RUN.fp && d > 0) { API.toast('모든 순서가 끝났어요. 수고하셨어요!'); return; }
+  RUN.fp = n; sp = 0; const it = items[n];
+  if (it.type === 'game') { sel = it.id; renderGames(); }
+  if (it.type === 'ceremony') setStage({ view: 'ceremony', step: 0 }); else if (it.type === 'opening' || it.type === 'closing') setStage({ view: it.type === 'closing' ? 'total' : 'lobby' });
+  saveRun(); renderAll();
+}
+$('#fprev').onclick = () => moveFlow(-1); $('#fnext').onclick = () => moveFlow(1); $('#foff').onclick = () => { RUN = null; saveRun(); renderAll(); };
+
+/* ---------- 게임 제어 ---------- */
+async function startGame(id) {
+  const c = cfg(id);
+  try { await API.rpc('stg_start', { p_event: EV.id, p_game: id, p_duration: c.dur, p_difficulty: c.lv, p_agg: c.agg }); sel = id; sp = 3; saveRun(); EV._played = [...new Set([...(EV._played || []), id])]; ping(); await refresh(); renderGames(); }
+  catch (e) { API.toast(API.err(e)); }
+}
+async function confirmRes() {
+  const s = ST.session; if (!s) return;
+  try {
+    let raw = null; if (TB.byId(s.game).team) { raw = (sim && sim.sid === s.id) ? sim.cnt : LS.get('stg_star_' + s.id, {}); stopSim(); if (Object.keys(raw).some(k => k[0] === 'g')) { const tot = Object.values(raw).reduce((a, v) => a + (+v || 0), 0); raw = { [ST.teams[0].idx]: tot }; } }
+    if (!raw) { const fl = await API.rpc('stg_review', { p_session: s.id }); if (fl && fl.length) { reviewModal(s, fl); return; } }
+    await API.rpc('stg_confirm', { p_session: s.id, p_team_raw: raw }); sp = 6; saveRun(); ping(); await refresh();
+  } catch (e) { API.toast(API.err(e)); }
+}
+/* 의심 기록 확인: 선생님이 인정하거나 빼고 나서 확정해요 (기본은 '빼기') */
+function reviewModal(s, fl) {
+  const tn = i => { const t = (ST.teams || []).find(t => t.idx === i); return t ? t.name : ''; };
+  modal(`<h3>⚠ 확인이 필요한 기록 ${fl.length}개</h3><p class="sm2" style="margin:6px 0 12px">점수 조작이 의심되는 기록이에요. 직접 본 플레이와 맞으면 <b>인정</b>, 아니면 <b>빼기</b>를 고른 뒤 확정하세요. 뺀 기록은 모둠 점수와 순위에 들어가지 않아요.</p>
+    <div style="max-height:50vh;overflow:auto">${fl.map(f => `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff14"><div style="flex:1"><b>${E(f.name)}</b> <span class="sm2">${E(tn(f.team))}</span><br><span style="color:var(--yel);font-weight:800">${f.score}</span> <span class="sm2">· ${E(f.why)}</span></div>
+      <label style="white-space:nowrap"><input type="radio" name="rv${f.id}" value="approved"> 인정</label><label style="white-space:nowrap"><input type="radio" name="rv${f.id}" value="void" checked> 빼기</label></div>`).join('')}</div>
+    <div class="row" style="margin-top:14px"><button class="pri" id="rvok">이대로 확정</button><button class="ghost" id="rvno">취소</button></div>`, m => {
+    m.querySelector('#rvno').onclick = closeModal;
+    m.querySelector('#rvok').onclick = async () => { try { for (const f of fl) { const v = (m.querySelector(`input[name="rv${f.id}"]:checked`) || {}).value || 'void'; await API.rpc('stg_review_set', { p_id: f.id, p_status: v }); }
+      closeModal(); await API.rpc('stg_confirm', { p_session: s.id, p_team_raw: null }); sp = 6; saveRun(); ping(); await refresh(); } catch (e) { API.toast(API.err(e)); } };
+  });
+}
+const act = async (fn, msg) => { try { await API.rpc(fn, { p_session: ST.session.id }); ping(); await refresh(); if (msg) API.toast(msg); } catch (e) { API.toast(API.err(e)); } };
+function exampleAns(gid) {
+  const cs = EV.settings.content || {};
+  if (gid === 'cho') { const L = Array.isArray(cs.cho) && cs.cho.length ? cs.cho : TB.WORDS; return L.map((w, i) => `<div>${i + 1}. <b style="color:var(--yel)">${E(TB.cho(w.w))}</b> → <b>${E(w.w)}</b>${w.h ? ` <span class="sm2">(힌트: ${E(w.h)})</span>` : ''}</div>`).join(''); }
+  const L = Array.isArray(cs.quiz) && cs.quiz.length ? cs.quiz : TB.QUIZ; return L.map((q, i) => `<div>${i + 1}. ${E(q.q)} → <b style="color:var(--green)">${E(q.a)}</b>${q.x ? ` <span class="sm2">(${E(q.x)})</span>` : ''}</div>`).join('');
+}
+async function makeGroups() {
+  const k = +($('#gcnt') ? $('#gcnt').value : 4);
+  const { data, error } = await SB.from('stg_participants').select('id,nickname').eq('event_id', EV.id); if (error) { API.toast(API.err(error)); return; }
+  const P = [...(data || [])]; if (P.length < 2) { API.toast('참가자가 2명 이상 있어야 팀을 나눌 수 있어요'); return; }
+  for (let i = P.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [P[i], P[j]] = [P[j], P[i]]; }
+  const NM = [['빨강팀', '#ff5a5f'], ['파랑팀', '#3d8bff'], ['노랑팀', '#ffd23f'], ['초록팀', '#2fd18b'], ['보라팀', '#b36bff'], ['분홍팀', '#ff4fa3']], n = Math.min(k, P.length);
+  const groups = {}, gl = NM.slice(0, n).map(([name, color]) => ({ name, color, m: [] }));
+  P.forEach((p, i) => { groups[p.id] = i % n; gl[i % n].m.push(p.nickname); });
+  await setStage({ view: 'groups', game: 'star', groups, gl }); API.toast(`${P.length}명을 ${n}팀으로 나눴어요. 전광판과 학생 폰에 팀이 떠요`);
+}
+function restart() { const id = curItem().type === 'game' ? curItem().id : sel; confirmBox(`${TB.byId(id).n}을(를) 처음부터 다시 시작할까요? 지금 진행 중인 기록은 취소돼요.`, async () => { if (ST.session && ST.session.status === 'confirmed' && ST.session.game === id) { await API.rpc('stg_cancel', { p_session: ST.session.id }); } await startGame(id); }, true); }
+
+function renderGP() {
+  const it = curItem(), gid = it.type === 'game' ? it.id : sel, g = TB.byId(gid), gi = TB.G.indexOf(g), c = cfg(gid), s = ST && ST.session, mine = s && s.game === gid && s.status !== 'cancelled';
+  const stTxt = !mine ? '대기' : { playing: API.now() < s.start ? '카운트다운' : '진행 중', paused: '일시정지', closed: '종료 · 확정 전', confirmed: '결과 확정' }[s.status];
+  const stCls = !mine ? '' : { playing: 'play', paused: 'pause', closed: 'closed', confirmed: '' }[s.status];
+  const left = mine && (s.status === 'playing' || s.status === 'paused') ? (s.status === 'paused' ? s.left || 0 : Math.max(0, (s.end - API.now()) / 1000)) : null;
+  $('#gp').innerHTML = `<div class="row" style="gap:12px"><span class="ic" style="width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:${TB.COLS[gi % 12]}22">${TB.icon(g.icon, TB.COLS[gi % 12])}</span><div style="flex:1"><div class="sm2">${String(gi + 1).padStart(2, '0')} · ${E(g.cat)} · ${g.team ? '모둠 협동전' : '전원 동시 · 개인 기록 → 모둠 점수'}</div><h2>${E(g.n)}</h2></div><span class="stat ${stCls}" id="gst">${E(stTxt)}${left != null ? ' · ' + left.toFixed(0) + '초' : ''}</span></div>
+  <p style="margin:10px 0;line-height:1.6">${TB.md(g.d)}</p>
+  <div class="row"><label class="sm2">제한 시간 <input class="t" type="number" min="5" max="300" id="cdur" value="${c.dur}" style="width:80px;display:inline-block"> 초</label>
+  <label class="sm2">난이도 <select id="clv" style="width:auto;display:inline-block"><option value="1" ${c.lv == 1 ? 'selected' : ''}>쉬움</option><option value="2" ${c.lv == 2 ? 'selected' : ''}>보통</option><option value="3" ${c.lv == 3 ? 'selected' : ''}>어려움</option></select></label>
+  ${g.team ? '' : `<label class="sm2">모둠 점수 <select id="cagg" style="width:auto;display:inline-block"><option value="avg" ${c.agg === 'avg' ? 'selected' : ''}>모둠 평균</option><option value="sum" ${c.agg === 'sum' ? 'selected' : ''}>모둠 합산</option><option value="max" ${c.agg === 'max' ? 'selected' : ''}>모둠 최고</option></select></label>`}</div>
+  <div class="ctrls">
+    <button class="grn" id="bstart" ${mine && (s.status === 'playing' || s.status === 'paused') ? 'disabled' : ''}>${mine && s.status === 'confirmed' ? '다시 하기' : '게임 시작'}<span class="kbd">Space</span></button>
+    <button class="${mine && s.status === 'paused' ? 'pri' : ''}" id="bpause" ${mine && (s.status === 'playing' || s.status === 'paused') ? '' : 'disabled'}>${mine && s.status === 'paused' ? '다시 진행' : '일시정지'}<span class="kbd">Esc</span></button>
+    <button class="red" id="bend" ${mine && (s.status === 'playing' || s.status === 'paused') ? '' : 'disabled'}>지금 종료</button>
+    <button class="pri" id="bconf" ${mine && s.status !== 'confirmed' ? '' : 'disabled'}>결과 확정</button>
+    <button id="bcancel" ${mine ? '' : 'disabled'}>결과 취소</button>
+    <button id="brest">다시 시작<span class="kbd">R</span></button>
+  </div>
+  <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+    <button id="bprac" ${g.team ? 'disabled title="협동 게임은 연습이 없어요"' : ''}>🎯 연습 모드 (1인 3번)</button>
+    <button id="bfb" class="${FBN[gid] ? 'pri' : ''}">📝 이 게임 피드백${FBN[gid] ? ` (${FBN[gid]})` : ''}</button>
+    <button id="brace" ${!g.team && gid !== 'kart' && gid !== 'run' && mine && (s.status === 'playing' || s.status === 'paused') ? '' : 'disabled'}>${ST && ST.stage && ST.stage.race ? '🏁 레이스 화면 끄기' : '🏁 TOP5 레이스 화면'}</button>
+    ${g.team && ST && ST.teams.length === 1 ? `<label class="sm2">팀 수 <select id="gcnt" style="width:auto;display:inline-block">${[2, 3, 4, 5, 6].map(k => `<option ${k === (ST.stage && ST.stage.gl ? ST.stage.gl.length : 4) ? 'selected' : ''}>${k}</option>`).join('')}</select></label><button id="bgrp">🎲 랜덤 팀 만들기</button>` : ''}
+  </div>
+  ${gid === 'kart' ? '<p class="sm2" style="margin-top:6px">카트 레이스는 전광판에 모든 참가자가 함께 달리는 화면이 자동으로 나와요.</p>' : ''}
+  ${gid === 'run' ? '<p class="sm2" style="margin-top:6px">우리반 달리기는 전광판에 코스와 모든 참가자가 자동으로 나와요. 장애물·아이템·컵케이크 그림자는 <b>전광판에만</b> 나와요. 학생은 폰의 달리기·점프·구르기 버튼으로 움직여요. 전광판을 꼭 켜 주세요.</p>' : ''}
+  ${gid === 'cho' || gid === 'quiz' ? `<details open style="margin-top:12px;background:var(--bg2);border-radius:12px;padding:10px 12px"><summary style="font-weight:800;cursor:pointer">📋 예시 답안 (진행자만 보여요)</summary><div style="max-height:240px;overflow:auto;margin-top:8px;font-size:14px;line-height:1.7">${exampleAns(gid)}</div></details>` : ''}
+  <div class="row" style="justify-content:space-between;margin-top:12px"><span class="sm2" id="gsub">${mine ? `제출 ${s.submitted} / 참가 ${ST.players}명` : `참가 ${ST ? ST.players : 0}명 대기 중`}</span><span class="sm2">${mine && s.status === 'confirmed' ? '서버에서 점수를 확정했어요' : ''}</span></div>
+  <div id="gl" style="margin-top:10px"></div>`;
+  const saveCfg = async () => { const gc = { ...(EV.settings.gcfg || {}) }; gc[gid] = { dur: Math.max(5, Math.min(300, +$('#cdur').value || g.dur)), lv: +$('#clv').value, agg: $('#cagg') ? $('#cagg').value : 'avg' }; EV.settings.gcfg = gc; await saveSettings(); };
+  ['#cdur', '#clv', '#cagg'].forEach(k => { const el = $(k); if (el) el.onchange = saveCfg; });
+  $('#bstart').onclick = () => { if (mine && s.status === 'confirmed') restart(); else startGame(gid); };
+  $('#bpause').onclick = () => act(s.status === 'paused' ? 'stg_resume' : 'stg_pause', s.status === 'paused' ? '다시 진행해요' : '일시정지했어요');
+  $('#bend').onclick = () => confirmBox('지금 게임을 끝낼까요? 이미 낸 기록만 점수에 들어가요.', () => act('stg_close'));
+  $('#bconf').onclick = () => confirmRes();
+  $('#bcancel').onclick = () => confirmBox('이 게임 결과를 취소할까요? 이 게임에서 얻은 모둠 점수가 빠져요.', () => act('stg_cancel', '결과를 취소했어요'), true);
+  $('#brest').onclick = restart;
+  $('#bfb').onclick = () => fbModal(gid);
+  $('#bprac').onclick = async () => { await setStage({ view: 'practice', game: gid, pr: Date.now() }); API.toast('연습 모드를 켰어요. 학생 폰에 연습하기 버튼이 떠요 (1인 최대 3번)'); };
+  $('#brace').onclick = () => { const st0 = ST.stage || {}; setStage({ ...st0, view: 'game', race: !st0.race }); };
+  if ($('#bgrp')) $('#bgrp').onclick = makeGroups;
+  renderLive();
+}
+/* 전광판에 학생 한 명의 폰 화면 띄우기 */
+let SPYP = null;
+async function spySend() { try { await API.rpc('stg_spy', { p_event: EV.id, p_pid: SPYP || null }); } catch (e) { API.toast(API.err(e)); } if (CH) CH.send('spy', SPYP ? { pid: SPYP } : { pid: null }); }
+setInterval(() => { if (SPYP) { const s = ST && ST.session; if (!s || (s.status !== 'playing' && s.status !== 'paused')) { SPYP = null; spySend(); drawSpyCtl(); } else spySend(); } }, 3000);
+function drawSpyCtl() {
+  const el = $('#gl'); if (!el) return; let box = $('#spyc'); const s = ST && ST.session, on = s && (s.status === 'playing' || s.status === 'paused') && !TB.byId(s.game).team;
+  if (!on) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement('div'); box.id = 'spyc'; box.className = 'row'; box.style.cssText = 'gap:6px;margin-top:8px;flex-wrap:wrap'; el.after(box); }
+  const L = Object.entries(live).filter(([, v]) => v.n).sort((a, b) => b[1].s - a[1].s), sig = L.map(([k]) => k).join(',') + '|' + SPYP;
+  if (box.dataset.sig === sig || box.contains(document.activeElement)) return; box.dataset.sig = sig;
+  box.innerHTML = `<span class="sm2">📺 전광판에 학생 화면</span><select id="spys" style="width:auto;max-width:200px"><option value="">— 학생 고르기 —</option>${L.map(([k, v]) => `<option value="${E(k)}" ${k === SPYP ? 'selected' : ''}>${E(v.n)} (${Math.round(v.s)})</option>`).join('')}</select>${SPYP ? '<button class="ghost sm" id="spyx">끄기</button>' : ''}`;
+  box.querySelector('#spys').onchange = e => { SPYP = e.target.value || null; spySend(); box.dataset.sig = ''; drawSpyCtl(); if (SPYP) API.toast('전광판 오른쪽에 이 학생 화면이 떠요'); };
+  const x = box.querySelector('#spyx'); if (x) x.onclick = () => { SPYP = null; spySend(); box.dataset.sig = ''; drawSpyCtl(); };
+}
+function renderLive() {
+  drawSpyCtl();
+  const el = $('#gl'); if (!el || !ST) return; const s = ST.session; const g = s && TB.byId(s.game);
+  const gst = $('#gst'); if (gst && s && s.status === 'playing') { const left = Math.max(0, (s.end - API.now()) / 1000); gst.textContent = (API.now() < s.start ? '카운트다운' : '진행 중') + ' · ' + left.toFixed(0) + '초'; }
+  if (!s || (s.status !== 'playing' && s.status !== 'paused')) { if (s && s.status === 'confirmed' && ST.result) el.innerHTML = '<b>결과</b>' + (ST.teams.length === 1 ? (ST.result.top || []).map(p => `<div class="sm2">${p.rk}위 ${E(p.name)} · ${E(p.label)} · <b style="color:var(--green)">+${p.pts || 0}점</b> (누적 ${p.total || 0})</div>`).join('') : ST.result.teams.map(r => `<div class="sm2">${r.rank}위 ${E(team(r.idx).name)} · ${r.value} · <b style="color:var(--green)">+${r.points}점</b> (누적 ${+(ST.totals[r.idx] || 0)})</div>`).join('')); else el.innerHTML = ''; return; }
+  if (g.team) { if (!el.querySelector('#arena')) el.innerHTML = '<canvas id="arena"></canvas><p class="sm2">모둠원이 폰을 기울이면 공이 움직여요. 이 화면이 공을 계산해서 전광판으로 보내요 — 게임 중에는 이 창을 닫지 마세요.</p><div id="idle" style="margin-top:6px"></div>'; return; }
+  const agg = {}; for (const k in live) { const v = live[k]; (agg[v.t] = agg[v.t] || []).push(v.s); }
+  const rows = ST.teams.map(t => { const a = agg[t.idx] || []; return { t, v: a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0 }; }).sort((a, b) => b.v - a.v), mx = Math.max(1, ...rows.map(r => r.v));
+  el.innerHTML = '<div class="race mini">' + rows.map(r => `<div class="lane"><div class="nm" style="color:${E(r.t.color)}">${E(r.t.name)}</div><div class="tr"><div class="fl" style="width:${Math.max(3, r.v / mx * 100)}%;background:${E(r.t.color)}"></div></div><div class="pt">${Math.round(r.v)}</div></div>`).join('') + '</div>';
+}
+
+/* ---------- 한마음 별잡기 계산 (진행자 화면이 담당) ---------- */
+function simTick() {
+  const s = ST && ST.session; if (!s || !TB.byId(s.game).team || s.status === 'confirmed' || s.status === 'cancelled') { if (sim && (!s || s.id !== sim.sid)) stopSim(); return; }
+  if (!sim || sim.sid !== s.id) startSim(s);
+}
+function unitOf(pid, tm) { const G = ST && ST.stage && ST.stage.groups; if (ST && ST.teams.length === 1 && G && G[pid] != null) return 'g' + G[pid]; return tm; }
+function simUnits() { const G = ST.stage && ST.stage.gl; if (ST.teams.length === 1 && G && G.length) return G.map((g, i) => ({ k: 'g' + i, name: g.name, color: g.color })); return ST.teams.map(t => ({ k: t.idx, name: t.name, color: t.color })); }
+function startSim(s) {
+  stopSim(); const r = TB.rng(s.seed), rs = () => [60 + r() * 880, 60 + r() * 480];
+  const units = simUnits(), saved = LS.get('stg_star_' + s.id, null);
+  sim = { sid: s.id, units: units.map(u => ({ ...u, x: 500, y: 300, vx: 0, vy: 0, stars: [...Array(4)].map(rs), bombs: [...Array(2)].map(rs) })), cnt: saved || {}, rs, last: 0 };
+  sim.units.forEach(u => { if (sim.cnt[u.k] == null) sim.cnt[u.k] = 0; });
+  sim.iv = setInterval(() => {
+    const st = ST && ST.session; if (!st || st.id !== sim.sid) return;
+    const run = st.status === 'playing' && API.now() >= st.start && API.now() <= st.end;
+    if (run) {
+      const now = Date.now();
+      for (const b of sim.units) {
+        const ts = Object.values(tilts).filter(v => String(v.t) === String(b.k) && now - v.at < 1500);
+        if (!ts.length) { b.vx *= .9; b.vy *= .9; } else { const ax = ts.reduce((a, v) => a + v.x, 0) / ts.length, ay = ts.reduce((a, v) => a + v.y, 0) / ts.length; b.vx = (b.vx + ax * 1.4) * .92; b.vy = (b.vy + ay * 1.4) * .92; }
+        b.x += b.vx; b.y += b.vy; if (b.x < 26 || b.x > 974) { b.vx *= -.6; b.x = Math.max(26, Math.min(974, b.x)); } if (b.y < 26 || b.y > 574) { b.vy *= -.6; b.y = Math.max(26, Math.min(574, b.y)); }
+        b.stars.forEach((p, i) => { if (Math.hypot(p[0] - b.x, p[1] - b.y) < 50) { sim.cnt[b.k] = (sim.cnt[b.k] || 0) + 1; b.stars[i] = sim.rs(); } });
+        b.bombs.forEach((p, i) => { if (Math.hypot(p[0] - b.x, p[1] - b.y) < 44) { sim.cnt[b.k] = Math.max(0, (sim.cnt[b.k] || 0) - 1); b.bombs[i] = sim.rs(); } });
+        if (Math.random() < .004) b.bombs[Math.floor(Math.random() * b.bombs.length)] = sim.rs();
+      }
+      if (API.now() - st.start > 5000 && now - (sim.pen || 0) > 5000) { sim.pen = now; const R = API.RO;
+        for (const b of sim.units) { const mem = Object.keys(R).filter(pid => String(unitOf(pid, R[pid].t)) === String(b.k)); b.idle = mem.filter(pid => !tilts[pid] || now - tilts[pid].at > 5000).map(pid => ({ id: pid, n: R[pid].n }));
+          if (b.idle.length && mem.length) { sim.cnt[b.k] = Math.max(0, (sim.cnt[b.k] || 0) - 1); b.penAt = now; } }
+        drawIdle(); }
+      LS.set('stg_star_' + sim.sid, sim.cnt);
+    }
+    if (Date.now() - sim.last > 100) { sim.last = Date.now(); CH.send('star', { sid: sim.sid, units: sim.units.map(b => ({ k: b.k, name: b.name, color: b.color, x: Math.round(b.x), y: Math.round(b.y), stars: b.stars.map(p => p.map(Math.round)), bombs: b.bombs.map(p => p.map(Math.round)), n: sim.cnt[b.k] || 0, z: (b.idle || []).length, pen: b.penAt && Date.now() - b.penAt < 1500 ? 1 : 0 })), cnt: sim.cnt }); }
+    drawSim();
+  }, 33);
+}
+function drawSim() {
+  const cv = $('#arena'); if (!cv || !sim) return; drawIdle(); const x = cv.getContext('2d'), W = cv.clientWidth, H = cv.clientHeight, d = devicePixelRatio || 1; if (cv.width !== W * d) { cv.width = W * d; cv.height = H * d; }
+  x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = '#0b0a1a'; x.fillRect(0, 0, W, H);
+  const n = sim.units.length, cols = n <= 2 ? n : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols), pw = W / cols, ph = H / rows;
+  sim.units.forEach((u, i) => { const ox = (i % cols) * pw, oy = Math.floor(i / cols) * ph, sx = (pw - 6) / 1000, sy = (ph - 20) / 600; x.save(); x.translate(ox + 3, oy + 18); x.strokeStyle = u.color; x.strokeRect(0, 0, pw - 6, ph - 20);
+    x.fillStyle = '#ffd23f'; u.stars.forEach(([a, b]) => { x.beginPath(); x.arc(a * sx, b * sy, 4, 0, 7); x.fill(); }); x.fillStyle = '#ff4b3e'; u.bombs.forEach(([a, b]) => { x.beginPath(); x.arc(a * sx, b * sy, 4, 0, 7); x.fill(); });
+    x.fillStyle = u.color; x.beginPath(); x.arc(u.x * sx, u.y * sy, 7, 0, 7); x.fill(); x.restore(); x.fillStyle = '#fff'; x.font = '700 12px sans-serif'; x.textAlign = 'left'; x.fillText(u.name + ' ★' + (sim.cnt[u.k] || 0), ox + 4, oy + 13); });
+}
+function drawIdle() { const el = $('#idle'); if (!el || !sim) return; const L = sim.units.filter(u => (u.idle || []).length);
+  const sig = (sim.pen ? 1 : 0) + L.map(u => u.k + ':' + u.idle.map(p => p.id).join(',')).join('|'); if (el.dataset.sig === sig && el.childElementCount) return; el.dataset.sig = sig;
+  if (!sim.pen) { el.innerHTML = ''; return; }
+  el.innerHTML = L.length ? '<b style="color:#ff9f43">💤 5초 넘게 반응 없는 학생 (그 팀은 5초마다 별 -1)</b>' + L.map(u => `<div style="margin-top:4px"><span style="color:${E(u.color)};font-weight:800">${E(u.name)}</span> ${u.idle.map(p => `<span style="display:inline-block;margin:2px 4px;padding:2px 8px;border-radius:999px;background:#ffffff14">${E(p.n)} <button class="ghost sm" data-kick="${p.id}" data-kn="${E(p.n)}" style="padding:0 6px">내보내기</button></span>`).join('')}</div>`).join('') : '<span class="sm2">모든 팀원이 반응하고 있어요 👍</span>'; }
+async function kickP(id, n) { confirmBox(`"${n}" 학생을 내보낼까요? 이 학생의 기록도 지워지고, 폰은 처음 화면으로 돌아가요.`, async () => { const { error } = await SB.from('stg_participants').delete().eq('id', id); if (error) { API.toast(API.err(error)); return; } delete API.RO[id]; delete tilts[id]; delete live[id]; API.roster(EV.code, true); API.toast(`${n} 학생을 내보냈어요`); ping(); refresh(); }, true); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-kick]'); if (b) kickP(b.dataset.kick, b.dataset.kn); });
+function stopSim() { if (sim) clearInterval(sim.iv); sim = null; }
+
+/* ---------- 진행 멘트 ---------- */
+let fs = LS.get('stg_fs', 26);
+const applyFs = () => document.documentElement.style.setProperty('--fs', fs + 'px'); applyFs();
+$('#fsm').onclick = () => { fs = Math.max(16, fs - 2); LS.set('stg_fs', fs); applyFs(); }; $('#fsp').onclick = () => { fs = Math.min(48, fs + 2); LS.set('stg_fs', fs); applyFs(); };
+function renderScript() {
+  const it = curItem(), L = linesFor(it), v = vars(it); sp = Math.max(0, Math.min(L.length - 1, sp));
+  const title = it.type === 'game' ? TB.byId(it.id).n : { opening: '오프닝', ceremony: '시상식', closing: '마무리' }[it.type];
+  const est = it.type === 'game' ? `예상 ${TB.byId(it.id).est}분` : it.type === 'opening' ? '예상 5분' : '예상 3분';
+  $('#scn').textContent = `${title} · ${L[sp][0]} (${sp + 1}/${L.length}) · ${est}`;
+  $('#sst').innerHTML = L.map((l, i) => `<span data-i="${i}" class="${i === sp ? 'on' : i < sp ? 'past' : ''}">${i + 1}. ${E(l[0])}</span>`).join('');
+  $('#scr').textContent = fillScript(L[sp][1], v);
+  $('#snx').textContent = L[sp + 1] ? '다음 멘트 · ' + L[sp + 1][0] + ': ' + fillScript(L[sp + 1][1], v).slice(0, 80) + '…' : (RUN ? '다음 순서로 넘어가요 (Space)' : '마지막 멘트예요');
+  $('#moods').innerHTML = EVENT_SCRIPTS.mood.map(([h, t]) => `<div class="next" style="margin-top:6px"><b>${E(h)}</b><br>${E(fillScript(t, v))}</div>`).join('');
+}
+$('#sst').onclick = e => { const s = e.target.closest('[data-i]'); if (s) { sp = +s.dataset.i; saveRun(); renderScript(); } };
+$('#sprev').onclick = () => { sp = Math.max(0, sp - 1); saveRun(); renderScript(); };
+$('#snext').onclick = () => next();
+$('#scopy').onclick = async () => { try { await navigator.clipboard.writeText($('#scr').textContent); API.toast('멘트를 복사했어요'); } catch (e) { API.toast('복사할 수 없어요. 글자를 직접 선택해 주세요'); } };
+function editLines(it) {
+  const L = linesFor(it);
+  modal(`<h2 style="margin-bottom:6px">대본 수정 · ${E(it.type === 'game' ? TB.byId(it.id).n : { opening: '오프닝', ceremony: '시상식', closing: '마무리' }[it.type])}</h2><p class="sm2">{학급} {행사} {게임} {팀목록} {선두팀} {우승팀} {2위팀} {3위팀} {MVP} {다음게임} 은 자동으로 바뀌어요. 행사마다 따로 저장돼요.</p>${L.map((l, i) => `<label class="f">${i + 1}. ${E(l[0])}</label><textarea rows="3" data-l="${i}">${E(l[1])}</textarea>`).join('')}<div class="row" style="margin-top:12px"><button class="pri" id="lsv">저장</button><button class="ghost" id="lrs">기본 대본으로</button><button class="ghost" id="lcl">닫기</button></div>`, m => {
+    const save = async arr => { if (it.type === 'game') { EV.settings.scripts = { ...(EV.settings.scripts || {}), [it.id]: arr }; } else { EV.settings.eventScripts = { ...(EV.settings.eventScripts || {}), [it.type]: arr }; } await saveSettings(); closeModal(); renderScript(); API.toast('대본을 저장했어요'); };
+    m.querySelector('#lsv').onclick = () => save([...m.querySelectorAll('[data-l]')].map(t => t.value));
+    m.querySelector('#lrs').onclick = () => save([]); m.querySelector('#lcl').onclick = closeModal;
+  });
+}
+$('#sedit').onclick = () => editLines(curItem());
+$('#sall').onclick = () => {
+  const items = RUN ? flowItems() : [{ type: 'opening' }, { type: 'game', id: sel }, { type: 'ceremony' }, { type: 'closing' }];
+  modal(`<div class="row" style="justify-content:space-between"><h2>대본 전체 보기</h2><button class="ghost sm" id="acl">닫기</button></div>${items.map(it => { const v = vars(it); return `<h3 style="margin:18px 0 6px;color:var(--yel)">${E(it.type === 'game' ? TB.byId(it.id).n : { opening: '오프닝', ceremony: '시상식', closing: '마무리' }[it.type])}</h3>` + linesFor(it).map(l => `<p style="margin:4px 0"><b>${E(l[0])}</b> — ${E(fillScript(l[1], v))}</p>`).join(''); }).join('')}`, m => m.querySelector('#acl').onclick = closeModal);
+};
+
+/* ---------- 들어온 학생 명단 (위쪽 숫자 + 가운데 이름표) ---------- */
+let ROS = { at: 0, sub: new Set(), subAt: 0, sid: null };
+async function renderRoster() {
+  if (!EV || !ST) return; $('#hpcn').textContent = ST.players;
+  const R = await API.roster(EV.code), L = Object.values(R); $('#rosn').textContent = L.length;
+  const s = ST.session, act = s && ['playing', 'paused', 'closed'].includes(s.status);
+  if (act && (ROS.sid !== s.id || Date.now() - ROS.subAt > 2500)) { ROS.subAt = Date.now(); ROS.sid = s.id; try { const { data } = await SB.from('stg_results').select('participant_id').eq('session_id', s.id); ROS.sub = new Set((data || []).map(x => x.participant_id)); } catch (e) {} }
+  if (!act) ROS.sub = new Set();
+  const tc = i => { const t = (ST.teams || []).find(t => t.idx === i); return t ? t.color : '#888'; };
+  $('#rosh').textContent = act ? `✓ 기록 냄 ${ROS.sub.size} · 🎮 하는 중 ${L.filter(p => !ROS.sub.has(p.id) && live[p.id]).length}` : (L.length ? '장난 별명·안 하는 학생은 이름을 눌러 내보낼 수 있어요' : 'QR을 띄우면 학생들이 들어와요');
+  $('#rosl').innerHTML = L.sort((a, b) => a.t - b.t || a.n.localeCompare(b.n)).map(p => { const st = act ? (ROS.sub.has(p.id) ? '✓ ' : live[p.id] ? '🎮 ' : '') : '';
+    return `<span data-rid="${p.id}" data-rn="${E(p.n)}" title="눌러서 내보내기" style="cursor:pointer;padding:3px 9px;border-radius:999px;background:#ffffff12;border-left:4px solid ${E(tc(p.t))};font-size:13px;${act && !st ? 'opacity:.5' : ''}">${st}${E(p.n)} <span style="opacity:.45">✕</span></span>`; }).join('') || '<span class="sm2">아직 아무도 없어요</span>';
+}
+$('#hpc').onclick = () => $('#plist').click();
+/* ---------- 행사 종료 · 리셋 ---------- */
+function drawEndBtn() { const b = $('#endb'); if (!b || !ST) return; b.textContent = ST.ended ? '↩ 행사 다시 열기' : '🏁 행사 종료'; b.style.background = ST.ended ? '#2ee6a6' : '#ff5a5f'; b.style.color = ST.ended ? '#10241c' : '#fff'; }
+$('#endb').onclick = () => { if (!EV || !ST) return;
+  if (ST.ended) { confirmBox('행사를 다시 열까요? 학생들이 다시 들어올 수 있고, 전광판은 대기·QR 화면으로 돌아가요.', async () => { try { await API.rpc('stg_end_event', { p_event: EV.id, p_on: false }); ping(); await refresh(); API.toast('행사를 다시 열었어요'); } catch (e) { API.toast(API.err(e)); } }); return; }
+  confirmBox('행사를 끝낼까요? 진행 중인 게임은 취소되고, 전광판엔 최종 순위가, 학생 폰엔 "오늘 행사 끝" 화면이 나와요. 새로 들어올 수도 없어요. (기록은 그대로 남고, 나중에 "다시 열기"로 되돌릴 수 있어요)', async () => {
+    try { stopSim(); RUN = null; saveRun(); SPYP = null; await API.rpc('stg_end_event', { p_event: EV.id, p_on: true }); ping(); await refresh(); API.toast('행사를 끝냈어요. 수고하셨어요!'); } catch (e) { API.toast(API.err(e)); } }, true); };
+$('#rstb').onclick = () => { if (!EV) return;
+  modal(`<h3>🔄 리셋</h3><p class="sm2" style="margin:6px 0 14px">처음부터 다시 하고 싶을 때 써요. 지운 기록은 <b>되돌릴 수 없어요</b>. 모둠·게임 설정·대본은 그대로 남아요.</p>
+    <div style="display:grid;gap:10px"><button class="pri" id="rs1">점수만 초기화<br><span class="sm2" style="color:inherit">게임 기록·모둠 점수·경품 추첨을 지워요. 들어온 학생은 그대로</span></button>
+    <button class="red" id="rs2">전부 초기화<br><span class="sm2" style="color:inherit">점수와 함께 들어온 학생도 모두 내보내요. 학생들은 QR로 다시 들어와야 해요</span></button>
+    <button class="ghost" id="rs0">취소</button></div>`, m => {
+    m.querySelector('#rs0').onclick = closeModal;
+    const go = scope => confirmBox(scope === 'all' ? '정말 전부 초기화할까요? 모든 점수와 학생 명단이 지워져요.' : '정말 점수를 초기화할까요? 모든 게임 기록과 점수가 지워져요.', async () => {
+      try { stopSim(); RUN = null; saveRun(); SPYP = null; await API.rpc('stg_reset_event', { p_event: EV.id, p_scope: scope });
+        Object.keys(localStorage).filter(k => k.startsWith('stg-auth') ? false : k.includes('stg_star_')).forEach(k => localStorage.removeItem(k));
+        live = {}; tilts = {}; EV._played = []; sel = sel || 'tap'; sp = 0; await API.roster(EV.code, true); ping(); await refresh(); renderGames(); renderAll();
+        API.toast(scope === 'all' ? '전부 초기화했어요. 학생들은 QR로 다시 들어오면 돼요' : '점수를 초기화했어요'); } catch (e) { API.toast(API.err(e)); } }, true);
+    m.querySelector('#rs1').onclick = () => go('scores'); m.querySelector('#rs2').onclick = () => go('all');
+  }); };
+$('#rosl').onclick = e => { const c0 = e.target.closest('[data-rid]'); if (c0) kickP(c0.dataset.rid, c0.dataset.rn); };
+$('#alv').onchange = e => { const lv = +e.target.value; e.target.value = ''; if (!lv) return; const nm = { 1: '쉬움', 2: '보통', 3: '어려움' }[lv];
+  confirmBox(`모든 게임(자동 진행 순서 포함)의 난이도를 "${nm}"으로 바꿀까요?`, async () => {
+    const gc = { ...(EV.settings.gcfg || {}) }; TB.G.forEach(g => { const c = cfg(g.id); gc[g.id] = { ...(gc[g.id] || {}), dur: c.dur, agg: c.agg, lv }; }); EV.settings.gcfg = gc; await saveSettings();
+    if (Array.isArray(EV.program) && EV.program.length) { EV.program = EV.program.map(p => ({ ...p, lv })); const { error } = await SB.from('stg_events').update({ program: EV.program }).eq('id', EV.id); if (error) API.toast(API.err(error)); }
+    renderAll(); renderTab(); API.toast(`모든 게임을 "${nm}" 난이도로 바꿨어요`); });
+};
+
+/* ---------- 오른쪽: 참가 현황·순위 ---------- */
+function renderSide() {
+  if (!ST) return;
+  $('#pc').innerHTML = `<div class="sm2" style="margin-bottom:6px">전체 ${ST.players}명</div>` + ST.teams.map(t => `<div class="row" style="justify-content:space-between;padding:4px 0"><span><i class="dot" style="background:${E(t.color)}"></i> ${E(t.name)}</span><b>${t.n}명</b></div>`).join('');
+  const rows = ST.teams.map(t => ({ t, p: +(ST.totals[t.idx] || 0) })).sort((a, b) => b.p - a.p), mx = Math.max(1, ...rows.map(r => r.p));
+  $('#rk').innerHTML = rows.map((r, i) => `<div class="lane"><div class="nm" style="color:${E(r.t.color)}">${i + 1}. ${E(r.t.name)}</div><div class="tr"><div class="fl" style="width:${Math.max(3, r.p / mx * 100)}%;background:${E(r.t.color)}"></div></div><div class="pt">${r.p}</div></div>`).join('');
+  const sv = (ST.stage || {}).view; $('#stv').textContent = '지금: ' + ({ end: '행사 종료 화면', lobby: '대기·QR', intro: '게임 소개', game: '게임 진행', result: '게임 결과', total: '전체 순위', ceremony: '시상식', draw: '경품 추첨' }[sv] || sv);
+}
+$('#stb').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = b.dataset.v; setStage(v === 'intro' ? { view: 'intro', game: curItem().type === 'game' ? curItem().id : sel } : v === 'ceremony' ? { view: 'ceremony', step: 0 } : { view: v }); };
+$('#plist').onclick = async () => {
+  const { data } = await SB.from('stg_participants').select('id,nickname,team_idx,last_seen').eq('event_id', EV.id).order('team_idx');
+  modal(`<div class="row" style="justify-content:space-between"><h2>참가자 명단 (${(data || []).length}명)</h2><button class="ghost sm" id="pcl">닫기</button></div><p class="sm2">장난 별명이나 중복 참가는 내보낼 수 있어요. 내보내면 그 학생의 기록도 지워져요.</p><table><tbody>${(data || []).map(p => `<tr><td><i class="dot" style="background:${E(team(p.team_idx).color)}"></i> ${E(team(p.team_idx).name)}</td><td>${E(p.nickname)}</td><td class="sm2">${new Date(p.last_seen).toLocaleTimeString('ko-KR')}</td><td class="n"><button class="sm ghost" data-k="${p.id}">내보내기</button></td></tr>`).join('')}</tbody></table>`, m => {
+    m.querySelector('#pcl').onclick = closeModal;
+    m.onclick = async e => { const b = e.target.closest('[data-k]'); if (!b) return; const { error } = await SB.from('stg_participants').delete().eq('id', b.dataset.k); if (error) API.toast(API.err(error)); else { b.closest('tr').remove(); refresh(); } };
+  });
+};
+$('#qrb').onclick = () => modal(`<div style="text-align:center"><div id="bigqr" style="display:inline-block;background:#fff;padding:18px;border-radius:18px"></div><h1 style="margin:14px 0 4px">${E(EV.code)}</h1><p class="sm2">${E(joinURL(EV.code))}</p><button class="ghost" id="qcl" style="margin-top:12px">닫기</button></div>`, m => { try { new QRCode(m.querySelector('#bigqr'), { text: joinURL(EV.code), width: 360, height: 360 }); } catch (e) {} m.querySelector('#qcl').onclick = closeModal; });
+
+/* ---------- 탭 ---------- */
+let tab = 'games';
+$('#tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t; $$('#tabs button').forEach(x => x.classList.toggle('on', x === b)); renderTab(); };
+function renderTab() { ['games', 'prog', 'board', 'draw', 'cer', 'set'].forEach(t => $('#t-' + t).hidden = t !== tab); ({ prog: renderProg, board: renderBoard, draw: renderDraw, cer: renderCer, set: renderSet }[tab] || (() => {}))(); }
+async function saveSettings() { const { error } = await SB.from('stg_events').update({ settings: EV.settings }).eq('id', EV.id); if (error) API.toast(API.err(error)); }
+
+/* 자동 진행 편성 */
+let progCfg = LS.get('stg_progcfg', { min: 50, form: 'mix', mood: 'fun' });
+function renderProg() {
+  const P = EV.program, total = programMinutes(P), over = total > progCfg.min;
+  const phaseN = { warm: '몸풀기', speed: '순발력', team: '모둠 협동', brain: '두뇌', all: '전체 참여', tense: '긴장감' };
+  $('#t-prog').innerHTML = `<div class="pnl"><b>🎤 레크리에이션 자동 진행</b>
+  <label class="f">행사 시간</label><div class="row">${[30, 40, 50, 60, 90].map(m => `<button class="sm ${progCfg.min === m ? 'pri' : ''}" data-min="${m}">${m}분</button>`).join('')}<input class="t" type="number" id="pmin" min="15" max="240" value="${progCfg.min}" style="width:90px" aria-label="직접 입력(분)"> 분</div>
+  <label class="f" for="pform">참가 형태</label><select id="pform">${[['indiv', '개인전 중심'], ['team', '모둠 대항전 중심'], ['coop', '협동전 중심'], ['mix', '개인전 + 모둠전 혼합'], ['all', '전체 참여형']].map(([v, n]) => `<option value="${v}" ${progCfg.form === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  <label class="f" for="pmood">분위기</label><select id="pmood">${[['fun', '가볍게 웃고 즐기는 분위기'], ['compete', '경쟁과 승부 중심'], ['coop', '협동과 단합 중심'], ['party', '신나고 역동적인 축제 분위기']].map(([v, n]) => `<option value="${v}" ${progCfg.mood === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  <div class="row" style="margin-top:12px"><button class="pri" id="pauto">자동 편성</button><button id="pfit" ${over ? '' : 'disabled'}>시간 맞추기</button><button class="grn" id="prun" ${P.length ? '' : 'disabled'}>▶ 자동 진행 시작</button></div>
+  <p class="sm2" style="margin-top:8px">예상 총 소요 <b style="color:${over ? 'var(--red)' : 'var(--green)'}">${Math.round(total)}분</b> / 목표 ${progCfg.min}분 (오프닝·시상식 10분 포함)${over ? ' · 시간이 넘쳐요' : ''}</p></div>
+  <div class="pnl"><b>진행 순서</b> <span class="sm2">① 오프닝 → 게임들 → ⑨ 시상식 → ⑩ 마무리 · 끌어서 옮기거나 ↑↓로 바꿔요</span><div id="plst" style="margin-top:10px">${P.map((p, i) => { const g = TB.byId(p.id); return `<div class="prow ${RUN && RUN.fp === i + 1 ? 'cur' : ''}" draggable="true" data-i="${i}"><b>${i + 1}</b><span><b>${E(g.n)}</b> <span class="sm2">${E(phaseN[p.phase] || g.cat)} · ${g.est}분</span></span><input type="number" min="5" max="300" value="${p.dur}" data-dur="${i}" aria-label="제한 시간(초)"><select data-lv="${i}" aria-label="난이도"><option value="1" ${p.lv == 1 ? 'selected' : ''}>쉬움</option><option value="2" ${p.lv == 2 ? 'selected' : ''}>보통</option><option value="3" ${p.lv == 3 ? 'selected' : ''}>어려움</option></select><span class="acts"><button data-up="${i}" aria-label="위로">↑</button><button data-dn="${i}" aria-label="아래로">↓</button><button data-rp="${i}" aria-label="교체">교체</button><button data-rm="${i}" aria-label="삭제">✕</button></span></div>`; }).join('') || '<p class="sm2">자동 편성을 누르거나 아래에서 게임을 추가하세요.</p>'}</div>
+  <div class="row" style="margin-top:8px"><select id="padd" style="flex:1">${TB.G.map(g => `<option value="${g.id}">${E(g.n)} (${E(g.cat)})</option>`).join('')}</select><button id="paddb">추가</button></div></div>`;
+  const T = $('#t-prog');
+  const save = async () => { EV.program = P; const { error } = await SB.from('stg_events').update({ program: P }).eq('id', EV.id); if (error) API.toast(API.err(error)); renderProg(); if (RUN) renderAll(); };
+  T.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { progCfg.min = +b.dataset.min; LS.set('stg_progcfg', progCfg); renderProg(); });
+  T.querySelector('#pmin').onchange = e => { progCfg.min = Math.max(15, Math.min(240, +e.target.value || 50)); LS.set('stg_progcfg', progCfg); renderProg(); };
+  T.querySelector('#pform').onchange = e => { progCfg.form = e.target.value; LS.set('stg_progcfg', progCfg); };
+  T.querySelector('#pmood').onchange = e => { progCfg.mood = e.target.value; LS.set('stg_progcfg', progCfg); };
+  T.querySelector('#pauto').onclick = () => { const go = () => { P.splice(0, P.length, ...autoProgram(progCfg.min, progCfg.form, progCfg.mood)); save(); }; if (P.length) confirmBox('지금 순서를 지우고 새로 편성할까요?', go); else go(); };
+  T.querySelector('#pfit').onclick = () => { let guard = 0; while (programMinutes(P) > progCfg.min && guard++ < 60) { const longest = P.map((p, i) => [p.dur - TB.byId(p.id).dur, i]).sort((a, b) => b[0] - a[0])[0]; if (longest && longest[0] > 0) { P[longest[1]].dur = TB.byId(P[longest[1]].id).dur; continue; } const mid = P.findIndex((p, i) => i > 0 && i < P.length - 1 && p.phase !== 'tense'); P.splice(mid >= 0 ? mid : P.length - 2, 1); } save(); API.toast('시간에 맞게 게임 수를 줄였어요'); };
+  T.querySelector('#prun').onclick = () => { RUN = { eid: EV.id, fp: 0, sp: 0 }; sp = 0; saveRun(); setStage({ view: 'lobby' }); renderAll(); API.toast('자동 진행을 시작해요. 오프닝 멘트부터 읽어 주세요 (Space로 다음)'); };
+  T.querySelector('#paddb').onclick = () => { const id = T.querySelector('#padd').value, g = TB.byId(id); P.push({ id, phase: g.kind, dur: g.dur, lv: 2 }); save(); };
+  T.onchange = e => { const d = e.target.dataset; if (d.dur != null) { P[+d.dur].dur = Math.max(5, Math.min(300, +e.target.value || 10)); save(); } if (d.lv != null) { P[+d.lv].lv = +e.target.value; save(); } };
+  T.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.up != null && +d.up > 0) { const i = +d.up; [P[i - 1], P[i]] = [P[i], P[i - 1]]; save(); } if (d.dn != null && +d.dn < P.length - 1) { const i = +d.dn; [P[i + 1], P[i]] = [P[i], P[i + 1]]; save(); } if (d.rm != null) { P.splice(+d.rm, 1); save(); } if (d.rp != null) { const i = +d.rp; modal(`<h3>무엇으로 바꿀까요?</h3><div class="ggrid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px">${TB.G.map((g, k) => `<button class="gc" style="--gc:${TB.COLS[k % 12]};min-height:70px" data-x="${g.id}"><b>${E(g.n)}</b><span class="cat">${E(g.cat)}</span></button>`).join('')}</div>`, m => m.onclick = ev => { const x = ev.target.closest('[data-x]'); if (!x) return; const g = TB.byId(x.dataset.x); P[i] = { id: g.id, phase: g.kind, dur: g.dur, lv: P[i].lv }; closeModal(); save(); }); } };
+  let dragI = null; T.querySelectorAll('.prow').forEach(r => { r.ondragstart = () => { dragI = +r.dataset.i; }; r.ondragover = e => e.preventDefault(); r.ondrop = e => { e.preventDefault(); const to = +r.dataset.i; if (dragI == null || dragI === to) return; const [m] = P.splice(dragI, 1); P.splice(to, 0, m); dragI = null; save(); }; });
+}
+
+/* 점수판 */
+async function renderBoard() {
+  const T = $('#t-board'); T.innerHTML = '<p class="sm2">불러오는 중…</p>';
+  const [a, s] = await Promise.all([SB.from('stg_score_audit').select('*').eq('event_id', EV.id).order('id', { ascending: false }), SB.from('stg_sessions').select('id,game_id,status,created_at,duration,difficulty').eq('event_id', EV.id).order('created_at', { ascending: false }).limit(60)]);
+  const stN = { playing: '진행 중', paused: '일시정지', closed: '확정 전', confirmed: '확정', cancelled: '취소' };
+  T.innerHTML = `<div class="pnl"><b>점수 수동 수정</b><div class="row" style="margin-top:8px"><select id="aj" style="width:auto">${ST.teams.map(t => `<option value="${t.idx}">${E(t.name)}</option>`).join('')}</select><input class="t" type="number" id="ad" value="1" style="width:90px" aria-label="점수"><input class="t" id="ar" maxlength="100" placeholder="사유 (예: 응원상)" style="flex:1"><button class="pri" id="ab">반영</button></div><p class="sm2" style="margin-top:6px">빼려면 -2처럼 입력해요. 모든 수정은 기록으로 남아요.</p>
+  <div class="scrl"><table><tbody>${(a.data || []).map(r => `<tr><td class="sm2">${new Date(r.created_at).toLocaleTimeString('ko-KR')}</td><td>${E(team(r.team_idx).name)}</td><td class="n" style="color:${r.delta > 0 ? 'var(--green)' : 'var(--red)'}">${r.delta > 0 ? '+' : ''}${r.delta}</td><td>${E(r.reason)}</td></tr>`).join('') || '<tr><td class="sm2">수정 기록 없음</td></tr>'}</tbody></table></div></div>
+  <div class="pnl"><div class="row" style="justify-content:space-between"><b>게임 기록</b><button class="sm" id="csv">결과 CSV 내려받기</button></div><div class="scrl"><table><tbody>${(s.data || []).map(r => `<tr><td>${E((TB.byId(r.game_id) || {}).n || r.game_id)}</td><td class="sm2">${new Date(r.created_at).toLocaleTimeString('ko-KR')}</td><td>${stN[r.status]}</td><td class="n">${r.status === 'confirmed' ? `<button class="sm ghost" data-cx="${r.id}">결과 취소</button>` : ''}</td></tr>`).join('') || '<tr><td class="sm2">아직 없음</td></tr>'}</tbody></table></div></div>`;
+  T.querySelector('#ab').onclick = async () => { const d = +T.querySelector('#ad').value, r = T.querySelector('#ar').value.trim(); if (!r) { API.toast('사유를 입력해 주세요'); return; } try { await API.rpc('stg_adjust', { p_event: EV.id, p_team: +T.querySelector('#aj').value, p_delta: d, p_reason: r }); ping(); await refresh(); renderBoard(); } catch (e) { API.toast(API.err(e)); } };
+  T.onclick = e => { const b = e.target.closest('[data-cx]'); if (b) confirmBox('이 게임 결과를 취소할까요? 얻은 점수가 빠져요.', async () => { try { await API.rpc('stg_cancel', { p_session: b.dataset.cx }); ping(); await refresh(); renderBoard(); } catch (er) { API.toast(API.err(er)); } }, true); };
+  T.querySelector('#csv').onclick = exportCSV;
+}
+function download(name, text, type) { const b = new Blob(['﻿' + text], { type: type || 'text/csv;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+const csvCell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+async function exportCSV() {
+  const [r, s, p] = await Promise.all([SB.from('stg_results').select('session_id,participant_id,team_idx,score,label,submitted_at').eq('event_id', EV.id), SB.from('stg_sessions').select('id,game_id,status').eq('event_id', EV.id), SB.from('stg_participants').select('id,nickname').eq('event_id', EV.id)]);
+  const sm = Object.fromEntries((s.data || []).map(x => [x.id, x])), pm = Object.fromEntries((p.data || []).map(x => [x.id, x.nickname]));
+  const rows = [['게임', '상태', '모둠', '별명', '점수', '기록', '제출 시각']].concat((r.data || []).map(x => [(TB.byId(sm[x.session_id].game_id) || {}).n, sm[x.session_id].status, team(x.team_idx).name, pm[x.participant_id], x.score, x.label, x.submitted_at]));
+  download(`${EV.title}_결과.csv`, rows.map(rw => rw.map(csvCell).join(',')).join('\n'));
+}
+
+/* 경품 추첨 */
+const DRAWS = [['wheel', '돌림판'], ['ladder', '사다리 타기'], ['duck', '오리 경주'], ['rocket', '로켓 레이스'], ['marble', '구슬 레이스'], ['slot', '슬롯머신'], ['capsule', '캡슐 뽑기'], ['balloon', '풍선 서바이벌'], ['spot', '스포트라이트 추첨'], ['number', '랜덤 번호 추첨']];
+let drawPool = LS.get('stg_pool_' + (EV ? EV.id : ''), '');
+async function renderDraw() {
+  const T = $('#t-draw'); drawPool = LS.get('stg_pool_' + EV.id, '');
+  const { data } = await SB.from('stg_prize_draws').select('*').eq('event_id', EV.id).order('id', { ascending: false });
+  T.innerHTML = `<div class="pnl"><b>경품 추첨</b> <span class="sm2">당첨자는 서버가 정하고, 전광판은 그 결과를 애니메이션으로 보여줘요</span>
+  <label class="f" for="dp">경품 이름</label><input class="t" id="dp" maxlength="40" value="문화상품권">
+  <label class="f">추첨 방식</label><div class="row">${DRAWS.map(([k, n], i) => `<button class="sm ${i === 0 ? 'pri' : ''}" data-m="${k}">${n}</button>`).join('')}</div>
+  <label class="f">명단</label><div class="row"><button class="sm" id="dpar">참가자 전체 불러오기</button><label class="sm" style="display:inline-flex;align-items:center;gap:6px;background:var(--card2);padding:0 10px;border-radius:9px;min-height:34px;cursor:pointer">CSV·엑셀(CSV로 저장) 올리기<input type="file" id="dfile" accept=".csv,.txt,text/csv" hidden></label></div>
+  <textarea id="dn" rows="6" placeholder="한 줄에 한 명 (이름 또는 번호)" style="margin-top:8px">${E(drawPool)}</textarea>
+  <label class="row sm2" style="margin-top:8px"><input type="checkbox" id="dex" checked style="width:20px;height:20px"> 이미 당첨된 사람은 빼기 (중복 당첨 방지)</label>
+  <div class="row" style="margin-top:10px"><button class="pri" id="dgo">추첨하기 → 전광판</button><span class="sm2" id="dres"></span></div></div>
+  <div class="pnl"><b>🏁 순서 정하기 게임</b> <span class="sm2">위 명단(최대 80명)으로 5초 뒤 시작해요. 달리기는 학생 폰에도 똑같이 나와요. 발표·청소 순서, 자리 정하기 등에 써요</span>
+  <div class="row" style="margin-top:10px;gap:8px"><button class="pri" id="frun">🏃 달리기 대회 → 전광판</button><button class="pri" id="fpin">🎱 순서 핀볼 → 전광판</button></div>
+  <div id="fres" class="sm2" style="margin-top:10px;line-height:1.8">${FUNRES ? funResHtml(FUNRES) : '게임이 끝나면 여기에 전체 순서가 나와요.'}</div></div>
+  <div class="pnl"><div class="row" style="justify-content:space-between"><b>당첨자 목록</b><button class="sm" id="dcsv">CSV 내려받기</button></div><table><tbody>${(data || []).map(d => `<tr><td>${E(d.prize)}</td><td><b>${E(d.winner)}</b></td><td class="sm2">${E((DRAWS.find(x => x[0] === d.method) || [0, d.method])[1])} · ${d.pool_size}명 중</td><td class="sm2">${new Date(d.created_at).toLocaleTimeString('ko-KR')}</td></tr>`).join('') || '<tr><td class="sm2">아직 없음</td></tr>'}</tbody></table></div>`;
+  let method = 'wheel';
+  T.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { method = b.dataset.m; T.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('pri', x === b)); });
+  const saveP = () => LS.set('stg_pool_' + EV.id, T.querySelector('#dn').value); T.querySelector('#dn').oninput = saveP;
+  const funGo = mode => { const names = T.querySelector('#dn').value.split(/\r?\n/).map(v => v.trim()).filter(Boolean).slice(0, 80); if (names.length < 2) { API.toast('명단에 2명 이상 넣어 주세요'); return; } FUNRES = null; T.querySelector('#fres').textContent = '전광판에서 진행 중… 끝나면 순서가 여기에 떠요'; setStage({ view: 'fun', mode, names, seed: Math.floor(Math.random() * 2e9), id: Date.now(), t0: API.now() + 5000 }); };
+  T.querySelector('#frun').onclick = () => funGo('race'); T.querySelector('#fpin').onclick = () => funGo('pinball');
+  T.querySelector('#dpar').onclick = async () => { const { data: ps } = await SB.from('stg_participants').select('nickname').eq('event_id', EV.id); T.querySelector('#dn').value = (ps || []).map(p => p.nickname).join('\n'); saveP(); };
+  T.querySelector('#dfile').onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const lines = String(rd.result).split(/\r?\n/).map(l => l.split(',').map(c => c.replace(/^"|"$/g, '').trim()).filter(Boolean).join(' ')).filter(Boolean); T.querySelector('#dn').value = lines.join('\n'); saveP(); }; rd.readAsText(f, 'utf-8'); };
+  T.querySelector('#dgo').onclick = async () => { const pool = T.querySelector('#dn').value.split('\n').map(s => s.trim()).filter(Boolean); if (!pool.length) { API.toast('명단을 넣어 주세요'); return; } try { const r = await API.rpc('stg_draw', { p_event: EV.id, p_prize: T.querySelector('#dp').value || '경품', p_method: method, p_pool: pool, p_exclude: T.querySelector('#dex').checked }); T.querySelector('#dres').textContent = '당첨: ' + r.winner + ' (전광판에서 공개 중)'; ping(); refresh(); setTimeout(renderDraw, 1500); } catch (e) { API.toast(API.err(e)); } };
+  T.querySelector('#dcsv').onclick = () => download(`${EV.title}_당첨자.csv`, [['경품', '당첨자', '방식', '인원', '시각']].concat((data || []).map(d => [d.prize, d.winner, d.method, d.pool_size, d.created_at])).map(r => r.map(csvCell).join(',')).join('\n'));
+}
+
+/* 시상식 */
+function renderCer() {
+  const T = $('#t-cer'), st = ST.stage || {};
+  T.innerHTML = `<div class="pnl"><b>시상식</b><p class="sm2">버튼을 누를 때마다 전광판에 한 단계씩 공개돼요. 자동 진행 중이면 Space로도 넘어가요.</p><div class="ctrls">${['시상식 시작', '3위 공개', '2위 공개', '1위 공개 (폭죽)', '개인 MVP'].map((n, i) => `<button class="${st.view === 'ceremony' && st.step === i ? 'pri' : ''}" data-s="${i}">${n}</button>`).join('')}<button id="cmt">시상식 멘트 보기</button></div></div>`;
+  T.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => { await setStage({ view: 'ceremony', step: +b.dataset.s }); renderCer(); });
+  T.querySelector('#cmt').onclick = () => { if (!RUN) { RUN = { eid: EV.id, fp: flowItems().length - 2, sp: 0 }; } else RUN.fp = flowItems().length - 2; sp = 0; saveRun(); renderAll(); };
+}
+
+/* 행사 설정 */
+function renderSet() {
+  const T = $('#t-set'), st = EV.settings, cc = (st.contentText || {});
+  T.innerHTML = `<div class="pnl"><b>행사 설정</b>
+  <label class="f" for="st1">행사명</label><input class="t" id="st1" maxlength="60" value="${E(EV.title)}">
+  ${ME && ME.role === 'admin' ? `<label class="f" for="stsc">학교</label><input class="t" id="stsc" maxlength="40" list="stscl" value="${E(EV.school || '')}" placeholder="예: 현화고등학교"><datalist id="stscl"></datalist>` : `<p class="sm2" style="margin-top:8px">🏫 학교: <b style="color:var(--yel)">${E(EV.school || '학교 미지정')}</b></p>`}
+  <label class="f" for="st2">학급명 (예: 3학년 2반)</label><input class="t" id="st2" maxlength="20" value="${E(st.className || '')}">
+  <label class="f">모둠 이름·색 (참가 중인 학생은 그대로 유지돼요)</label><div id="stm">${teamEditor(ST.teams.map(t => t.name), ST.teams.map(t => t.color))}</div>
+  <div class="row"><button class="sm" id="tadd">모둠 추가</button><button class="sm ghost" id="tdel">마지막 모둠 삭제</button></div>
+  <label class="row sm2" style="margin-top:10px"><input type="checkbox" id="st3" ${st.autoNickOnly ? 'checked' : ''} style="width:20px;height:20px"> 학생 별명 자동 생성만 허용 (실명 입력 막기)</label>
+  <label class="f" for="st4">데이터 보관 기간 (일, 지나면 자동 삭제)</label><input class="t" type="number" id="st4" min="1" max="365" value="${EV.retain_days}" style="width:110px">
+  <div class="row" style="margin-top:12px"><button class="pri" id="sts">저장</button></div></div>
+  <div class="pnl" id="sqz"></div>
+  <div class="pnl"><b>초성 퀴즈 문제</b> <span class="sm2">한 줄에 하나: 정답 | 힌트(선택) · 비우면 기본 문제</span><textarea id="qc" rows="6" placeholder="공리주의 | 벤담\n정언명령 | 칸트">${E(cc.cho || '')}</textarea>
+  <b style="display:block;margin-top:12px">상식 퀴즈 문제</b> <span class="sm2">문제 | 정답 | 오답 | 오답 | 오답 | 해설(선택) · OX는 문제 | O | X | | | 해설</span><textarea id="qq" rows="6" placeholder="태양계에서 가장 큰 행성은? | 목성 | 토성 | 지구 | 화성 | 지구의 약 11배\n고래는 포유류다 | O | X | | | 새끼를 낳아요">${E(cc.quiz || '')}</textarea>
+  <div class="row" style="margin-top:10px"><button class="pri" id="qsv">문제 저장</button><span class="sm2" id="qm"></span></div></div>
+  <div class="pnl"><b>행사 기록</b><div class="row" style="margin-top:8px"><button class="sm" id="exj">전체 기록 내려받기 (JSON)</button><button class="sm" id="exc">결과 CSV</button><button class="sm red" id="evdel">행사 삭제</button></div><p class="sm2" style="margin-top:6px">행사는 서버에 저장돼서, 다른 컴퓨터에서 로그인해도 이어서 진행할 수 있어요.</p></div>`;
+  const teamRows = () => [...T.querySelectorAll('[data-tn]')].map((x, i) => ({ name: x.value.trim() || (i + 1) + '모둠', color: T.querySelector(`[data-tc="${i}"]`).value }));
+  T.querySelector('#tadd').onclick = () => { const r = teamRows(); if (r.length >= 12) return; r.push({ name: (r.length + 1) + '모둠', color: TB.COLS[r.length % 12] }); T.querySelector('#stm').innerHTML = teamEditor(r.map(x => x.name), r.map(x => x.color)); };
+  T.querySelector('#tdel').onclick = () => { const r = teamRows(); if (r.length <= 2) return; r.pop(); T.querySelector('#stm').innerHTML = teamEditor(r.map(x => x.name), r.map(x => x.color)); };
+  T.querySelector('#sts').onclick = async () => {
+    const r = teamRows(); EV.title = T.querySelector('#st1').value.trim() || EV.title; st.className = T.querySelector('#st2').value.trim(); st.autoNickOnly = T.querySelector('#st3').checked; EV.retain_days = Math.max(1, Math.min(365, +T.querySelector('#st4').value || 30));
+    const e1 = await SB.from('stg_events').update({ title: EV.title, settings: st, retain_days: EV.retain_days }).eq('id', EV.id);
+    const e2 = await SB.from('stg_teams').upsert(r.map((x, i) => ({ event_id: EV.id, idx: i, name: x.name.slice(0, 20), color: x.color })));
+    const e3 = await SB.from('stg_teams').delete().eq('event_id', EV.id).gte('idx', r.length);
+    let e4 = null; const sc = T.querySelector('#stsc'); if (sc && sc.value.trim().replace(/\s+/g, '') !== (EV.school || '')) { try { await API.rpc('stg_set_event_school', { p_event: EV.id, p_school: sc.value }); EV.school = sc.value.replace(/\s+/g, '').slice(0, 40) || null; } catch (er) { e4 = er; } }
+    const err = e1.error || e2.error || e3.error || e4; API.toast(err ? API.err(err) : '저장했어요'); $('#et').textContent = EV.title; ping(); refresh();
+  };
+  T.querySelector('#qsv').onclick = async () => {
+    const tc = T.querySelector('#qc').value, tq = T.querySelector('#qq').value, pc = TB.parseCho(tc), pq = TB.parseQuiz(tq);
+    st.contentText = { cho: tc, quiz: tq }; st.content = { ...(pc.length ? { cho: pc } : {}), ...(pq.length ? { quiz: pq } : {}) };
+    await saveSettings(); T.querySelector('#qm').textContent = `초성 ${pc.length}개 · 상식 ${pq.length}개 저장 (비어 있으면 기본 문제 사용)`;
+  };
+  if (T.querySelector('#stscl')) schoolList().then(L => { const d = T.querySelector('#stscl'); if (d) d.innerHTML = L.map(x => `<option value="${E(x)}">`).join(''); });
+  T.querySelector('#exc').onclick = exportCSV; renderSQ();
+  T.querySelector('#exj').onclick = async () => { const q = t => SB.from(t).select('*').eq('event_id', EV.id); const [a, b, c, d, e, f] = await Promise.all([q('stg_teams'), q('stg_participants'), q('stg_sessions'), q('stg_results'), q('stg_score_audit'), q('stg_prize_draws')]); const strip = (b.data || []).map(({ token, ...x }) => x); download(`${EV.title}_기록.json`, JSON.stringify({ event: { title: EV.title, code: EV.code, settings: EV.settings, program: EV.program }, teams: a.data, participants: strip, sessions: c.data, results: d.data, audit: e.data, draws: f.data }, null, 2), 'application/json'); };
+  T.querySelector('#evdel').onclick = () => confirmBox(`"${EV.title}" 행사를 삭제할까요? 모든 기록이 지워지고 되돌릴 수 없어요.`, async () => { await SB.from('stg_events').delete().eq('id', EV.id); listEvents(); }, true);
+}
+
+/* ---------- 전체 그리기 ---------- */
+function renderFlow() {
+  $('#flowp').hidden = !RUN; if (!RUN) return; const items = flowItems();
+  $('#flow').innerHTML = items.map((it, i) => `<span class="${i === RUN.fp ? 'on' : i < RUN.fp ? 'past' : ''}">${i + 1}. ${E(it.type === 'game' ? TB.byId(it.id).n : { opening: '오프닝', ceremony: '시상식', closing: '마무리' }[it.type])}</span>`).join('');
+  const on = $('#flow .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+function renderAll() { if (!EV || !ST) return; const T = f => { try { f(); } catch (e) { console.error(e); } }; T(drawEndBtn); T(renderFlow); const a = document.activeElement; if (!(a && $('#gp').contains(a) && /INPUT|SELECT/.test(a.tagName))) T(renderGP); T(renderScript); T(renderSide); T(() => renderRoster()); if (tab === 'cer') T(renderCer); }
+
+/* ---------- 단축키 ---------- */
+document.addEventListener('keydown', e => {
+  if ($('#v-con').hidden) return; const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+  if (!$('#md').hidden) { if (e.key === 'Escape') closeModal(); return; }
+  if (e.code === 'Space') { e.preventDefault(); next(); }
+  else if (e.key === 'Escape') { if (isPlaying()) { const s = ST.session; if (s.status === 'paused') act('stg_resume', '다시 진행해요'); else confirmBox('게임을 일시정지할까요?', () => act('stg_pause', '일시정지했어요')); } }
+  else if (e.key === 'r' || e.key === 'R') restart();
+  else if (e.key === 'f' || e.key === 'F') { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (er) {} }
+  else if (e.key === 'ArrowRight') { const L = linesFor(curItem()); if (sp < L.length - 1) { sp++; saveRun(); renderScript(); } }
+  else if (e.key === 'ArrowLeft') { if (sp > 0) { sp--; saveRun(); renderScript(); } }
+});
+SB.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') views('#v-login'); });
+boot();
+}
+</script>
+</body>
+</html>

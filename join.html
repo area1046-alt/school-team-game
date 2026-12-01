@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>참가하기 · 우리반 오락실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+body{min-height:100dvh;display:flex;flex-direction:column}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:var(--bg2);border-bottom:1px solid var(--line)}
+.bar b{font:400 18px "Black Han Sans";color:var(--yel)}
+#cs{font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
+.scr{flex:1;display:flex;flex-direction:column;padding:16px;gap:14px;max-width:560px;width:100%;margin:0 auto}
+.mid{justify-content:center;align-items:center;text-align:center}
+.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.teams button{min-height:64px;color:#fff;font:400 20px "Black Han Sans";border:3px solid transparent;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
+.teams button small{font:600 12px "Gothic A1";opacity:.9}
+.teams button.on{border-color:var(--yel);box-shadow:0 0 0 3px #ffd23f55}
+#stage{flex:1;display:flex;flex-direction:column}
+.pz{position:fixed;inset:0;background:#000c;display:grid;place-items:center;z-index:50;font:400 40px "Black Han Sans";color:var(--yel);text-align:center}
+.tot{display:grid;gap:6px;width:100%}
+.tot div{display:flex;justify-content:space-between;background:var(--card);border-radius:10px;padding:8px 12px;font-weight:800}
+</style>
+</head>
+<body>
+<div class="bar"><b>우리반 오락실</b><span id="cs"><i class="dot" id="cd" style="background:#888"></i><span id="ct">연결 중</span></span></div>
+
+<section class="scr mid" id="s-code" hidden>
+  <h2>참가 코드를 입력하세요</h2>
+  <p class="msg">큰 화면에 보이는 6자리 숫자예요</p>
+  <form id="cf" class="row" style="justify-content:center"><input class="ans" id="ci" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="참가 코드"><button class="pri">입장</button></form>
+  <p class="msg" id="ce" style="color:var(--red)"></p>
+</section>
+
+<section class="scr" id="s-join" hidden>
+  <h2 id="jt"></h2>
+  <label class="f" for="nm">별명 (진짜 이름이 아니어도 돼요 · 최대 12자)</label>
+  <div class="row"><input class="t" id="nm" maxlength="12" autocomplete="off" placeholder="예: 날쌘수달" style="flex:1"><button class="ghost" id="rn" type="button">자동</button></div>
+  <p id="nrule" style="margin:8px 0 4px;padding:10px 12px;border-radius:12px;background:#3a2330;border:1px solid #ff5a7a66;font-size:13.5px;line-height:1.55;color:#ffd9e0">⚠️ <b>별명 약속</b><br>욕설·비속어, 선정적인 말, 친구를 놀리거나 상처 주는 말, 다른 사람 이름 흉내는 쓰면 안 돼요. 큰 화면에 모두에게 보여요! 이런 별명은 선생님이 바로 내보낼 수 있어요.</p>
+  <div style="font-weight:800" id="tbl">우리 모둠 고르기</div>
+  <div class="teams" id="tb"><p class="msg">모둠 정보를 불러오는 중…</p></div>
+  <button id="jb" class="pri" style="min-height:58px;font-size:18px">참가하기</button>
+  <p class="msg" id="je" style="color:var(--red)"></p>
+  <p class="msg" style="font-size:13px">참가하기를 누르면 소리·센서 허용 창이 뜰 수 있어요. 허용해 주세요. 전화번호 같은 개인정보는 받지 않아요.</p>
+  <p class="msg" style="font-size:11.5px;line-height:1.6;margin-top:18px;opacity:.85">© 2026 현화고등학교 교사 성백건. All rights reserved.<br>이 사이트의 게임 구성·진행 대본·문제·그림·디자인·프로그램은 저작권법의 보호를 받습니다. 제작자의 허락 없이 복제·배포·전송·수정하거나 다른 곳에 올리는 것을 금지하며, 위반 시 「저작권법」 제136조 등에 따라 민·형사상 책임을 질 수 있습니다.</p>
+</section>
+
+<section class="scr mid" id="s-wait" hidden>
+  <div><span class="chip" id="mychip"></span></div>
+  <h2 id="wn"></h2>
+  <p class="msg" id="wm">큰 화면에서 게임이 시작되면 자동으로 넘어가요</p>
+  <div class="tot" id="tot"></div>
+  <div id="pm" class="card" style="width:min(94vw,460px);text-align:left"></div>
+  <div id="qz" class="card" hidden style="width:min(94vw,460px);text-align:left"></div>
+  <table><tbody id="hl"></tbody></table>
+  <div class="row" style="justify-content:center"><button class="ghost sm" id="chg">모둠 바꾸기</button><button class="ghost sm" id="snd"></button></div>
+</section>
+
+<section class="scr mid" id="s-count" hidden>
+  <h2 id="cn"></h2>
+  <p class="msg" id="cd2"></p>
+  <div class="bt" id="cnum" style="font-size:120px;color:var(--yel)">3</div>
+</section>
+
+<section class="scr" id="s-game" hidden style="padding:8px"><div id="stage"></div></section>
+
+<section class="scr mid" id="s-res" hidden>
+  <p class="msg" id="rg"></p>
+  <div class="bt" id="rl"></div>
+  <h2 id="rr"></h2>
+  <p class="msg" id="rt"></p>
+  <button class="ghost" id="rb">대기 화면으로</button>
+</section>
+<section class="scr mid" id="s-end" hidden>
+  <div style="font-size:64px">🎉</div>
+  <div class="bt">오늘 행사 끝!</div>
+  <h2 id="en1"></h2>
+  <p class="msg" id="en2">함께해 줘서 고마워요. 수고했어요!</p>
+</section>
+<div class="pz" id="pz" hidden>잠시 멈춤<br><span style="font:600 16px 'Gothic A1';color:#fff">선생님이 다시 시작할 때까지 기다려 주세요</span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="games.js"></script>
+<script src="api.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), E = TB.esc, LS = API.LS;
+let code = (new URLSearchParams(location.search).get('c') || '').replace(/\D/g, '');
+let me = null, tok = null, S = null, ch = null, chOK = false, run = null, runSid = null, liveVal = null, liveFlag = '', liveDirty = false, pickTeam = -1, picking = false, resShown = null, myHist = [], opts = {};
+const show = id => document.querySelectorAll('.scr').forEach(s => s.hidden = s.id !== id);
+const cur = () => S && S.session;
+const doneKey = sid => 'stg_done_' + sid;
+
+function setConn() {
+  const ok = chOK && (Date.now() - lastOK < 8000);
+  $('#cd').style.background = ok ? 'var(--green)' : 'var(--red)'; $('#ct').textContent = ok ? code + ' 연결됨' : '재연결 중…';
+}
+let lastOK = 0;
+async function refresh() {
+  try { const st = await API.state(code); lastOK = Date.now(); if (!st) { show('s-code'); $('#ce').textContent = '참가 코드를 찾을 수 없어요'; return; } S = st; onState(); } catch (e) { } finally { setConn(); }
+}
+async function loadMe() {
+  tok = LS.get('stg_tok_' + code, null); if (!tok) return null;
+  try { const m = await API.rpc('stg_me', { p_token: tok }); if (!m) { LS.del('stg_tok_' + code); tok = null; return null; } me = m; myHist = m.history || []; return m; } catch (e) { return me; }
+}
+async function start() {
+  if (code.length !== 6) { show('s-code'); return; }
+  history.replaceState(null, '', '?c=' + code);
+  try { opts = (await API.rpc('stg_opts', { p_code: code })) || {}; } catch (e) {}
+  ch = API.channel(code, { spy: p => { SPYME = !!(me && p.pid && p.pid === me.pid); }, ping: () => refresh(), star: p => { if (!run || !me) return; if (p.units) { const k = unitKey(), u = p.units.find(u => String(u.k) === String(k)); if (u) run.host({ name: u.name, color: u.color, n: u.n }); } else if (p.cnt) run.host(p.cnt[me.team]); } }, s => { chOK = s === 'SUBSCRIBED'; setConn(); if (chOK) refresh(); });
+  await loadMe(); await refresh();
+  setInterval(refresh, 3000);
+  let lastLive = 0; setInterval(() => { if (liveVal != null && run && me) { const c0 = cur(), isRun = c0 && c0.game === 'run', lim = c0 && c0.game === 'kart' ? 450 : 1500; if (isRun) { if (!liveDirty && Date.now() - lastLive < 1000) return; if (Date.now() - lastLive < 120) return; liveDirty = false; } else if (Date.now() - lastLive < lim) return; lastLive = Date.now(); ch.send('live', { sid: runSid, pid: me.pid, team: me.team, s: liveVal, n: me.nick, f: liveFlag }); liveVal = null; } }, 150);
+  setInterval(flushPending, 2500);
+  // 선생님이 내보냈는지 확인 (내보내지면 처음 화면으로)
+  setInterval(async () => { if (!me || !tok) return; let m; try { m = await API.rpc('stg_me', { p_token: tok }); } catch (e) { return; } if (m === null) { LS.del('stg_tok_' + code); tok = null; me = null; try { stopRun(); } catch (e) {} lockPage(false); API.toast('선생님이 참가를 취소했어요. 별명을 바꿔 다시 들어올 수 있어요'); refresh(); } else if (m) { me = m; myHist = m.history || []; } }, 8000);
+  // 선생님이 내 화면을 전광판에 띄우면, 내 게임 화면을 0.4초마다 보내요
+  let mirBusy = false; setInterval(() => { if (!SPYME || !ch || !me || mirBusy) return; const ar = $('#ar'); if (!ar || !run) return;
+    try { const cv = [...ar.querySelectorAll('canvas')].slice(0, 3).map(c0 => { try { const w = Math.min(420, c0.width), h = Math.round(c0.height * w / Math.max(1, c0.width)); const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').drawImage(c0, 0, 0, w, h); return t.toDataURL('image/jpeg', .55); } catch (e) { return ''; } });
+      const hS = $('#hS'); mirBusy = true; API.rpc('stg_mirror', { p_token: tok, p_data: { html: ar.innerHTML.slice(0, 90000), cv, w: ar.clientWidth, h: ar.clientHeight, sc: hS ? hS.textContent : '' } }).then(ok => { if (ok === false) SPYME = false; }).catch(() => {}).finally(() => { mirBusy = false; }); } catch (e) { mirBusy = false; } }, 600);
+}
+let SPYME = false;
+function renderJoin() {
+  $('#jt').textContent = S.title; picking = true;
+  if (opts.autoNickOnly) { $('#nm').readOnly = true; if (!$('#nm').value) $('#nm').value = autoNick(); }
+  const solo = S.teams.length === 1; if (solo) pickTeam = S.teams[0].idx;
+  $('#tbl').hidden = solo; $('#tb').hidden = solo;
+  $('#tb').innerHTML = S.teams.map(t => `<button data-t="${t.idx}" class="${t.idx === pickTeam ? 'on' : ''}" style="background:${E(t.color)}">${E(t.name)}<small>${t.n}명 참가 중</small></button>`).join('');
+  show('s-join');
+}
+$('#tb').onclick = e => { const b = e.target.closest('button'); if (!b) return; pickTeam = +b.dataset.t; renderJoin(); };
+$('#rn').onclick = () => { $('#nm').value = autoNick(); };
+$('#cf').onsubmit = e => { e.preventDefault(); const v = $('#ci').value.replace(/\D/g, ''); if (v.length === 6) { code = v; start(); } };
+$('#jb').onclick = async () => {
+  $('#je').textContent = ''; TB.unlock();
+  if (pickTeam < 0) { $('#je').textContent = '모둠을 골라 주세요'; return; }
+  try {
+    if (me) { await API.rpc('stg_set_team', { p_token: tok, p_team: pickTeam }); }
+    else { const r = await API.rpc('stg_join', { p_code: code, p_nick: $('#nm').value.trim(), p_team: pickTeam }); tok = r.token; LS.set('stg_tok_' + code, tok); }
+    await loadMe(); picking = false; await refresh();
+  } catch (e) { $('#je').textContent = API.err(e); }
+};
+$('#chg').onclick = () => { pickTeam = me.team; $('#nm').value = me.nick; $('#nm').readOnly = true; $('#jb').textContent = '모둠 바꾸기'; renderJoin(); };
+const sndLabel = () => $('#snd').textContent = '소리 ' + (TB.sound ? '켜짐' : '꺼짐');
+$('#snd').onclick = () => { TB.sound = !TB.sound; LS.set('stg_sound', TB.sound ? 1 : 0); try { localStorage.setItem('stg_sound', TB.sound ? '1' : '0'); } catch (e) {} sndLabel(); }; sndLabel();
+$('#rb').onclick = () => { resShown = cur() && cur().id; renderWait(); };
+
+/* ---------- 게임 준비: 필요한 권한을 한 번에 켜기 ---------- */
+const PM = { r: LS.get('stg_perm', null), busy: false, wake: null };
+const inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent), isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function keepAwake() { try { if (navigator.wakeLock && document.visibilityState === 'visible') PM.wake = await navigator.wakeLock.request('screen'); return true; } catch (e) { return false; } }
+document.addEventListener('visibilitychange', () => { if (PM.r && PM.r.wake && document.visibilityState === 'visible') keepAwake(); });
+function permAll() {
+  if (PM.busy) return; PM.busy = true; drawPerm();
+  // 아이폰은 '누른 그 순간'에 요청해야 해서 모든 요청을 바로 시작해요
+  let pT = null, pM = null, pMic = null;
+  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) pT = DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) pM = DeviceMotionEvent.requestPermission(); } catch (e) {}
+  try { if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) pMic = navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) {}
+  try { TB.ac = TB.ac || new (window.AudioContext || window.webkitAudioContext)(); TB.ac.resume(); } catch (e) {}
+  try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+  (async () => {
+    const r = {};
+    // 기울기
+    let perm = 'granted'; if (pT) { try { perm = await pT; TB.tilt = perm; } catch (e) { perm = 'denied'; TB.tilt = 'denied'; } } if (pM) { try { await pM; } catch (e) {} }
+    r.tilt = perm !== 'granted' ? 'denied' : await new Promise(ok => { let got = false; const h = e => { if (e.gamma != null || e.beta != null) { got = true; } }; addEventListener('deviceorientation', h); setTimeout(() => { removeEventListener('deviceorientation', h); ok(got ? 'ok' : 'none'); }, 1200); });
+    // 마이크 (함성 대결)
+    if (pMic) { try { const st = await pMic; st.getTracks().forEach(t => t.stop()); r.mic = 'ok'; } catch (e) { r.mic = 'denied'; } } else r.mic = 'none';
+    // 소리
+    try { await TB.ac.resume(); TB.tone(660, .12); TB.tone(990, .18, TB.ac.currentTime + .12); r.sound = TB.ac.state === 'running' ? 'ok' : 'denied'; } catch (e) { r.sound = 'denied'; }
+    // 화면 꺼짐 방지
+    r.wake = await keepAwake() && navigator.wakeLock ? 'ok' : 'none';
+    PM.r = r; PM.busy = false; LS.set('stg_perm', r); drawPerm();
+  })();
+}
+/* 참가하자마자 한 번: 센서·마이크·소리 동의 화면 (아이폰은 새로 열 때마다 다시 필요) */
+function permGate(force) {
+  if (PM.gateDone && !force) return; const r = PM.r, allOk = r && r.tilt === 'ok' && r.mic === 'ok' && r.sound === 'ok';
+  if (!force && allOk && TB.tilt === 'na') { PM.gateDone = true; return; } // 안드로이드 등: 이미 허용됨
+  let g = $('#pgate'); if (!g) { g = document.createElement('div'); g.id = 'pgate'; g.style.cssText = 'position:fixed;inset:0;z-index:50;background:#0d0b16f2;display:grid;place-items:center;padding:18px;overflow:auto'; document.body.appendChild(g); }
+  const res = PM.r && PM.gateRan;
+  g.innerHTML = `<div class="card" style="width:min(94vw,440px);text-align:center"><div style="font-size:54px;line-height:1">🎮</div><h2 style="margin:6px 0 4px">게임 준비!</h2>
+  <p class="msg" style="max-width:none;margin-bottom:10px">흔들기·기울기·함성 게임을 하려면 <b style="color:#ffd23f">센서·마이크·소리</b> 허용이 필요해요.<br>아래 버튼을 누르고 뜨는 창에서 <b style="color:#ffd23f">모두 "허용"</b>을 눌러 주세요.</p>
+  ${inApp ? `<div style="background:#ff5a5f22;border:1px solid #ff5a5f66;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px;text-align:left">⚠️ 카카오톡·인스타 앱 안에서는 센서가 안 될 수 있어요. 메뉴에서 <b>"다른 브라우저로 열기"</b>(사파리·크롬)를 눌러 주세요.</div>` : ''}
+  <button class="pri" id="pgo" style="width:100%;font-size:20px;padding:14px" ${PM.busy ? 'disabled' : ''}>${PM.busy ? '확인 중…' : res ? '🔄 다시 허용하기' : '✅ 허용하고 시작하기'}</button>
+  <div id="pgr" style="text-align:left;margin-top:10px;font-size:14px"></div>
+  <div class="row" style="justify-content:center;margin-top:10px;gap:8px">${res ? '<button class="ghost" id="pgok" style="font-size:16px">게임 하러 가기 →</button>' : '<button class="ghost sm" id="pgskip">나중에 할게요</button>'}</div></div>`;
+  if (res) { const st = (n, v) => `<div style="padding:4px 0">${v === 'ok' ? '✅' : v === 'denied' ? '❌' : '⚠️'} ${n} <span class="msg" style="font-size:12.5px">${v === 'ok' ? '켜짐' : v === 'denied' ? '꺼짐 · 대기 화면의 안내를 보세요' : '이 폰은 지원 안 함 (손가락으로 해요)'}</span></div>`; $('#pgr').innerHTML = st('흔들기·기울기 센서', PM.r.tilt) + st('마이크', PM.r.mic) + st('소리', PM.r.sound); }
+  $('#pgo').onclick = () => { PM.gateRan = true; permAll(); const t = setInterval(() => { if (!PM.busy) { clearInterval(t); permGate(true); const r2 = PM.r; if (r2 && r2.tilt !== 'denied' && r2.mic !== 'denied' && r2.sound === 'ok') setTimeout(closeGate, 900); } }, 200); permGate(true); };
+  const closeGate = () => { PM.gateDone = true; const x = $('#pgate'); if (x) x.remove(); drawPerm(); };
+  if ($('#pgok')) $('#pgok').onclick = closeGate; if ($('#pgskip')) $('#pgskip').onclick = closeGate;
+}
+function drawPerm() {
+  const box = $('#pm'); if (!box) return; const r = PM.r ? { ...PM.r } : null; if (r && TB.tilt === 'ask') r.tilt = null; // 아이폰은 새로 열 때마다 다시 허용해야 해요
+  const ok = r && r.tilt === 'ok' && r.mic === 'ok' && r.sound === 'ok';
+  if (ok && !PM.open) { box.innerHTML = `<div class="row" style="justify-content:space-between"><span style="font-weight:800;color:#2fd18b">✅ 게임 준비 완료 (기울기·마이크·소리)</span><button class="ghost sm" id="pmo">다시 확인</button></div>`; $('#pmo').onclick = () => { PM.open = true; drawPerm(); }; return; }
+  const row = (ic, n, st, tip) => `<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff12"><span style="width:1.6em">${ic}</span><div style="flex:1"><b>${n}</b> <span style="font-weight:800;color:${st === 'ok' ? '#2fd18b' : st ? '#ff8a8a' : 'var(--mut)'}">${st === 'ok' ? '켜짐 ✅' : st === 'denied' ? '꺼짐 ❌' : st === 'none' ? '지원 안 함 ⚠️' : '확인 전'}</span>${st && st !== 'ok' && tip ? `<div class="msg" style="text-align:left;max-width:none;font-size:13px;margin:2px 0 0">${tip}</div>` : ''}</div></div>`;
+  const tiltTip = r && r.tilt === 'denied' ? (isIOS ? '이 탭을 닫고 주소를 다시 열어 "허용"을 눌러 주세요. 그래도 안 되면 설정 → Safari → 고급(웹사이트 설정)에서 동작 및 방향 접근을 켜 주세요.' : '브라우저 설정에서 동작 센서를 허용해 주세요.') : '이 폰은 기울기 센서를 못 읽어요. 기울기 게임은 손가락으로 조종하면 돼요.';
+  box.innerHTML = `<b style="font:400 20px 'Black Han Sans'">📱 게임 준비 (한 번만!)</b><p class="msg" style="text-align:left;max-width:none;margin:4px 0 8px">기울기·마이크·소리를 쓰는 게임이 있어요. 아래 버튼을 누르고 뜨는 창에서 모두 <b style="color:#ffd23f">"허용"</b>을 눌러 주세요.</p>
+  ${inApp ? `<div style="background:#ff5a5f22;border:1px solid #ff5a5f66;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:8px">⚠️ 카카오톡·인스타 같은 앱 안에서 열면 센서·마이크가 안 될 수 있어요. 오른쪽 위 메뉴에서 <b>"다른 브라우저로 열기"</b>(사파리·크롬)를 눌러 주세요.</div>` : ''}
+  <button class="pri" id="pmg" style="width:100%;font-size:18px;padding:12px" ${PM.busy ? 'disabled' : ''}>${PM.busy ? '확인 중…' : r ? '🔄 다시 켜기' : '✅ 한 번에 권한 켜기'}</button>
+  <div style="margin-top:8px;font-size:14px">${row('📐', '기울기 센서', r && r.tilt, tiltTip)}${row('🎤', '마이크 (함성 대결)', r && r.mic, isIOS ? '이 탭을 닫고 다시 열어 "허용"을 누르거나, 설정 → Safari → 마이크를 "허용"으로 바꿔 주세요.' : '주소창 왼쪽 자물쇠(🔒) → 권한 → 마이크 허용')}${row('🔊', '소리', r && r.sound, '무음 모드를 끄고 볼륨을 올려 주세요.')}${row('🔆', '화면 꺼짐 방지', r && r.wake, '게임 중 화면이 꺼지지 않게 가끔 화면을 만져 주세요.')}</div>
+  ${isIOS ? '<p class="msg" style="text-align:left;max-width:none;font-size:12.5px;margin:6px 0 0">🔕 아이폰 옆의 <b>무음 스위치</b>가 켜져 있으면 소리가 안 나요.</p>' : ''}${ok ? '<button class="ghost sm" id="pmc" style="margin-top:6px">접기</button>' : ''}`;
+  $('#pmg').onclick = permAll; if ($('#pmc')) $('#pmc').onclick = () => { PM.open = false; drawPerm(); };
+}
+/* ---------- 학생 퀴즈 출제 (1인 1문제, 선생님 확인 후 게임에 나와요) ---------- */
+let QZ = { at: 0, d: null, open: false, kind: 'cho', edit: false };
+const QZ_RULE = `<div style="background:#ffd23f1f;border:1px solid #ffd23f66;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.6;margin:8px 0">⚠️ <b>출제 약속</b><br>· <b>친구·선생님 이름, 별명, 외모</b>를 소재로 하지 않기<br>· <b>욕설·비하·놀림·선정적인 내용</b> 금지<br>· <b>전화번호·주소 같은 개인정보</b> 쓰지 않기<br>· <b>정답이 확실한</b> 문제만 내기 (헷갈리는 문제 X)<br>· 선생님이 <b>확인한 문제만</b> 게임에 나오고, 누가 냈는지 선생님이 볼 수 있어요</div>`;
+async function loadQuiz(force) {
+  if (!tok || $('#s-wait').hidden) return; if (!force && Date.now() - QZ.at < 5000) { drawQuiz(); return; } QZ.at = Date.now();
+  try { const r = await API.rpc('stg_quiz_mine', { p_token: tok }); if (r) { QZ.open = !!r.open; QZ.d = r.mine; } } catch (e) {} drawQuiz();
+}
+function drawQuiz() {
+  const box = $('#qz'); if (!box) return; const d = QZ.d;
+  if (!QZ.open && !d) { box.hidden = true; return; } box.hidden = false;
+  if (box.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const stTxt = d ? { pending: ['⏳ 선생님 확인 중', '#ffd23f'], approved: ['✅ 채택! 게임에 나와요', '#2fd18b'], rejected: ['🔁 다시 써 주세요', '#ff8a8a'] }[d.status] : null;
+  if (d && !QZ.edit) {
+    const body = d.kind === 'cho' ? `초성 <b>${E(TB.cho(d.a))}</b> → 정답 <b>${E(d.a)}</b>${d.hint ? ` · 힌트: ${E(d.hint)}` : ''}` : `${E(d.q)}<br>정답 <b>${E(d.a)}</b> · 오답 ${d.w.map(E).join(', ')}`;
+    box.innerHTML = `<b style="font:400 20px 'Black Han Sans'">✏️ 내가 낸 퀴즈</b> <span style="color:${stTxt[1]};font-weight:800;font-size:14px">${stTxt[0]}</span><p style="margin:8px 0;line-height:1.6">${body}</p>${d.status !== 'approved' && QZ.open ? '<button class="ghost sm" id="qze">고쳐 쓰기</button>' : ''}`;
+    const b = $('#qze'); if (b) b.onclick = () => { QZ.edit = true; QZ.kind = d.kind === 'quiz' && d.w.length === 1 && /^[OX]$/.test(d.a) ? 'ox' : d.kind; drawQuiz(); };
+    return;
+  }
+  if (!QZ.open) { box.hidden = true; return; }
+  const k = QZ.kind, v = d && QZ.edit ? d : { q: '', a: '', w: [], hint: '', x: '' };
+  box.innerHTML = `<b style="font:400 20px 'Black Han Sans'">✏️ 우리 반 퀴즈 1문제 내기</b><p class="msg" style="text-align:left;max-width:none;margin:4px 0 0">내가 낸 문제가 게임에 나올 수 있어요! 한 사람에 한 문제예요.</p>${QZ_RULE}
+  <div class="row" style="gap:6px;margin-bottom:8px">${[['cho', '초성 퀴즈'], ['quiz', '4지선다'], ['ox', 'OX 퀴즈']].map(([kk, n]) => `<button class="sm ${k === kk ? 'pri' : 'ghost'}" data-k="${kk}">${n}</button>`).join('')}</div>
+  ${k === 'cho' ? `<label class="f">정답 (한글 2~10자, 띄어쓰기 없이)</label><input class="t" id="qa" maxlength="10" placeholder="예: 공리주의" value="${E(v.a)}"><p class="msg" style="text-align:left;max-width:none;margin:4px 0" id="qcv"></p><label class="f">힌트 (선택)</label><input class="t" id="qh" maxlength="30" placeholder="예: 벤담" value="${E(v.hint)}">`
+  : `<label class="f">문제</label><textarea id="qq" rows="2" maxlength="80" placeholder="예: 우리나라에서 가장 높은 산은?">${E(v.q)}</textarea>
+     ${k === 'ox' ? `<label class="f">정답</label><div class="row" style="gap:6px"><button class="sm ${v.a === 'X' ? 'ghost' : 'pri'}" data-ox="O">O 맞다</button><button class="sm ${v.a === 'X' ? 'pri' : 'ghost'}" data-ox="X">X 틀리다</button></div>`
+     : `<label class="f">정답</label><input class="t" id="qa" maxlength="30" placeholder="예: 한라산" value="${E(v.a)}"><label class="f">오답 (1~3개)</label>${[0, 1, 2].map(i => `<input class="t" data-w="${i}" maxlength="30" style="margin-top:4px" placeholder="오답 ${i + 1}${i ? ' (선택)' : ''}" value="${E(v.w[i] || '')}">`).join('')}`}
+     <label class="f">해설 (선택)</label><input class="t" id="qx" maxlength="80" placeholder="정답을 맞힌 뒤 보여 줄 한 줄 설명" value="${E(v.x)}">`}
+  <label class="row" style="margin-top:10px;font-size:14px;gap:8px"><input type="checkbox" id="qok" style="width:20px;height:20px"> 출제 약속을 지켰어요</label>
+  <div class="row" style="margin-top:8px"><button class="pri" id="qs">문제 보내기</button>${d ? '<button class="ghost sm" id="qcx">취소</button>' : ''}<span class="msg" id="qm" style="margin:0"></span></div>`;
+  let ox = v.a === 'X' ? 'X' : 'O';
+  box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { QZ.kind = b.dataset.k; drawQuiz(); });
+  box.querySelectorAll('[data-ox]').forEach(b => b.onclick = () => { ox = b.dataset.ox; box.querySelectorAll('[data-ox]').forEach(x => x.className = 'sm ' + (x === b ? 'pri' : 'ghost')); });
+  const qa = $('#qa'), cv = $('#qcv'); if (qa && cv) { const up = () => { const w = qa.value.replace(/\s/g, ''); cv.textContent = w ? '친구들에게 보일 초성: ' + TB.cho(w) : ''; }; qa.oninput = up; up(); }
+  if ($('#qcx')) $('#qcx').onclick = () => { QZ.edit = false; drawQuiz(); };
+  $('#qs').onclick = async () => {
+    const m = $('#qm'); if (!$('#qok').checked) { m.textContent = '출제 약속을 확인해 주세요'; return; }
+    let args;
+    if (k === 'cho') { const a = $('#qa').value.replace(/\s/g, ''); if (!/^[가-힣]{2,10}$/.test(a)) { m.textContent = '정답은 한글 2~10자로 써 주세요'; return; } args = { p_kind: 'cho', p_q: '', p_a: a, p_w: [], p_hint: $('#qh').value.trim(), p_x: '' }; }
+    else { const q = $('#qq').value.trim(); if (q.length < 4) { m.textContent = '문제를 4자 이상 써 주세요'; return; }
+      if (k === 'ox') args = { p_kind: 'quiz', p_q: q, p_a: ox, p_w: [ox === 'O' ? 'X' : 'O'], p_hint: '', p_x: $('#qx').value.trim() };
+      else { const a = $('#qa').value.trim(), w = [...box.querySelectorAll('[data-w]')].map(x => x.value.trim()).filter(Boolean); if (!a) { m.textContent = '정답을 써 주세요'; return; } if (!w.length) { m.textContent = '오답을 1개 이상 써 주세요'; return; } if (w.includes(a)) { m.textContent = '오답에 정답과 같은 말이 있어요'; return; } args = { p_kind: 'quiz', p_q: q, p_a: a, p_w: w, p_hint: '', p_x: $('#qx').value.trim() }; } }
+    try { await API.rpc('stg_quiz_submit', { p_token: tok, ...args }); API.toast('문제를 보냈어요! 선생님이 확인하면 게임에 나와요'); QZ.edit = false; await loadQuiz(true); }
+    catch (e) { const t = String(e.message || e); m.textContent = t.includes('bad_word') ? '바른 말로 고쳐 주세요' : t.includes('quiz_closed') ? '지금은 문제를 받지 않아요' : t.includes('quiz_locked') ? '이미 채택된 문제는 바꿀 수 없어요' : t.includes('bad_cho') ? '초성 정답은 한글 2~10자예요' : '다시 확인해 주세요'; }
+  };
+}
+// 아이폰: 기울기 권한은 '터치할 때'만 물어볼 수 있어서, 화면을 처음 만질 때 미리 요청해요
+document.addEventListener('pointerdown', () => { TB.unlock(); }, { passive: true });
+function renderWait() {
+  const t = S.teams.find(x => x.idx === me.team) || { name: '모둠 없음', color: '#666' };
+  $('#mychip').textContent = t.name; $('#mychip').style.background = t.color; $('#wn').textContent = me.nick;
+  const G = S.stage && S.stage.groups, gi = G && S.teams.length === 1 ? G[me.pid] : null, gg = gi != null && S.stage.gl ? S.stage.gl[gi] : null;
+  $('#wm').innerHTML = gg ? `<span style="display:inline-block;background:${E(gg.color)};color:#16141d;border-radius:16px;padding:10px 18px;font:400 30px 'Black Han Sans'">나는 ${E(gg.name)}!</span><br><b style="color:#fff">같은 색 팀끼리 모이세요!</b>` : '큰 화면에서 게임이 시작되면 자동으로 넘어가요';
+  const solo = S.teams.length === 1; $('#chg').hidden = solo;
+  if (solo) {
+    $('#mychip').textContent = '개인전';
+    const mv = S.mvp || [];
+    $('#tot').innerHTML = mv.length ? mv.map((x, i) => `<div><span>${i + 1}위 ${E(x.name)}${x.name === me.nick ? ' (나)' : ''}</span><span>${x.pts}점</span></div>`).join('') : '<div><span>게임이 끝나면 개인 순위가 나와요</span><span></span></div>';
+  } else {
+    const tot = S.teams.map(x => ({ ...x, p: +(S.totals[x.idx] || 0) })).sort((a, b) => b.p - a.p);
+    $('#tot').innerHTML = tot.map((x, i) => `<div><span><i class="dot" style="background:${E(x.color)}"></i> ${i + 1}위 ${E(x.name)}</span><span>${x.p}점</span></div>`).join('');
+  }
+  const name = id => (TB.byId(id) || { n: id }).n;
+  $('#hl').innerHTML = myHist.length ? '<tr><th>내 기록</th><th></th><th class="n">순위</th></tr>' + myHist.slice(0, 20).map(h => `<tr><td>${E(name(h.game))}</td><td>${E(h.label)}</td><td class="n">${h.rk}/${h.cnt}</td></tr>`).join('') : '';
+  show('s-wait'); drawPerm(); loadQuiz(); permGate();
+}
+function unitKey() { const G = S && S.stage && S.stage.groups; if (S && S.teams.length === 1 && G && G[me.pid] != null) return 'g' + G[me.pid]; return me.team; }
+let FUNH = null, FUNID = null;
+function renderFun(st) {
+  if (FUNID === st.id) return; FUNID = st.id; if (FUNH) { FUNH.stop(); FUNH = null; }
+  if (st.mode !== 'race') { $('#stage').innerHTML = `<div class="ar"><div style="font-size:72px">🎱</div><h2>순서 핀볼 중!</h2><p class="msg" style="font-size:18px">큰 화면을 보세요.<br>내 이름 구슬이 몇 번째로 떨어질까요?</p></div>`; show('s-game'); return; }
+  $('#stage').innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;height:calc(100vh - 90px)"><div id="fmsg" style="text-align:center;font:400 22px 'Black Han Sans';color:#ffd23f">달리기 대회!</div><canvas id="fcv" style="flex:1;width:100%;border-radius:14px;background:#163d22;display:block"></canvas><div id="fme" class="msg" style="text-align:center;font-weight:800">${(st.names || []).includes(me.nick) ? '▶ 노란색이 나예요' : '구경 중이에요'}</div></div>`;
+  show('s-game');
+  FUNH = TB.race($('#fcv'), st, { now: () => API.now(), me: me.nick, msg: t => { const e = $('#fmsg'); if (e) e.textContent = t; }, fin: ord => { const r = ord.indexOf(me.nick); const e = $('#fme'); if (e) e.innerHTML = r >= 0 ? `<span style="font:400 30px 'Black Han Sans';color:#ffd23f">나는 ${r + 1}등!</span>` : '경기 끝!'; } });
+}
+let prac = null;
+const pracKey = () => { const st = S.stage || {}; return `stg_prac_${code}_${st.game}_${st.pr}`; };
+function renderPractice() {
+  if (prac) return; const st = S.stage, g = TB.byId(st.game); if (!g) return;
+  const used = +LS.get(pracKey(), 0), left = 3 - used, last = LS.get(pracKey() + '_r', null);
+  $('#stage').innerHTML = `<div class="ar"><span class="chip" style="background:#2fd18b">연습 모드</span><h2 style="font-size:32px">${E(g.n)}</h2><p class="msg" style="max-width:30ch;font-size:17px;line-height:1.6;color:#fff">${TB.md(g.d)}</p>${last ? `<p class="msg">지난 연습 기록: <b style="color:#ffd23f">${E(last)}</b></p>` : ''}<button class="pri" id="pgo" style="width:min(84vw,340px);min-height:96px;font:400 28px 'Black Han Sans';border-radius:22px" ${left <= 0 ? 'disabled' : ''}>${left > 0 ? `연습하기 (남은 ${left}번)` : '연습 끝! 본 게임을 기다려요'}</button><p class="msg">연습 점수는 기록되지 않아요</p></div>`;
+  show('s-game');
+  $('#pgo').onclick = () => { if (left <= 0) return; LS.set(pracKey(), used + 1); TB.unlock(); startPrac(g); };
+}
+function startPrac(g) {
+  const k = pracKey();
+  $('#stage').innerHTML = '<div class="hud"><span id="hT"></span><span id="hS"></span></div><div class="ar" id="ar"></div>';
+  lockPage(true);
+  prac = TB.run(g, $('#ar'), $('#hT'), $('#hS'), { seed: Math.floor(Math.random() * 1e9), lv: 2, dur: g.dur, paused: () => false, live: () => {}, send: () => {}, done: (sc, label) => { prac = null; lockPage(!!run); LS.set(k + '_r', label); setTimeout(renderPractice, 900); } });
+}
+function stopPrac() { if (prac) { prac.stop(); prac = null; } lockPage(!!run); }
+let guard = 0;
+function lockPage(on) { document.body.classList.toggle('playing', !!on); if (on && !guard) { guard = 1; try { history.pushState({ stg: 1 }, ''); } catch (e) {} } }
+window.addEventListener('popstate', () => { if (run || prac) { try { history.pushState({ stg: 1 }, ''); } catch (e) {} } else guard = 0; });
+function stopRun() { if (run) { run.stop(); run = null; } lockPage(!!prac); }
+
+function onState() {
+  if (S.ended || (S.stage && S.stage.view === 'end')) { try { stopRun(); stopPrac(); } catch (e) {} lockPage(false); if (me) { $('#en1').textContent = `${me.nick} · ${S.teams.length === 1 ? '내 누적 ' + (me.total || 0) + '점' : ((S.teams.find(t => t.idx === me.team) || {}).name || '') + ' 모둠 ' + (+(S.totals[me.team] || 0)) + '점'}`; } else $('#en1').textContent = ''; if ($('#s-end').hidden) { loadMe().then(() => { if (me) $('#en1').textContent = `${me.nick} · ${S.teams.length === 1 ? '내 누적 ' + (me.total || 0) + '점' : ((S.teams.find(t => t.idx === me.team) || {}).name || '') + ' 모둠 ' + (+(S.totals[me.team] || 0)) + '점'}`; }); } show('s-end'); return; }
+  if (!me) { if (!picking) renderJoin(); else renderJoin(); return; }
+  if (picking) return;
+  if (!S.teams.some(t => t.idx === me.team)) { pickTeam = -1; renderJoin(); return; }
+  const s = cur();
+  $('#pz').hidden = !(s && s.status === 'paused' && run);
+  if (s && (s.status === 'playing' || s.status === 'paused')) {
+    const mine = LS.get(doneKey(s.id), null) || myHist.some(h => h.sid === s.id);
+    if (!mine && runSid !== s.id && API.now() < s.end + 500) { begin(s); return; }
+    if (mine && !run && !$('#s-game').hidden) return;
+    if (mine && !run && $('#s-res').hidden) { waitingAfter(s); return; }
+    return;
+  }
+  if (S.stage && S.stage.view === 'practice' && S.stage.game) { stopRun(); renderPractice(); return; }
+  if (S.stage && S.stage.view === 'fun') { stopRun(); stopPrac(); renderFun(S.stage); return; }
+  if (FUNH) { FUNH.stop(); FUNH = null; } FUNID = null;
+  stopPrac();
+  if (s && (s.status === 'closed' || s.status === 'confirmed')) {
+    if (run && runSid === s.id) { const g = TB.byId(s.game); if (!g.team) { stopRun(); waitingAfter(s, '시간이 끝났어요'); } else stopRun(); }
+    if (s.status === 'confirmed' && S.result && resShown !== s.id) { resShown = s.id; showRes(s); return; }
+    if (s.status === 'closed' && $('#s-count').hidden && !run) waitingAfter(s);
+    return;
+  }
+  stopRun(); if ($('#s-res').hidden || !s) renderWait();
+}
+function waitingAfter(s, msg) {
+  const p = LS.get('stg_res_' + s.id, null);
+  $('#stage').innerHTML = `<div class="ar"><p class="msg">${E(msg || '내 기록')}</p><div class="bt">${E(p ? p.l : '-')}</div><p class="msg">${p && p.ok ? '기록이 서버에 저장됐어요. 결과 발표를 기다려 주세요' : p ? '기록을 보내는 중…' : '결과 발표를 기다려 주세요'}</p></div>`;
+  show('s-game');
+}
+let cdTimer = null;
+function begin(s) {
+  stopRun(); stopPrac(); clearInterval(cdTimer); runSid = s.id; resShown = null; liveFlag = ''; liveDirty = false;
+  const g = TB.byId(s.game); if (!g) return;
+  $('#cn').textContent = g.n; $('#cd2').innerHTML = TB.md(g.d); show('s-count');
+  const tick = () => {
+    const left = s.start - API.now();
+    if (cur() && cur().id !== s.id) { clearInterval(cdTimer); return; }
+    if (left > 0) { $('#cnum').textContent = Math.ceil(left / 1000); return; }
+    clearInterval(cdTimer); play(g, s);
+  };
+  tick(); cdTimer = setInterval(tick, 100);
+}
+function play(g, s) {
+  { const x = $('#pgate'); if (x) { x.remove(); PM.gateDone = true; } }
+  show('s-game'); TB.unlock();
+  $('#stage').innerHTML = '<div class="hud"><span id="hT"></span><span id="hS"></span></div><div class="ar" id="ar"></div>';
+  const sid = s.id;
+  const maxMs = s.status === 'paused' ? (s.left || 0) * 1000 : Math.max(1000, s.end - API.now());
+  lockPage(true);
+  run = TB.run(g, $('#ar'), $('#hT'), $('#hS'), {
+    seed: s.seed, lv: s.difficulty, dur: s.duration, maxMs, content: s.content,
+    paused: () => !!(cur() && cur().id === sid && cur().status === 'paused'),
+    live: v => { liveVal = v; }, flag: f => { liveFlag = f; liveDirty = true; }, t0: s.start, now: () => API.now(),
+    send: p => { if (ch && me) ch.send('tilt', { sid, pid: me.pid, team: me.team, x: p.x, y: p.y }); },
+    done: (score, label) => {
+      run = null; lockPage(!!prac); LS.set(doneKey(sid), 1); LS.set('stg_res_' + sid, { s: score, l: label, ok: false });
+      LS.set('stg_pending', { sid, s: score, l: label }); flushPending();
+      if (ch && me) ch.send('live', { sid, pid: me.pid, team: me.team, s: score, fin: 1, n: me.nick });
+      waitingAfter(s);
+    }
+  });
+}
+let flushing = false;
+async function flushPending() {
+  const p = LS.get('stg_pending', null); if (!p || !tok || flushing) return; flushing = true;
+  try {
+    const r = await API.rpc('stg_submit', { p_token: tok, p_session: p.sid, p_score: p.s, p_label: p.l });
+    LS.del('stg_pending');
+    const rr = LS.get('stg_res_' + p.sid, {}); rr.ok = !!r.ok; rr.why = r.why; LS.set('stg_res_' + p.sid, rr);
+    if (r.ok && r.hold) API.toast('기록이 아주 높아서 선생님 확인 뒤에 반영돼요');
+    else if (!r.ok && (r.why === 'closed' || r.why === 'too_late')) API.toast('제출 시간이 지나 기록이 저장되지 않았어요');
+    if (!$('#s-game').hidden && !run) waitingAfter(cur() || { id: p.sid });
+  } catch (e) { /* 네트워크가 돌아오면 다시 보냄 */ } finally { flushing = false; }
+}
+async function showRes(s) {
+  stopRun(); await loadMe();
+  const g = TB.byId(s.game), h = myHist.find(x => x.sid === s.id), tr = S.result.teams.find(t => t.idx === me.team), tm = S.teams.find(t => t.idx === me.team);
+  $('#rg').textContent = (g ? g.n : '') + ' 결과';
+  $('#rl').textContent = h ? h.label : (g && g.team ? '팀 기록' : '기록 없음');
+  const okR = h && (h.rs === 'ok' || h.rs === 'approved'), pts = okR ? Math.max(0, h.cnt - h.rk + 1) : 0;
+  $('#rr').textContent = !h ? '' : h.rs === 'void' ? '이 기록은 선생님이 뺐어요' : h.rs === 'hold' ? '선생님 확인 중인 기록이에요' : `개인 ${h.rk}위 / ${h.cnt}명`;
+  $('#rt').textContent = S.teams.length === 1 ? (okR ? `이번 게임 +${pts}점 · 내 누적 ${me.total || 0}점` : `내 누적 ${me.total || 0}점`) : tr ? `${tm ? tm.name : '우리 모둠'} ${tr.rank}위 (+${tr.points}점) · 모둠 누적 ${+(S.totals[me.team] || 0)}점` : '';
+  show('s-res');
+}
+start();
+}
+</script>
+</body>
+</html>

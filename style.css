@@ -1,0 +1,122 @@
+/* SCHOOL TEAM GAME — 다크 아케이드 디자인 시스템 (세 화면 공용)
+   IDEA: 밤의 오락실. 차콜 바닥에 가로 주사선, 게임마다 다른 네온 색 띠
+   COLOUR: 바닥 #16141d, 카드 #262233, 선택 노랑 #ffd23f, 게임별 포인트 12색
+   TYPE: Black Han Sans(제목·숫자) + Gothic A1(본문) */
+:root{color-scheme:dark;--bg:#16141d;--bg2:#1d1a27;--card:#262233;--card2:#2f2a40;--ink:#f6f3ff;--mut:#a59fba;--line:#3a3450;--yel:#ffd23f;--red:#ff5a5f;--blue:#3d8bff;--green:#2fd18b;--pink:#ff4fa3}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1",system-ui,sans-serif;overflow-x:clip;
+  background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px)}
+h1,h2,h3,.disp{font-family:"Black Han Sans","Gothic A1",sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4vw,48px)}h2{font-size:clamp(22px,2.6vw,30px)}h3{font-size:20px}
+[hidden]{display:none!important}
+a{color:var(--yel)}
+button{font:700 16px "Gothic A1";min-height:44px;padding:0 16px;border-radius:12px;border:0;cursor:pointer;background:var(--card2);color:var(--ink);touch-action:manipulation;transition:transform .08s,background .15s}
+button:active{transform:scale(.97)}
+button.pri{background:var(--yel);color:#1a1626}
+button.red{background:var(--red);color:#fff}
+button.grn{background:var(--green);color:#0e2a1d}
+button.ghost{background:transparent;color:inherit;border:2px solid var(--line)}
+button.sm{min-height:34px;padding:0 10px;font-size:14px;border-radius:9px}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input.t,textarea,select{font:600 16px "Gothic A1";border:2px solid var(--line);border-radius:12px;padding:9px 12px;width:100%;background:var(--bg2);color:var(--ink)}
+textarea{line-height:1.5}
+label.f{display:block;font-weight:800;font-size:14px;color:var(--mut);margin:10px 0 4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.msg{font-size:16px;color:var(--mut);text-align:center;max-width:36ch;margin:0 auto}
+.card{background:var(--card);border-radius:18px;padding:16px;border:1px solid var(--line)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;font-weight:800;font-size:14px;color:#fff}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.tag{font-size:12px;font-weight:800;letter-spacing:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#1a1626;font-weight:800;padding:10px 18px;border-radius:12px;z-index:99;box-shadow:0 8px 24px #0008}
+/* 게임 카드 그리드 */
+.ggrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+@media(max-width:1500px){.ggrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:1200px){.ggrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:900px){.ggrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.ggrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gc{position:relative;background:var(--card);border-radius:16px;padding:14px 12px 12px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:118px;border:2px solid transparent;overflow:hidden;font-weight:400}
+.gc::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--gc)}
+.gc .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--gc) 18%,transparent)}
+.gc .no{position:absolute;right:10px;top:12px;font:400 15px "Black Han Sans";color:var(--mut)}
+.gc b{font:400 19px "Black Han Sans";color:#fff;line-height:1.15}
+.gc .cat{font-size:12px;font-weight:800;color:var(--gc)}
+.gc:hover{background:var(--card2)}
+.gc.sel{border-color:var(--yel);transform:scale(1.03);box-shadow:0 0 0 4px #ffd23f33}
+.gc.done::after{content:"완료";position:absolute;right:8px;bottom:8px;font-size:11px;font-weight:800;color:var(--green)}
+/* 경기장 공통 */
+.hud{display:flex;justify-content:space-between;font:400 24px "Black Han Sans";padding:6px 4px}
+.hud .hot{color:var(--red)}
+.ar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;position:relative;user-select:none;-webkit-user-select:none;touch-action:manipulation;min-height:62vh}
+.big{width:min(66vw,270px);height:min(66vw,270px);border-radius:50%;font:400 42px "Black Han Sans";background:radial-gradient(circle at 35% 30%,#ff8a8d,var(--red));color:#fff;box-shadow:0 10px 0 #a8262b,0 0 40px #ff5a5f55}
+.big:active{transform:translateY(6px);box-shadow:0 4px 0 #a8262b}
+.bt{font:400 clamp(42px,12vw,88px) "Black Han Sans";text-align:center;line-height:1.1}
+.bt.sm{font-size:clamp(24px,6.5vw,36px)}
+.cells{display:grid;gap:7px;width:min(92vw,420px)}
+.c3{grid-template-columns:repeat(3,1fr)}.c4{grid-template-columns:repeat(4,1fr)}.c8{grid-template-columns:repeat(8,1fr);gap:3px}
+.cells button{aspect-ratio:1;padding:0;min-height:0;font:400 24px "Black Han Sans";background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px}
+.c8 button{border-radius:5px;border-width:1px;background:var(--bg2)}
+.cells button.ok{background:var(--bg2);color:#555}
+.cells button.lit{background:var(--yel);border-color:var(--yel)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(92vw,440px)}
+.opts.three{grid-template-columns:repeat(3,1fr)}
+.opts.one{grid-template-columns:1fr}
+.opts.ox{grid-template-columns:1fr 1fr}
+.opts button{min-height:68px;font:400 26px "Black Han Sans"}
+.opts.one button{font:700 18px "Gothic A1";min-height:56px;background:var(--card);border:2px solid var(--line)}
+.opts.ox button{min-height:110px;font-size:54px}
+.opts.ox button:first-child{color:var(--blue)}.opts.ox button:last-child{color:var(--red)}
+.qq{font:800 21px/1.4 "Gothic A1";text-align:center;max-width:24ch}
+.pad{width:min(92vw,520px);height:min(56vh,380px);border-radius:24px;display:grid;place-items:center;font:400 28px "Black Han Sans";color:#fff;text-align:center;padding:10px;touch-action:none}
+.rubpad{background:repeating-linear-gradient(90deg,#ff4fa3 0 40px,#ff74b7 40px 80px)}
+.hole{aspect-ratio:1;border-radius:50%!important;background:#3a2718!important;position:relative;overflow:hidden;border:0!important;box-shadow:inset 0 8px 0 #0006}
+.mole{position:absolute;left:15%;right:15%;bottom:-75%;height:78%;border-radius:50% 50% 30% 30%;background:#c98a4b;transition:bottom .12s}
+.mole::before,.mole::after{content:"";position:absolute;top:28%;width:12%;height:14%;background:#1b1b2f;border-radius:50%}
+.mole::before{left:28%}.mole::after{right:28%}
+.hole.up .mole{bottom:4%}.hole.hit .mole{background:#ffd23f}
+.bal{position:absolute;bottom:-90px;width:64px;height:78px;min-height:0;border-radius:50% 50% 46% 46%;border:0;padding:0;animation:rise linear forwards}
+@keyframes rise{to{transform:translateY(calc(-75vh - 120px))}}
+.shake{animation:sh .25s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+input.ans{font:700 22px "Gothic A1";padding:10px 14px;border-radius:12px;border:2px solid var(--line);width:min(70vw,300px);text-align:center;background:var(--bg2);color:var(--ink)}
+canvas.cv{width:min(92vw,460px);height:min(62vh,560px);border-radius:18px;background:#000;touch-action:none;display:block}
+.keys{display:grid;gap:6px;width:min(94vw,460px);height:min(46vh,300px)}
+.keys button{height:100%;padding:0;background:var(--k);opacity:.45;border-radius:10px 10px 18px 18px}
+.keys button.lit{opacity:1;transform:translateY(4px);box-shadow:0 0 24px var(--k)}
+.gauge{position:relative;width:90px;height:min(42vh,300px);border-radius:20px;background:var(--bg2);overflow:hidden;border:3px solid var(--line)}
+.zone{position:absolute;left:0;right:0;background:#ffd23f55;border-block:3px dashed var(--yel);z-index:1}
+.juice{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#ffe066,#ffcc00)}
+.lemon{width:170px;height:130px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff38a,#ffd000 60%,#e0b000);box-shadow:0 10px 0 #a88400}
+.lemon.sq{transform:scale(.9,.8)}
+.hand{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(92vw,420px)}
+.hand button{min-height:86px;background:var(--card);border:2px solid var(--line);display:grid;place-items:center;padding:6px}
+.hand button.sel{border-color:var(--yel);box-shadow:0 0 0 3px #ffd23f55}
+.hand i{display:block;border-radius:3px}
+.wires{display:flex;flex-direction:column;gap:12px;width:min(90vw,400px)}
+.wires button{height:30px;min-height:30px;border-radius:15px;border:2px solid #0006}
+.joy{width:200px;height:200px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;touch-action:none;border:3px solid var(--line)}
+.joy i{width:56px;height:56px;border-radius:50%;background:var(--yel);display:block;box-shadow:0 0 20px #ffd23f88}
+.meter{width:min(86vw,400px);height:36px;border-radius:18px;background:var(--bg2);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--yel),var(--red))}
+table{border-collapse:collapse;width:100%}
+td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mut);font-size:13px}
+td.n,th.n{text-align:right;white-space:nowrap}
+/* 레이스 막대 */
+.race{display:flex;flex-direction:column;gap:12px}
+.lane{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5em;gap:14px;align-items:center}
+.lane .nm{font:400 26px "Black Han Sans";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .tr{height:46px;background:var(--bg2);border-radius:23px;position:relative;overflow:visible;border-right:4px dashed #ffffff33}
+.lane .fl{height:100%;border-radius:23px;transition:width .7s cubic-bezier(.3,1.2,.5,1);min-width:46px;position:relative}
+.lane .fl::after{content:"";position:absolute;right:6px;top:7px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 0 14px #fff8}
+.lane .pt{font:400 34px "Black Han Sans";text-align:right}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+@keyframes tbpop{from{transform:scale(.5);opacity:1}to{transform:scale(1.9) rotate(20deg);opacity:0}}
+mark{background:#ffd23f;color:#16141d;padding:.06em .26em .1em;border-radius:.25em;line-height:1.3;display:inline-block;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+html,body{overscroll-behavior:none}
+body.playing{overflow:hidden;touch-action:none}
+
+/* 저작권 안내 */
+.cpy{max-width:1180px;margin:28px auto 0;padding:16px 20px 22px;border-top:1px solid var(--line);color:var(--mut);font-size:13px;line-height:1.7}.cpy .h{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-bottom:6px}.cpy b{color:var(--ink)}
