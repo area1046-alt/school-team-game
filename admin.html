@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261201c">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -155,10 +155,10 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js"></script>
-<script src="games.js"></script>
-<script src="scripts.js"></script>
-<script src="api.js"></script>
+<script src="config.js?v=20261201c"></script>
+<script src="games.js?v=20261201c"></script>
+<script src="scripts.js?v=20261201c"></script>
+<script src="api.js?v=20261201c"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -465,7 +465,7 @@ setInterval(() => { if (EV && !$('#v-con').hidden) { renderLive(); simTick(); co
 
 /* ---------- 게임 카드 ---------- */
 /* 게임마다 필요한 것: 권한(센서·마이크), 전광판 필요 여부, 대체 조작 */
-const GNEED = TB.NEED;
+const GNEED = TB.NEED || { shake: { p: '📳 흔들기', alt: '버튼 연타로 대신' }, kart: { p: '📱 기울기', alt: '손가락으로 대신', tv: 1 }, star: { p: '📱 기울기', alt: '원 안을 끌어서 대신', tv: 1 }, cheer: { p: '🎤 마이크', alt: '응원 버튼으로 대신' }, run: { tv: 1 } };
 const gMeta = g => { const n = GNEED[g.id] || {}; return [g.team ? '👥 모둠 협동' : '👤 개인 기록', `⏱ ${g.dur}초`, n.p ? `${n.p} (${n.alt})` : '👆 터치만', n.tv ? '📺 전광판 필수' : ''].filter(Boolean); };
 function fillCats() { const cats = [...new Set(TB.G.map(g => g.cat))]; $('#cf').innerHTML = '<option value="">전체 유형</option><option value="__team">모둠 협동만</option><option value="__sensor">센서·마이크 쓰는 게임</option><option value="__touch">터치만 쓰는 게임</option>' + cats.map(c => `<option>${E(c)}</option>`).join(''); }
 $('#cf').onchange = renderGames; $('#cf2').onchange = renderGames; $('#gq').oninput = renderGames;
