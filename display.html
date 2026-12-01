@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612011633">
+<link rel="stylesheet" href="style.css?v=202612011638">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -97,9 +97,9 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612011633"></script>
-<script src="games.js?v=202612011633"></script>
-<script src="api.js?v=202612011633"></script>
+<script src="config.js?v=202612011638"></script>
+<script src="games.js?v=202612011638"></script>
+<script src="api.js?v=202612011638"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -433,7 +433,8 @@ const AR = { bg: null, bw: 0, bh: 0, sky: [], ui: {}, last: 0, prevN: {}, fx: []
 function arCalm() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
 function arLayout(n, W, H) { // 팀 수와 화면 비율에 맞춰 가장 크게 보이는 칸 배치
   const gap = Math.max(10, Math.min(W, H) * .02), head = Math.max(42, Math.min(64, H * .07)); let best = null;
-  for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols), cw = (W - gap * (cols + 1)) / cols, ch = (H - gap * (rows + 1)) / rows - head - 6; const k = Math.min(cw / 1000, ch / 600); if (k > 0 && (!best || k > best.k)) best = { cols, rows, k, cw, ch, gap, head }; }
+  for (let cols = 1; cols <= n; cols++) { if (n === 4 && cols !== 2) continue;   // 4모둠은 항상 4등분(2×2)
+    const rows = Math.ceil(n / cols), cw = (W - gap * (cols + 1)) / cols, ch = (H - gap * (rows + 1)) / rows - head - 6; const k = Math.min(cw / 1000, ch / 600); if (k > 0 && (!best || k > best.k)) best = { cols, rows, k, cw, ch, gap, head }; }
   return best; }
 function arBg(W, H, d) { // 배경(성운·별빛)은 크기가 바뀔 때만 새로 그려요
   const c = AR.bg || (AR.bg = document.createElement('canvas')); c.width = W * d; c.height = H * d; const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
@@ -468,7 +469,7 @@ function drawArena() {
     if (U && U.length) {
       const L = arLayout(U.length, W, H);
       U.forEach((u, i) => {
-        const col = i % L.cols, row = Math.floor(i / L.cols), cx0 = L.gap + col * (L.cw + L.gap), fw = 1000 * L.k, fh = 600 * L.k, cy0 = L.gap + row * (L.ch + L.head + 6 + L.gap) + (L.ch - fh) / 2, ox = cx0 + (L.cw - fw) / 2, oy = cy0 + L.head + 6;
+        const col = i % L.cols, row = Math.floor(i / L.cols), cx0 = L.gap + col * (L.cw + L.gap), fw = L.cw, fh = L.ch, kx = fw / 1000, ky = fh / 600, km = Math.min(kx, ky), cy0 = L.gap + row * (L.ch + L.head + 6 + L.gap), ox = cx0, oy = cy0 + L.head + 6;   // 칸을 꽉 채워요
         const ui = AR.ui[u.k] || (AR.ui[u.k] = { x: u.x, y: u.y, trail: [] }); const e = AR.calm ? 1 : .3; ui.x += (u.x - ui.x) * e; ui.y += (u.y - ui.y) * e;
         // 점수 헤더 (경기장 바깥)
         x.fillStyle = '#ffffff12'; x.beginPath(); x.roundRect(ox, cy0, fw, L.head, 12); x.fill(); x.fillStyle = u.color; x.beginPath(); x.roundRect(ox, cy0, 10, L.head, [12, 0, 0, 12]); x.fill();
@@ -479,11 +480,11 @@ function drawArena() {
         x.textAlign = 'left'; x.font = `400 ${fs}px "Black Han Sans",sans-serif`; x.fillStyle = '#fff'; x.fillText(arFit(x, `${i + 1}구역 · ${u.name}`, bx - ox - 24), ox + 20, cy0 + L.head / 2 + 1);
         // 경기장
         x.save(); x.beginPath(); x.roundRect(ox, oy, fw, fh, 14); x.clip(); x.fillStyle = '#0a0820cc'; x.fillRect(ox, oy, fw, fh);
-        x.strokeStyle = '#ffffff0c'; x.lineWidth = 1; for (let gx = 0; gx <= 1000; gx += 100) { x.beginPath(); x.moveTo(ox + gx * L.k, oy); x.lineTo(ox + gx * L.k, oy + fh); x.stroke(); } for (let gy = 0; gy <= 600; gy += 100) { x.beginPath(); x.moveTo(ox, oy + gy * L.k); x.lineTo(ox + fw, oy + gy * L.k); x.stroke(); }
-        const R = Math.max(9, 30 * L.k);
-        for (const [a, b] of u.bombs || []) arBomb(x, ox + a * L.k, oy + b * L.k, Math.max(9, 24 * L.k), t, AR.calm);
-        for (const [a, b] of u.stars || []) arStar(x, ox + a * L.k, oy + b * L.k, Math.max(10, 30 * L.k), t, AR.calm);
-        const px = ox + ui.x * L.k, py = oy + ui.y * L.k; ui.trail.push([px, py]); if (ui.trail.length > 10) ui.trail.shift();
+        x.strokeStyle = '#ffffff0c'; x.lineWidth = 1; for (let gx = 0; gx <= 1000; gx += 100) { x.beginPath(); x.moveTo(ox + gx * kx, oy); x.lineTo(ox + gx * kx, oy + fh); x.stroke(); } for (let gy = 0; gy <= 600; gy += 100) { x.beginPath(); x.moveTo(ox, oy + gy * ky); x.lineTo(ox + fw, oy + gy * ky); x.stroke(); }
+        const R = Math.max(9, 30 * km);
+        for (const [a, b] of u.bombs || []) arBomb(x, ox + a * kx, oy + b * ky, Math.max(9, 24 * km), t, AR.calm);
+        for (const [a, b] of u.stars || []) arStar(x, ox + a * kx, oy + b * ky, Math.max(10, 30 * km), t, AR.calm);
+        const px = ox + ui.x * kx, py = oy + ui.y * ky; ui.trail.push([px, py]); if (ui.trail.length > 10) ui.trail.shift();
         arOrb(x, u, px, py, R, t, AR.calm);
         // 별 개수가 바뀐 만큼만 효과 (실제 점수와 같아요)
         const pn = AR.prevN[u.k]; if (pn != null && u.n !== pn) { const dlt = (u.n || 0) - pn; AR.fx.push({ k: u.k, x: px, y: py, d: dlt, t0: t }); } AR.prevN[u.k] = u.n || 0;
