@@ -28,6 +28,9 @@ TB.piano = (f, d = .5, when = 0) => {
 TB.sfx = k => { if (k === 'go') { TB.tone(660, .12); TB.tone(990, .25, (TB.ac ? TB.ac.currentTime : 0) + .12); } else if (k === 'end') { TB.tone(520, .2); TB.tone(390, .35, (TB.ac ? TB.ac.currentTime : 0) + .18); } else if (k === 'tick') TB.tone(440, .06, 0, .12); };
 
 /* 게임 실행기 */
+/* 게임마다 필요한 것: 권한(센서·마이크), 대체 조작, 전광판 필요 여부 — 진행자·학생 화면이 같이 써요 */
+TB.NEED = { shake: { p: '📳 흔들기', alt: '버튼 연타로 대신' }, kart: { p: '📱 기울기', alt: '손가락으로 대신', tv: 1 }, star: { p: '📱 기울기', alt: '원 안을 끌어서 대신', tv: 1 }, cheer: { p: '🎤 마이크', alt: '응원 버튼으로 대신' }, run: { tv: 1 } };
+TB.calm = (() => { try { return localStorage.getItem('stg_calm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 TB.run = (g, ar, hT, hS, o) => {
   let IV = [], TO = [], stops = [], fin = 0;
   const r = TB.rng(o.seed || 1), paused = () => !!(o.paused && o.paused());
@@ -489,7 +492,7 @@ TB.G = [
     for (const k of pads) { const sy = cy - (k.y - d); if (sy < -30 || sy > H + 30) continue; const kx = road(k.y) + k.o; x.fillStyle = k.hit ? '#2fd18b55' : '#2fd18b'; x.fillRect(kx - 18 * SC, sy - 14, 36 * SC, 28); x.fillStyle = '#0b3'; x.font = '900 18px sans-serif'; x.textAlign = 'center'; x.fillText('⇧', kx, sy + 7); }
     for (const k of oils) { const sy = cy - (k.y - d); if (sy < -30 || sy > H + 30) continue; const kx = road(k.y) + k.o; x.fillStyle = k.hit ? '#11111166' : '#111'; x.beginPath(); x.ellipse(kx, sy, 22 * SC, 12, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#5b4bff55'; x.beginPath(); x.ellipse(kx - 5, sy - 3, 8 * SC, 4, 0, 0, Math.PI * 2); x.fill(); }
     { const sh = sharp(d + 140), lim = (Math.max(1.0, 7.5 - VMAX * .7 * .52) * SC) / Math.max(1, VMAX * .7); if (sh > lim && crash <= 0) { const dir = slope(d + 260) > 0 ? '▶' : '◀'; x.fillStyle = Math.floor(t * 6) % 2 ? '#ff5a5f' : '#ffd23f'; x.fillRect(W / 2 - 92, 50, 184, 40); x.fillStyle = '#111'; x.font = '900 20px sans-serif'; x.textAlign = 'center'; x.fillText('⚠ 급커브 ' + dir + ' 감속!', W / 2, 78); } }
-    const jx = bump > 0 ? Math.sin(t * 60) * 4 : 0;
+    const jx = bump > 0 && !TB.calm ? Math.sin(t * 60) * 4 : 0;
     if (sp > VMAX * .75) { x.fillStyle = '#ffffff55'; for (let k = 0; k < 4; k++) x.fillRect(cx - 14 + k * 9 + jx, cy + 22, 3, 8 + Math.random() * 14); }
     x.fillStyle = '#ff5a5f'; x.fillRect(cx - 12 + jx, cy - 20, 24, 40); x.fillStyle = '#111'; x.fillRect(cx - 9 + jx, cy - 12, 18, 10);
     // 계기판

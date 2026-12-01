@@ -8,6 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
+.howto{background:#ffffff0d;border-radius:14px;padding:12px 14px;line-height:1.6;font-weight:700;max-width:30em;margin:0 auto 6px;text-align:center}
+body.calm *{animation:none!important;transition:none!important}
 body{min-height:100dvh;display:flex;flex-direction:column}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:var(--bg2);border-bottom:1px solid var(--line)}
 .bar b{font:400 18px "Black Han Sans";color:var(--yel)}
@@ -43,7 +45,7 @@ body{min-height:100dvh;display:flex;flex-direction:column}
   <div class="teams" id="tb"><p class="msg">모둠 정보를 불러오는 중…</p></div>
   <button id="jb" class="pri" style="min-height:58px;font-size:18px">참가하기</button>
   <p class="msg" id="je" style="color:var(--red)"></p>
-  <p class="msg" style="font-size:13px">참가하기를 누르면 소리·센서 허용 창이 뜰 수 있어요. 허용해 주세요. 전화번호 같은 개인정보는 받지 않아요.</p>
+  <p class="msg" style="font-size:13px">참가하기를 누르면 소리·센서 허용 창이 뜰 수 있어요. 허용해 주세요. 전화번호 같은 개인정보는 받지 않아요. 별명과 게임 기록은 우리 반 전광판과 선생님 화면에만 보이고, 행사 보관 기간이 지나면 자동으로 지워져요.</p>
   <p class="msg" style="font-size:11.5px;line-height:1.6;margin-top:18px;opacity:.85">© 2026 현화고등학교 교사 성백건. All rights reserved.<br>이 사이트의 게임 구성·진행 대본·문제·그림·디자인·프로그램은 저작권법의 보호를 받습니다. 제작자의 허락 없이 복제·배포·전송·수정하거나 다른 곳에 올리는 것을 금지하며, 위반 시 「저작권법」 제136조 등에 따라 민·형사상 책임을 질 수 있습니다.</p>
 </section>
 
@@ -55,12 +57,13 @@ body{min-height:100dvh;display:flex;flex-direction:column}
   <div id="pm" class="card" style="width:min(94vw,460px);text-align:left"></div>
   <div id="qz" class="card" hidden style="width:min(94vw,460px);text-align:left"></div>
   <table><tbody id="hl"></tbody></table>
-  <div class="row" style="justify-content:center"><button class="ghost sm" id="chg">모둠 바꾸기</button><button class="ghost sm" id="snd"></button></div>
+  <div class="row" style="justify-content:center"><button class="ghost sm" id="chg">모둠 바꾸기</button><button class="ghost sm" id="snd"></button><button class="ghost sm" id="calm" aria-pressed="false"></button></div>
 </section>
 
 <section class="scr mid" id="s-count" hidden>
   <h2 id="cn"></h2>
-  <p class="msg" id="cd2"></p>
+  <div class="howto" id="cd2"></div>
+  <p class="msg" id="cd3" style="font-size:13.5px"></p>
   <div class="bt" id="cnum" style="font-size:120px;color:var(--yel)">3</div>
 </section>
 
@@ -153,6 +156,8 @@ $('#jb').onclick = async () => {
   finally { joining = false; jb.disabled = false; jb.textContent = jt; }
 };
 $('#chg').onclick = () => { pickTeam = me.team; $('#nm').value = me.nick; $('#nm').readOnly = true; $('#jb').textContent = '모둠 바꾸기'; renderJoin(); };
+const calmLabel = () => { const b = $('#calm'); b.textContent = TB.calm ? '흔들림 줄이기 켜짐' : '흔들림 줄이기 꺼짐'; b.setAttribute('aria-pressed', TB.calm ? 'true' : 'false'); document.body.classList.toggle('calm', !!TB.calm); };
+$('#calm').onclick = () => { TB.calm = !TB.calm; try { localStorage.setItem('stg_calm', TB.calm ? '1' : '0'); } catch (e) {} calmLabel(); }; calmLabel();
 const sndLabel = () => $('#snd').textContent = '소리 ' + (TB.sound ? '켜짐' : '꺼짐');
 $('#snd').onclick = () => { TB.sound = !TB.sound; LS.set('stg_sound', TB.sound ? 1 : 0); try { localStorage.setItem('stg_sound', TB.sound ? '1' : '0'); } catch (e) {} sndLabel(); }; sndLabel();
 $('#rb').onclick = () => { resShown = cur() && cur().id; renderWait(); };
@@ -346,7 +351,8 @@ let cdTimer = null;
 function begin(s) {
   stopRun(); stopPrac(); clearInterval(cdTimer); runSid = s.id; resShown = null; liveFlag = ''; liveDirty = false;
   const g = TB.byId(s.game); if (!g) return;
-  $('#cn').textContent = g.n; $('#cd2').innerHTML = TB.md(g.d); show('s-count');
+  $('#cn').textContent = g.n; $('#cd2').innerHTML = TB.md(g.d); const nd = TB.NEED[g.id] || {};
+  $('#cd3').textContent = [nd.p ? `${nd.p} 게임이에요. 센서·마이크가 꺼져 있거나 안 되면 ${nd.alt}할 수 있어요.` : '', nd.tv ? '📺 큰 화면(전광판)을 같이 보세요.' : '', `⏱ ${s.duration}초 · 위쪽에 남은 시간과 내 점수가 보여요.`].filter(Boolean).join(' '); show('s-count');
   const tick = () => {
     const left = s.start - API.now();
     if (cur() && cur().id !== s.id) { clearInterval(cdTimer); return; }
