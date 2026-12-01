@@ -101,7 +101,7 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 <section id="v-events" hidden>
   <div class="hdr"><b>우리반 오락실</b><div class="row"><span class="sm2" id="who"></span><button class="ghost sm" id="lo">로그아웃</button></div></div>
   <div class="wrap">
-    <div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>내 행사</h2><div class="row" style="gap:8px"><button class="ghost sm" id="fbl">💬 게임 피드백</button><button class="ghost sm" id="stf" hidden>👩‍🏫 교사 계정 관리</button><button class="pri" id="nev">+ 새 행사 만들기</button></div></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:14px"><h2>내 행사</h2><div class="row" style="gap:8px"><button class="ghost sm" id="fbl">💬 게임 피드백</button><button class="ghost sm" id="stf" hidden>👩‍🏫 교사 계정 관리</button><button class="ghost sm" id="trb">🗑 휴지통</button><button class="pri" id="nev">+ 새 행사 만들기</button></div></div>
     <div class="evlist" id="evl"></div>
   </div>
 </section>
@@ -175,7 +175,7 @@ const team = i => (ST && ST.teams.find(t => t.idx === i)) || { name: '?', color:
 let MDIRTY = false;
 function modal(html, onReady) { MDIRTY = false; $('#mdb').innerHTML = html; $('#md').hidden = false; onReady && onReady($('#mdb')); const f = $('#mdb').querySelector('button,input,select,textarea'); if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) {} }, 30); }
 function closeModal() { MDIRTY = false; $('#md').hidden = true; $('#mdb').innerHTML = ''; }
-function tryCloseModal() { if (MDIRTY && !confirm('저장하지 않은 내용이 있어요. 닫으면 지금 쓴 내용이 사라져요. 닫을까요?')) return; closeModal(); }
+function tryCloseModal() { if ($('#md').dataset.lock) return; if (MDIRTY && !confirm('저장하지 않은 내용이 있어요. 닫으면 지금 쓴 내용이 사라져요. 닫을까요?')) return; closeModal(); }
 $('#mdb').addEventListener('input', e => { if (e.target.matches('textarea, input[type=text], input:not([type])')) MDIRTY = true; });
 $('#md').addEventListener('click', e => { if (e.target.id === 'md') tryCloseModal(); });
 addEventListener('beforeunload', e => { if (MDIRTY || LOCK) { e.preventDefault(); e.returnValue = ''; } });
@@ -193,6 +193,7 @@ async function boot() {
     $('#wd').innerHTML = ME.status === 'rejected' ? '관리자에게 문의해 주세요.' : `<b>${E(showId(ME.email))}</b> 계정으로 가입했어요.<br>관리자가 승인하면 바로 행사를 만들 수 있어요.<br>승인 후 아래 버튼을 눌러 주세요.`;
     return;
   }
+  if (ME.must_change_pw) { await mustChangePw(); }
   $('#who').textContent = (ME.role === 'admin' ? '👑 관리자 · ' : (ME.school ? ME.school + ' · ' : '')) + (ME.name || showId(USER.email)); try { await API.rpc('stg_purge'); } catch (e) {}
   if ($('#stf')) $('#stf').hidden = ME.role !== 'admin'; if (ME.role === 'admin') staffBadge();
   const eid = new URLSearchParams(location.search).get('e');
@@ -221,6 +222,19 @@ $('#lo').onclick = async () => { await SB.auth.signOut(); location.href = locati
 $('#wo').onclick = async () => { await SB.auth.signOut(); location.href = location.pathname; };
 $('#wr').onclick = () => boot();
 /* ---------- 교사 승인 (관리자) ---------- */
+/* 관리자가 비밀번호를 초기화했거나 대신 만든 계정: 로그인하자마자 새 비밀번호를 정해요 */
+function mustChangePw() { return new Promise(done => {
+  modal(`<h3>🔑 새 비밀번호를 정해 주세요</h3><p class="sm2" style="margin:6px 0 12px">관리자가 정해 준 임시 비밀번호로 로그인했어요. 나만 아는 새 비밀번호로 바꿔야 계속할 수 있어요.</p>
+    <label class="f" for="np1">새 비밀번호 (6자 이상)</label><input class="t" id="np1" type="password" autocomplete="new-password">
+    <label class="f" for="np2">한 번 더</label><input class="t" id="np2" type="password" autocomplete="new-password">
+    <p class="msg" id="npm" style="color:var(--red);min-height:1.2em" role="alert"></p><button class="pri" id="npok" style="width:100%">비밀번호 바꾸고 계속하기</button>`, m => {
+    const go = async () => { const a = m.querySelector('#np1').value, b = m.querySelector('#np2').value, msg = m.querySelector('#npm'), ok = m.querySelector('#npok');
+      if (a.length < 6) { msg.textContent = '6자 이상으로 정해 주세요'; return; } if (a !== b) { msg.textContent = '두 번 입력한 비밀번호가 달라요'; return; }
+      ok.disabled = true; ok.textContent = '⏳ 바꾸는 중…'; try { const { error } = await SB.auth.updateUser({ password: a }); if (error) throw error; await API.rpc('stg_pw_changed'); ME.must_change_pw = false; MDIRTY = false; closeModal(); API.toast('새 비밀번호로 바꿨어요'); done(); } catch (e) { msg.textContent = /same|different/i.test(String(e.message || e)) ? '임시 비밀번호와 다른 비밀번호로 정해 주세요' : API.err(e); ok.disabled = false; ok.textContent = '비밀번호 바꾸고 계속하기'; } };
+    m.querySelector('#npok').onclick = go; m.querySelector('#np2').onkeydown = e => { if (e.key === 'Enter') go(); };
+  });
+  $('#md').dataset.lock = '1';
+}).finally(() => { delete $('#md').dataset.lock; }); }
 async function staffBadge() { try { const L = await API.rpc('stg_list_staff'); const n = L.filter(x => x.status === 'pending').length; const b = $('#stf'); b.innerHTML = '👩‍🏫 교사 계정 관리' + (n ? ` <span class="nbadge" aria-hidden="true">${n > 99 ? '99+' : n}</span>` : ''); b.setAttribute('aria-label', n ? `교사 계정 관리, 승인 대기 신청 ${n}명` : '교사 계정 관리'); b.title = n ? `승인 대기 신청 ${n}명` : ''; b.className = 'ghost sm'; } catch (e) {} }
 function infoModal(uid, nm, sch) {
   modal(`<h3 style="margin-bottom:10px">선생님 정보 수정</h3><label class="f" for="inm">이름</label><input class="t" id="inm" maxlength="30" value="${E(nm)}"><label class="f" for="isc">학교</label><input class="t" id="isc" maxlength="40" value="${E(sch)}" placeholder="예: 현화고등학교"><p class="sm2" style="margin-top:6px">학교를 바꾸면 이 선생님이 만든 행사도 그 학교로 옮겨져요.</p><div class="row" style="margin-top:12px"><button class="pri" id="iok">저장</button><button class="ghost" id="ino">취소</button></div>`, m => {
@@ -253,7 +267,7 @@ async function staffModal() {
         else if (a === 'pw') { if (!confirm(`${b.dataset.nm || '이 선생님'}의 비밀번호를 임시 비밀번호로 초기화할까요? 지금 비밀번호로는 더 이상 로그인할 수 없어요.`)) return;
           const C = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint32Array(10)), pw = 'tmp-' + [...r].map(x => C[x % C.length]).join('');
           await acct({ action: 'reset_pw', user: u, pw });
-          modal(`<h3>🔑 임시 비밀번호</h3><p class="sm2" style="margin:6px 0 10px">${E(b.dataset.nm || '선생님')}께 이 임시 비밀번호를 <b>직접</b> 전해 주세요. 이 창을 닫으면 다시 볼 수 없어요. 로그인 뒤에는 새 비밀번호로 바꾸도록 안내해 주세요.</p><div class="bt" style="font:700 24px monospace;letter-spacing:1px;padding:10px;background:#ffffff10;border-radius:10px;text-align:center;user-select:all">${pw}</div><div class="row" style="margin-top:12px"><button class="pri" id="pwc">복사</button><button class="ghost" id="pwx">닫기</button></div>`, mm => { mm.querySelector('#pwc').onclick = () => { navigator.clipboard.writeText(pw); API.toast('복사했어요'); }; mm.querySelector('#pwx').onclick = () => staffModal(); });
+          modal(`<h3>🔑 임시 비밀번호</h3><p class="sm2" style="margin:6px 0 10px">${E(b.dataset.nm || '선생님')}께 이 임시 비밀번호를 <b>직접</b> 전해 주세요. 이 창을 닫으면 다시 볼 수 없어요. 이 비밀번호로 로그인하면 <b>새 비밀번호를 정하는 화면</b>이 먼저 떠요.</p><div class="bt" style="font:700 24px monospace;letter-spacing:1px;padding:10px;background:#ffffff10;border-radius:10px;text-align:center;user-select:all">${pw}</div><div class="row" style="margin-top:12px"><button class="pri" id="pwc">복사</button><button class="ghost" id="pwx">닫기</button></div>`, mm => { mm.querySelector('#pwc').onclick = () => { navigator.clipboard.writeText(pw); API.toast('복사했어요'); }; mm.querySelector('#pwx').onclick = () => staffModal(); });
           staffBadge(); return; }
         else if (a === 'role') { if (!confirm(b.dataset.r === 'admin' ? `${b.dataset.nm} 선생님을 관리자로 지정할까요? 모든 학교의 행사와 계정을 관리할 수 있게 돼요.` : `${b.dataset.nm} 선생님의 관리자 권한을 해제할까요?`)) return; await acct({ action: 'set_role', user: u, role: b.dataset.r }); API.toast('바꿨어요'); }
         else if (a === 'del') { const v = prompt(`"${b.dataset.nm}" 계정을 삭제하려면 삭제 라고 입력하세요.\n이 선생님의 행사는 관리자(나)에게 옮겨지고, 계정은 되돌릴 수 없어요.`); if (v !== '삭제') return; await acct({ action: 'delete', user: u }); API.toast('계정을 삭제했어요'); }
@@ -292,6 +306,15 @@ async function listEvents() {
 }
 /* 행사 목록: 진행 중·준비·종료 상태, 학생 수, 최근 활동 */
 let EVX = {};
+$('#trb').onclick = trashModal;
+async function trashModal() { let L = []; try { L = await API.rpc('stg_list_trash'); } catch (e) { API.toast(API.err(e)); return; }
+  const left = t => Math.max(0, 7 - Math.floor((Date.now() - new Date(t)) / 864e5));
+  modal(`<div class="row" style="justify-content:space-between"><h3>🗑 휴지통</h3><button class="ghost sm" id="trx">닫기</button></div><p class="sm2" style="margin:6px 0 10px">지운 행사는 7일 동안 여기 있다가 자동으로 완전히 지워져요.</p>
+    ${L.length ? L.map(e => `<div style="padding:8px 0;border-bottom:1px solid #ffffff14"><b>${E(e.title)}</b> <span class="sm2">코드 ${E(e.code)} · 학생 ${e.n}명 · 게임 ${e.g}판 · ${left(e.deleted_at)}일 뒤 완전 삭제</span><div class="row" style="margin-top:6px"><button class="pri sm" data-tr="restore" data-id="${e.id}">↩ 되살리기</button><button class="ghost sm danger-txt" data-tr="purge" data-id="${e.id}" data-n="${E(e.title)}">지금 완전히 지우기</button></div></div>`).join('') : '<p class="sm2">휴지통이 비어 있어요.</p>'}`, m => {
+    m.querySelector('#trx').onclick = closeModal;
+    m.onclick = async ev => { const b = ev.target.closest('[data-tr]'); if (!b) return; if (b.dataset.tr === 'purge' && !confirm(`"${b.dataset.n}" 행사를 지금 완전히 지울까요? 되돌릴 수 없어요.`)) return;
+      b.disabled = true; try { await API.rpc('stg_trash_event', { p_event: b.dataset.id, p_action: b.dataset.tr }); API.toast(b.dataset.tr === 'restore' ? '되살렸어요' : '완전히 지웠어요'); } catch (er) { API.toast(API.err(er)); } trashModal(); listEvents(); };
+  }); }
 async function evStatus(ids) { if (!ids.length) return; try {
   const [ev, pa, se] = await Promise.all([SB.from('stg_events').select('id,ended_at').in('id', ids), SB.from('stg_participants').select('event_id').in('event_id', ids), SB.from('stg_sessions').select('event_id,status,created_at').in('event_id', ids)]);
   EVX = {}; ids.forEach(id => EVX[id] = { n: 0, g: 0, last: null, live: false, end: null });
@@ -301,7 +324,7 @@ async function evStatus(ids) { if (!ids.length) return; try {
   document.querySelectorAll('[data-st]').forEach(el => { const o = EVX[el.dataset.st]; if (!o) return; const st = o.end ? ['⏹ 종료됨', '#a59fba'] : o.live ? ['🔴 게임 진행 중', '#ff5a5f'] : o.g ? ['🟢 진행 중인 행사', '#2fd18b'] : ['🟡 준비 중', '#ffd23f'];
     el.innerHTML = `<b style="color:${st[1]}">${st[0]}</b> · 학생 ${o.n}명 · 게임 ${o.g}판 · 최근 활동 ${ago(o.last)}`; });
 } catch (e) { document.querySelectorAll('[data-st]').forEach(el => el.textContent = '상태를 불러오지 못했어요'); } }
-$('#evl').onclick = async e => { const sh = e.target.closest('[data-sch]'); if (sh) { const v = prompt('이 행사의 학교 이름을 입력하세요', sh.dataset.cur); if (v == null) return; try { await API.rpc('stg_set_event_school', { p_event: sh.dataset.sch, p_school: v }); API.toast('학교를 지정했어요'); listEvents(); } catch (er) { API.toast(API.err(er)); } return; } const o = e.target.closest('[data-o]'), d = e.target.closest('[data-d]'); if (o) openEvent(o.dataset.o); if (d) { const x = EVX[d.dataset.d] || {}; confirmBox(`"${d.dataset.n}" 행사를 완전히 삭제할까요? 학생 ${x.n || 0}명, 게임 기록 ${x.g || 0}판, 모둠 점수·추첨 기록이 모두 지워지고 되돌릴 수 없어요. (기록이 필요하면 먼저 행사 설정에서 CSV로 내려받으세요)`, async () => { const { error } = await SB.from('stg_events').delete().eq('id', d.dataset.d); if (error) API.toast(API.err(error)); else API.toast('행사를 삭제했어요'); listEvents(); }, true); } };
+$('#evl').onclick = async e => { const sh = e.target.closest('[data-sch]'); if (sh) { const v = prompt('이 행사의 학교 이름을 입력하세요', sh.dataset.cur); if (v == null) return; try { await API.rpc('stg_set_event_school', { p_event: sh.dataset.sch, p_school: v }); API.toast('학교를 지정했어요'); listEvents(); } catch (er) { API.toast(API.err(er)); } return; } const o = e.target.closest('[data-o]'), d = e.target.closest('[data-d]'); if (o) openEvent(o.dataset.o); if (d) { const x = EVX[d.dataset.d] || {}; confirmBox(`"${d.dataset.n}" 행사를 휴지통으로 보낼까요? 학생 ${x.n || 0}명, 게임 기록 ${x.g || 0}판이 함께 들어가요. 휴지통에서는 학생이 들어올 수 없고, 7일 안에는 되살릴 수 있어요. 7일이 지나면 완전히 지워져요.`, async () => { try { await API.rpc('stg_trash_event', { p_event: d.dataset.d, p_action: 'trash' }); API.toast('휴지통으로 옮겼어요 (7일 안에 되살릴 수 있어요)'); } catch (er) { API.toast(API.err(er)); } listEvents(); }, true); } };
 const PRESET = {
   mo: n => ({ names: [...Array(n)].map((_, i) => (i + 1) + '모둠'), colors: [] }),
   cb: () => ({ names: ['청팀', '백팀'], colors: ['#3d8bff', '#f2f2f2'] }),
