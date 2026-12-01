@@ -3,7 +3,7 @@ const TB = {};
 TB.rng = s => { let a = s >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 TB.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 TB.COLS = ['#ff5a5f', '#3d8bff', '#ffb020', '#2fd18b', '#b36bff', '#ff4fa3', '#25c7e8', '#c08a52', '#a6e22e', '#ff7a1a', '#6c7bff', '#ffd23f'];
-TB.md = s => TB.esc(s).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>').replace(/([.!?])(<\/mark>)?\s+/g, '$1$2<br>');
+TB.md = s => TB.esc(s).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>').replace(/([^\s>])([.!?])(<\/mark>)?\s+/g, '$1$2$3<br>'); // 문장 끝에서만 줄바꿈 ("? 상자"처럼 앞이 빈칸이면 그대로)
 TB.plain = s => String(s || '').replace(/\*\*/g, '');
 TB.ac = null; TB.sound = true;
 try { TB.sound = localStorage.getItem('stg_sound') !== '0'; } catch (e) {}
@@ -728,10 +728,11 @@ TB.G = [
   if (window.__T) window.__T.kart = { get d() { return d; }, get sp() { return sp; }, get rel() { return cx - road(d); }, road, slope, btn, get crash() { return crash; }, get crashes() { return crashes; }, get t() { return t; }, VMAX, rw, sharp };
   c.time(45, () => c.done(d / 10, Math.floor(d / 10) + 'm (미완주)'));
 } },
-{ id: 'run', n: '우리반 달리기', u: 'm', cat: '조작', icon: 'run', kind: 'tense', est: 5, dur: 100, d: '기본은 **걷기**, **🏃 달리기를 꾹** 누르면 달려요 (오래 달리면 **지쳐요**). 길은 **3줄**! **▲▼ 버튼이나 화면을 위아래로 쓸어서 줄을 바꿔** 장애물을 피해요. **⬆ 점프**는 길게 누를수록 높이, 공중에서 한 번 더 = **2단 점프**. **🔄 구르기**(물에서는 **잠수**). **? 상자**를 주우면 아이템이 **보관**돼요 → 원할 때 **[사용]**! (🚀부스터 🛡보호막 🧲자석 💨대시 🧃음료수) 마지막 급식실에선 **컵케이크 그림자가 진 줄**을 피해요', run(c) {
+{ id: 'run', n: '우리반 달리기', u: 'm', cat: '조작', icon: 'run', kind: 'tense', est: 5, dur: 100, d: '**🏃 달리기**를 꾹 누르면 달려요. 오래 달리면 지쳐요. 장애물은 **⬆ 점프**, **⬆⬆ 2단 점프**, **🔄 구르기**(물에선 잠수)로 넘어요. 조이스틱으로 **위아래로 살짝** 움직여 **? 상자**를 주워요. 아이템은 보관했다가 **[사용]**을 눌러 써요. 마지막 급식실에선 떨어지는 **컵케이크**를 조심해요', run(c) {
   const RC = TB.runCourse(c.seedRaw || 1), FIN = RC.fin, live = !!c.t0, p0 = performance.now(), K = TB.RUNK, IT = k => TB.RUNITEM.find(q => q[0] === k) || ['', '', '', ''];
   const clock = () => live ? (c.now() - c.t0) / 1000 : (performance.now() - p0) / 1000, srv = () => live ? c.now() : 0;
-  const S = { d: 0, v: 0, vt: K.WALK, combo: 0, st: 100, ex: false, run: false, air: 0, ad: 0, ah: 1, dbl: false, hold: 0, roll: 0, rec: 0, stun: 0, fly: null, eff: '', effT: 0, it: '', itT: 0, cleared: 0, taken: new Set(), ln: 1, lf: 1, lt: 0, ltS: 0, item: '', buf: 0, pend: null };
+  const S = { d: 0, v: 0, vt: K.WALK, combo: 0, st: 100, ex: false, run: false, air: 0, ad: 0, ah: 1, dbl: false, hold: 0, roll: 0, rec: 0, stun: 0, fly: null, eff: '', effT: 0, it: '', itT: 0, cleared: 0, taken: new Set(), y: 0, vy: 0, joy: 0, item: '', buf: 0, pend: null };
+  let sens = 1; try { sens = +localStorage.getItem('stg_joy') || 1; } catch (e) {}
   let last = performance.now(), t = 0, done = 0, best = 0, lastSend = 0, sent0 = 0, lastZone = '';
   c.ar.style.minHeight = '84vh';
   const btn = (id, bg, sh, big, small, extra) => `<button id="${id}" style="border:0;border-radius:20px;background:${bg};color:#fff;box-shadow:0 7px 0 ${sh},inset 0 -6px 0 #0002;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;min-height:0;padding:2px;${extra || ''}"><span class="bi" style="font:400 clamp(26px,8vw,46px) 'Black Han Sans';line-height:1;pointer-events:none">${big}</span><span class="bs" style="font:800 12px 'Gothic A1';opacity:.95;pointer-events:none">${small}</span></button>`;
@@ -747,29 +748,34 @@ TB.G = [
     <div style="flex:1;display:grid;grid-template-columns:1.15fr 1fr .8fr;grid-template-rows:1fr 1fr;gap:9px;min-height:34vh">
       ${btn('rrun', 'radial-gradient(circle at 50% 30%,#ffb36b,#ff7a1a 65%)', '#b04f08', '🏃', '달리기 (꾹)', 'grid-row:1/3')}
       ${btn('rjmp', 'radial-gradient(circle at 50% 30%,#8fd8ff,#3d8bff 65%)', '#1f4597', '⬆', '점프 (길게=높이)')}
-      ${btn('rup', '#3a3550', '#1f1b2e', '▲', '윗줄')}
+      <div id="rjoy" style="grid-column:3;grid-row:1/3;position:relative;border-radius:22px;background:#16141d;border:2px solid #3a3550;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 0">
+        <div style="font:800 11px 'Gothic A1';color:#a59fba">▲ 위</div>
+        <div id="rjt" style="position:relative;width:58%;flex:1;max-height:150px;min-height:90px;border-radius:30px;background:#262233;box-shadow:inset 0 3px 8px #0008"><div id="rjk" style="position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#cfc9e6);box-shadow:0 3px 0 #0006;pointer-events:none"></div></div>
+        <div style="font:800 11px 'Gothic A1';color:#a59fba">▼ 아래</div>
+        <button id="rsen" style="min-height:26px;padding:0 8px;border-radius:10px;font:800 11px 'Gothic A1';background:#262233;color:#cfc9e6;border:0">감도 보통</button></div>
       ${btn('rrol', 'radial-gradient(circle at 50% 30%,#d4b0ff,#9b5cff 65%)', '#5b2fa8', '🔄', '구르기')}
-      ${btn('rdn', '#3a3550', '#1f1b2e', '▼', '아랫줄')}
     </div></div>`;
-  const msgE = c.$('#rmsg'), bR = c.$('#rrun'), bJ = c.$('#rjmp'), bO = c.$('#rrol'), bU = c.$('#rup'), bD = c.$('#rdn'), bI = c.$('#ruse');
+  const msgE = c.$('#rmsg'), bR = c.$('#rrun'), bJ = c.$('#rjmp'), bO = c.$('#rrol'), bI = c.$('#ruse'), jT = c.$('#rjt'), jK = c.$('#rjk'), bS = c.$('#rsen');
   let msgT = 0; const say = (m, col, d) => { msgE.textContent = m; msgE.style.color = col || '#fff'; msgT = d || 1.2; };
   const zone = () => TB.runZone(S.d), water = () => !!zone().water;
-  const laneNow = () => { const k = S.ltS ? Math.min(1, (performance.now() - S.ltS) / 180) : 1; return S.lf + (S.ln - S.lf) * k; };
   const target = () => { if (S.stun > 0) return 0; if (S.fly) return S.fly.v; let b = water() ? (S.run && !S.ex ? K.SWIM : K.WADE) : (S.run && !S.ex ? TB.runSpeed(S.combo) : K.WALK); if (S.eff === 'boost') b = water() ? K.SWIM + 2.2 : K.BOOST; return b; };
-  const send = () => { const n = srv(); S.vt = target(); c.flag && c.flag({ d: +S.d.toFixed(2), v: +S.v.toFixed(2), vt: +S.vt.toFixed(2), a: S.fly ? 0 : (S.vt > S.v ? K.UP : K.DOWN), at: Math.round(n), su: S.stun > 0 ? Math.round(n + S.stun * 1000) : 0, au: S.air > 0 ? Math.round(n + S.air * 1000) : 0, ad: Math.round(S.ad * 1000), ah: +S.ah.toFixed(2), ru: S.roll > 0 ? Math.round(n + S.roll * 1000) : 0, fu: S.fly ? Math.round(n + S.fly.left * 1000) : 0, cb: S.combo, r: S.run ? 1 : 0, sw: water() ? 1 : 0, ex: S.ex ? 1 : 0, it: S.it, iu: S.itT > 0 ? Math.round(n + S.itT * 1000) : 0,
-    ln: S.ln, lf: S.lf, lt: S.ltS ? Math.round(n - (performance.now() - S.ltS)) : 0, ef: S.eff, eu: S.effT > 0 ? Math.round(n + S.effT * 1000) : 0, ho: S.item }); };
+  const send = () => { const n = srv(); S.vt = target(); c.flag && c.flag({ d: +S.d.toFixed(2), v: +S.v.toFixed(2), vt: +S.vt.toFixed(2), a: S.fly ? 0 : (S.vt > S.v ? K.UP : K.DOWN), at: Math.round(n), su: S.stun > 0 ? Math.round(n + S.stun * 1000) : 0, au: S.air > 0 ? Math.round(n + S.air * 1000) : 0, ad: Math.round(S.ad * 1000), ah: +S.ah.toFixed(2), ru: S.roll > 0 ? Math.round(n + S.roll * 1000) : 0, fu: S.fly ? Math.round(n + S.fly.left * 1000) : 0, cb: S.combo, r: S.run ? 1 : 0, sw: water() ? 1 : 0, ex: S.ex ? 1 : 0, it: S.it, iu: S.itT > 0 ? Math.round(n + S.itT * 1000) : 0, y: +S.y.toFixed(2), ef: S.eff, eu: S.effT > 0 ? Math.round(n + S.effT * 1000) : 0, ho: S.item }); };
   const press = (b, on, sh) => { b.style.transform = on ? 'translateY(5px) scale(.98)' : ''; b.style.boxShadow = on ? `0 2px 0 ${sh},inset 0 -6px 0 #0002` : `0 7px 0 ${sh},inset 0 -6px 0 #0002`; };
   const setRun = on => { if (S.run === on) return; S.run = on; press(bR, on, '#b04f08'); if (!done && clock() >= 0) send(); };
   const runIds = new Set();
   bR.onpointerdown = e => { e.preventDefault(); if (c.paused() || done) return; runIds.add(e.pointerId); try { bR.setPointerCapture(e.pointerId); } catch (er) {} setRun(true); };
   const runUp = e => { runIds.delete(e.pointerId); if (!runIds.size) setRun(false); };
   bR.onpointerup = runUp; bR.onpointercancel = runUp; bR.onlostpointercapture = runUp;
-  [bR, bJ, bO, bU, bD, bI].forEach(b => b.oncontextmenu = e => e.preventDefault());
+  [bR, bJ, bO, bI, jT].forEach(b => b.oncontextmenu = e => e.preventDefault());
   const flash = (b, sh) => { press(b, true, sh); setTimeout(() => press(b, false, sh), 110); };
   const can = () => !(c.paused() || done || clock() < 0);
-  // ---- 줄 바꾸기 (짧게 미끄러지듯) ----
-  const lane = dir => { if (!can() || S.stun > 0 || S.fly) return; const to = Math.max(0, Math.min(2, S.ln + dir)); if (to === S.ln) { say(dir < 0 ? '맨 윗줄이에요' : '맨 아랫줄이에요', '#ffd0a0', .6); return; } S.lf = laneNow(); S.ln = to; S.ltS = performance.now(); flash(dir < 0 ? bU : bD, '#1f1b2e'); TB.tone(540 + to * 60, .04, 0, .1); send(); };
-  bU.onpointerdown = e => { e.preventDefault(); lane(-1); }; bD.onpointerdown = e => { e.preventDefault(); lane(1); };
+  // ---- 조이스틱: 위아래로만, 좁은 범위에서 부드럽게 (손가락 하나만 따라가요) ----
+  let jid = null; const jset = e => { const r = jT.getBoundingClientRect(), half = r.height / 2 - 23; let v = (e.clientY - (r.top + r.height / 2)) / Math.max(20, half); v = Math.max(-1, Math.min(1, v)); S.joy = Math.abs(v) < .15 ? 0 : v; jK.style.transform = `translateY(${v * half}px)`; };
+  jT.onpointerdown = e => { e.preventDefault(); if (jid != null) return; jid = e.pointerId; try { jT.setPointerCapture(e.pointerId); } catch (er) {} jset(e); };
+  jT.onpointermove = e => { if (e.pointerId === jid) jset(e); };
+  jT.onpointerup = jT.onpointercancel = jT.onlostpointercapture = e => { if (e.pointerId !== jid) return; jid = null; S.joy = 0; jK.style.transform = ''; };
+  const SENS = [[.7, '낮음'], [1, '보통'], [1.4, '높음']]; const sl = () => { bS.textContent = '감도 ' + (SENS.find(q => q[0] === sens) || SENS[1])[1]; }; sl();
+  bS.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); const i = SENS.findIndex(q => q[0] === sens); sens = SENS[(i + 1) % 3][0]; try { localStorage.setItem('stg_joy', sens); } catch (er) {} sl(); };
   // ---- 점프: 누르는 시간만큼 높이, 착지 직전 입력은 기억(버퍼) ----
   const startJump = () => { S.air = S.ad = K.AIR * .82; S.ah = .85; S.hold = .2; S.dbl = false; S.cleared = 0; S.buf = 0; TB.tone(620, .07, 0, .12); try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} send(); };
   const jump = e => { if (e) e.preventDefault(); if (!can() || S.stun > 0 || S.fly) return; flash(bJ, '#1f4597'); S.jHeld = 1;
@@ -787,25 +793,25 @@ TB.G = [
     else { S.eff = k; S.effT = TB.RUNEFF[k]; }
     S.it = k; S.itT = 1.2; say(`${I[1]} ${I[2]} 사용! ${I[3]}`, '#ffd23f', 1.4); TB.tone(1046, .1); TB.tone(1318, .12, (TB.ac ? TB.ac.currentTime : 0) + .08); try { navigator.vibrate && navigator.vibrate(25); } catch (er) {} send(); };
   bI.onpointerdown = use;
-  // ---- 화면 쓸기: 위아래 = 줄 바꾸기 ----
-  const pcv = c.$('#rpv'), pcam = { min: 13, max: 15 }; let sw0 = null;
-  pcv.onpointerdown = e => { sw0 = { x: e.clientX, y: e.clientY }; }; pcv.onpointerup = pcv.onpointercancel = e => { if (!sw0) return; const dy = e.clientY - sw0.y, dx = e.clientX - sw0.x; sw0 = null; if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) lane(dy < 0 ? -1 : 1); else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) jump(); };
-  const kd = e => { if (e.repeat) return; const k = e.key; if (k === ' ' || k === 'ArrowUp') jump(e); else if (k === 'ArrowDown') roll(e); else if (k === 'w' || k === 'W' || k === 'ArrowLeft') lane(-1); else if (k === 's' || k === 'S' || k === 'ArrowRight') lane(1); else if (k === 'Shift') setRun(true); else if (k === 'e' || k === 'E' || k === 'Enter') use(e); };
-  const ku = e => { if (e.key === 'Shift') setRun(false); if (e.key === ' ' || e.key === 'ArrowUp') jumpUp(); };
+  const pcv = c.$('#rpv'), pcam = { min: 13, max: 15 };
+  const kd = e => { if (e.repeat) return; const k = e.key; if (k === ' ' || k === 'ArrowUp') jump(e); else if (k === 'ArrowDown') roll(e); else if (k === 'w' || k === 'W') S.joy = -1; else if (k === 's' || k === 'S') S.joy = 1; else if (k === 'Shift') setRun(true); else if (k === 'e' || k === 'E' || k === 'Enter') use(e); };
+  const ku = e => { if (e.key === 'Shift') setRun(false); if (e.key === ' ' || e.key === 'ArrowUp') jumpUp(); if ('wWsS'.includes(e.key) && jid == null) S.joy = 0; };
   addEventListener('keydown', kd); addEventListener('keyup', ku); c.onStop(() => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); });
   const hit = (m, back, st) => { if (S.eff === 'shield') { S.eff = ''; S.effT = 0; say('🛡 보호막이 막아 줬어요!', '#7fe7ff', 1.2); TB.tone(990, .1); send(); return false; }
     S.stun = st; S.combo = 0; S.v = 0; S.air = 0; S.roll = 0; S.pend = null; S.d = Math.max(0, S.d - back); say(m, '#ffb3b3'); try { navigator.vibrate && navigator.vibrate([70, 40, 70]); } catch (e) {} TB.tone(170, .25); send(); return true; };
   const okFor = rq => rq === 'roll' ? S.roll > 0 : rq === 'jump2' ? S.air > 0 && S.ah >= 2 : S.air > 0;
   const clear = (o, rq, z) => { S.cleared = 1; S.combo++; best = Math.max(best, S.combo); say(rq === 'jump2' ? `2단 점프 성공! ${S.combo}콤보` : rq === 'roll' ? (z.water ? `잠수 성공! ${S.combo}콤보` : `구르기 성공! ${S.combo}콤보`) : `나이스! ${S.combo}콤보`, '#9dffcf', .9); TB.tone(780 + S.combo * 20, .08, 0, .14); send(); };
-  const failMsg = (rq, z) => rq === 'jump2' ? '꽈당! 높은 뜀틀은 점프 두 번 (또는 다른 줄로)!' : rq === 'roll' ? (z.water ? '꽈당! 튜브는 잠수 (또는 다른 줄로)!' : '쿵! 낮은 막대는 구르기 (또는 다른 줄로)!') : (S.roll > 0 ? '꽈당! 이건 점프로 넘어요!' : '꽈당! 점프하거나 다른 줄로 피해요!');
+  const failMsg = (rq, z) => rq === 'jump2' ? '꽈당! 높은 뜀틀은 점프 두 번!' : rq === 'roll' ? (z.water ? '꽈당! 튜브는 🤿 잠수!' : '쿵! 낮은 막대는 🔄 구르기!') : (S.roll > 0 ? '꽈당! 이건 점프로 넘어요!' : '꽈당! 장애물 앞에서 ⬆ 점프!');
   c.every(() => {
     const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; if (c.paused() || done) return;
-    const ct = clock(), z = zone(), lnow = laneNow();
-    if (ct < 0) { if (pcv) TB.runDraw(pcv, RC, [{ k: 'me', name: '나', color: '#ffd23f', d: 0, me: 1, ln: S.ln }], ct, pcam); return; }
+    const ct = clock(), z = zone();
+    if (ct < 0) { if (pcv) TB.runDraw(pcv, RC, [{ k: 'me', name: '나', color: '#ffd23f', d: 0, me: 1, y: 0 }], ct, pcam); return; }
     t += dt; if (!sent0) { sent0 = 1; send(); }
     if (z.n !== lastZone) { lastZone = z.n; say(z.ic + ' ' + z.tip, '#ffd23f', 2.6); bR.querySelector('.bi').textContent = z.water ? '🏊' : '🏃'; bR.querySelector('.bs').textContent = z.water ? '헤엄 (꾹)' : '달리기 (꾹)'; bO.querySelector('.bi').textContent = z.water ? '🤿' : '🔄'; bO.querySelector('.bs').textContent = z.water ? '잠수' : '구르기'; send(); }
     if (S.effT > 0) { S.effT -= dt; if (S.effT <= 0) { S.effT = 0; S.eff = ''; send(); } }
     if (S.itT > 0) S.itT -= dt;
+    // 위아래: 입력 → 목표 속도, 속도는 서서히 따라가요 (손을 떼면 미끄러지다 멈춰요)
+    { const vt = S.stun > 0 ? 0 : S.joy * 1.6 * sens; S.vy += (vt - S.vy) * Math.min(1, dt * 7); S.y += S.vy * dt; if (S.y < -1 || S.y > 1) { S.y = Math.max(-1, Math.min(1, S.y)); S.vy = 0; } if (Math.abs(S.y - (S.ySent || 0)) > .08 && now - (S.yAt || 0) > 120) { S.ySent = S.y; S.yAt = now; send(); } }
     if (S.stun > 0) { S.stun -= dt; if (S.stun <= 0) { S.stun = 0; send(); } }
     // 체력
     const moving = S.run && !S.ex && S.stun <= 0 && !S.fly && S.eff !== 'boost';
@@ -818,14 +824,14 @@ TB.G = [
     // 점프 높이: 누르고 있는 동안 조금 더 높이·오래
     if (S.air > 0 && S.hold > 0 && S.jHeld && !S.dbl) { const k = Math.min(dt, S.hold); S.hold -= k; S.air += k * .9; S.ad += k * .9; S.ah = Math.min(1.3, S.ah + k * 2.2); if (S.hold <= 0) send(); }
     // 유예 중인 충돌: 0.1초 안에 맞는 동작을 하면 통과
-    if (S.pend) { const o = S.pend.o, rq = TB.RUNREQ[o.type]; if (okFor(rq)) { S.pend = null; clear(o, rq, z); } else if (!(o.ln || [0, 1, 2]).some(l => Math.abs(l - lnow) < .5)) S.pend = null; else if ((S.pend.t -= dt) <= 0) { S.pend = null; if (hit(failMsg(rq, z), .2, K.STUN)) { S.d = o.x + .15; send(); } } }
-    // 장애물 (내 줄에 있는 것만)
-    if (!S.fly && S.stun <= 0 && !S.pend) for (const o of RC.obs) { if (!(pd < o.x && S.d >= o.x)) continue; if (!(o.ln || [0, 1, 2]).some(l => Math.abs(l - lnow) < .5)) continue; const rq = TB.RUNREQ[o.type];
+    if (S.pend) { const o = S.pend.o, rq = TB.RUNREQ[o.type]; if (okFor(rq)) { S.pend = null; clear(o, rq, z); } else if ((S.pend.t -= dt) <= 0) { S.pend = null; if (hit(failMsg(rq, z), .2, K.STUN)) { S.d = o.x + .15; send(); } } }
+    // 장애물 열: 위아래 위치와 상관없이 모두 만나요
+    if (!S.fly && S.stun <= 0 && !S.pend) for (const o of RC.obs) { if (!(pd < o.x && S.d >= o.x)) continue; const rq = TB.RUNREQ[o.type];
       if (okFor(rq)) clear(o, rq, z); else S.pend = { o, t: .1 }; break; }
-    // 컵케이크: 그림자 진 줄에 있으면 맞아요
-    if (!S.fly && S.stun <= 0) for (const m of RC.met) { if (Math.abs(S.d - m.x) > 1.3 || Math.abs(m.ln - lnow) > .5) continue; const a2 = TB.runMet(m, ct - dt), b2 = TB.runMet(m, ct); if (a2.tau > 0 && b2.since <= dt + .001 && b2.since >= 0 && a2.tau < .2) { hit('💥 컵케이크! 그림자 진 줄을 피해요', 2.2, 1.2); break; } }
-    // ? 상자: 내 줄(자석이면 모든 줄)
-    for (let i = 0; i < RC.items.length; i++) { const it = RC.items[i]; if (S.taken.has(i) || !(pd < it.x && S.d >= it.x)) continue; if (S.eff !== 'magnet' && Math.abs(it.ln - lnow) > .5) continue; S.taken.add(i);
+    // 컵케이크: 그림자 안에 있으면 맞아요 (멈추거나 빨리 지나가서 피해요)
+    if (!S.fly && S.stun <= 0) for (const m of RC.met) { if (Math.abs(S.d - m.x) > 1.3) continue; const a2 = TB.runMet(m, ct - dt), b2 = TB.runMet(m, ct); if (a2.tau > 0 && b2.since <= dt + .001 && b2.since >= 0 && a2.tau < .2) { hit('💥 컵케이크! 빨간 그림자가 생기면 멈추거나 빨리 지나가요', 2.2, 1.2); break; } }
+    // ? 상자: 높이가 맞아야 주워요 (자석이면 높이 상관없이)
+    for (let i = 0; i < RC.items.length; i++) { const it = RC.items[i]; if (S.taken.has(i) || !(pd < it.x && S.d >= it.x)) continue; if (S.eff !== 'magnet' && Math.abs(it.y - S.y) > .5) { S.taken.add(i); continue; } S.taken.add(i);
       if (S.item) { say(`이미 ${IT(S.item)[1]}를 들고 있어요 · 먼저 [사용]!`, '#ffd0a0', 1.2); continue; }
       S.item = it.k; const I = IT(it.k); say(`${I[1]} ${I[2]} 획득! 원할 때 [사용]`, '#ffd23f', 1.4); TB.tone(1200, .08); bI.animate && !TB.calm && bI.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], 300); send(); }
     // 공중·구르기 시간
@@ -835,7 +841,7 @@ TB.G = [
     if (S.buf > 0) { S.buf -= dt; if (S.air <= 0 && S.rec <= 0 && S.roll <= 0 && S.stun <= 0 && !S.fly) startJump(); }
     // 화면
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) { msgE.textContent = S.ex ? '😮‍💨 체력 회복 중…' : z.tip; msgE.style.color = S.ex ? '#ffd0a0' : '#fff'; } }
-    [bR, bJ, bO, bU, bD].forEach(b => b.style.filter = S.stun > 0 ? 'grayscale(.7) brightness(.8)' : '');
+    [bR, bJ, bO].forEach(b => b.style.filter = S.stun > 0 ? 'grayscale(.7) brightness(.8)' : '');
     bR.style.opacity = S.ex ? .55 : 1;
     const stE = c.$('#rst'); stE.style.width = S.st + '%'; stE.style.background = S.ex ? '#ff5a5f' : S.st < 30 ? '#ffb020' : '#2fd18b';
     c.$('#rbar').style.width = (S.d / FIN * 100) + '%'; c.$('#rz').textContent = z.ic + ' ' + z.n; c.$('#rcb').textContent = '⚡' + S.combo; c.$('#rv').textContent = Math.round(Math.abs(S.v) * 3.6) + 'km/h';
@@ -843,10 +849,10 @@ TB.G = [
     c.$('#ref').textContent = S.eff ? `${IT(S.eff)[1]} ${IT(S.eff)[2]} ${S.effT.toFixed(1)}초 남음` : ' ';
     c.score(Math.floor(S.d), Math.floor(S.d) + 'm');
     if (now - lastSend > 900) { lastSend = now; send(); }
-    if (pcv) { const air = S.air > 0 ? Math.sin(Math.PI * (1 - S.air / (S.ad || K.AIR))) * S.ah : 0; TB.runDraw(pcv, RC, [{ k: 'me', name: '나', color: '#ffd23f', d: S.d, air, roll: S.roll > 0, fly: !!S.fly, sw: z.water && !S.air, ex: S.ex, stun: S.stun > 0, combo: S.combo, run: S.run, it: S.itT > 0 ? S.it : '', me: 1, ln: lnow, ef: S.eff }], ct, pcam); }
+    if (pcv) { const air = S.air > 0 ? Math.sin(Math.PI * (1 - S.air / (S.ad || K.AIR))) * S.ah : 0; TB.runDraw(pcv, RC, [{ k: 'me', name: '나', color: '#ffd23f', d: S.d, air, roll: S.roll > 0, fly: !!S.fly, sw: z.water && !S.air, ex: S.ex, stun: S.stun > 0, combo: S.combo, run: S.run, it: S.itT > 0 ? S.it : '', me: 1, y: S.y, ef: S.eff }], ct, pcam); }
     if (S.d >= FIN) { done = 1; send(); TB.tone(1046, .15); TB.tone(1568, .3, (TB.ac ? TB.ac.currentTime : 0) + .15); c.done(1000 + Math.max(0, Math.round(((c.D || 100) - t) * 12)), `${t.toFixed(1)}초 완주! (최고 ${best}콤보)`); }
   }, 16);
-  if (window.__T) window.__T.run = { S, RC, lane, jump, jumpUp, roll, use, setRun, laneNow };
+  if (window.__T) window.__T.run = { S, RC, jump, jumpUp, roll, use, setRun };
   c.time(100, () => c.done(Math.floor(S.d), Math.floor(S.d) + 'm (미완주)'));
 } },
 { id: 'star', n: '한마음 별잡기', cat: '협동', icon: 'team', team: 1, kind: 'team', est: 4, dur: 40, d: '팀원 모두 폰을 기울이면 **큰 화면의 우리 팀 공**이 움직여요. **힘을 모아 별을 먹고 폭탄은 피하기**. 팀마다 경기장이 따로 있어요. **5초 넘게 가만히 있는 팀원이 있으면 그 팀은 별 -1!**', run(c) {
@@ -1026,10 +1032,10 @@ TB.runSpeed = cb => Math.min(TB.RUNK.VMAX, TB.RUNK.V0 + TB.RUNK.DV * Math.min(cb
 /* 장애물마다 필요한 동작: jump 점프, jump2 2단 점프, roll 구르기(물에서는 잠수) */
 TB.RUNREQ = { desk: 'jump', books: 'jump', hurdle: 'jump', vault: 'jump2', rock: 'jump', bar: 'roll', tube: 'roll', wave: 'jump', cake: 'jump', donut: 'roll' };
 /* 아이템: 주워서 보관(1칸) → 원할 때 [사용]. 이미 들고 있으면 새 아이템은 그냥 지나가요. 모두 좋은 효과만 있어요 */
-TB.RUNITEM = [['boost', '🚀', '부스터', '2.5초 동안 엄청 빨라져요'], ['shield', '🛡', '보호막', '8초 안에 한 번 부딪혀도 괜찮아요'], ['magnet', '🧲', '자석', '8초 동안 다른 줄의 ? 상자도 끌어와요'], ['dash', '💨', '대시', '앞으로 슝 날아가요 (장애물 무시)'], ['stam', '🧃', '음료수', '체력이 가득 차요']];
+TB.RUNITEM = [['boost', '🚀', '부스터', '2.5초 동안 엄청 빨라져요'], ['shield', '🛡', '보호막', '8초 안에 한 번 부딪혀도 괜찮아요'], ['magnet', '🧲', '자석', '8초 동안 높이가 달라도 ? 상자를 끌어와요'], ['dash', '💨', '대시', '앞으로 슝 날아가요 (장애물 무시)'], ['stam', '🧃', '음료수', '체력이 가득 차요']];
 TB.RUNEFF = { boost: 2.5, shield: 8, magnet: 8 };
 TB.RUNZ = [
-  { a: 0, n: '교실', ic: '🏫', f1: '#e9c79b', f2: '#dcb585', sky: ['#f6e7cf', '#ead2ae'], ob: ['desk', 'books'], tip: '책상·책 더미는 ⬆ 점프! ▲▼로 다른 줄로 피해도 돼요' },
+  { a: 0, n: '교실', ic: '🏫', f1: '#e9c79b', f2: '#dcb585', sky: ['#f6e7cf', '#ead2ae'], ob: ['desk', 'books'], tip: '책상·책 더미는 ⬆ 점프! 조이스틱으로 ? 상자 높이를 맞춰요' },
   { a: 56, n: '무지개 운동장', ic: '🌈', f1: '#7fd36b', f2: '#6cc35a', sky: ['#bfe8ff', '#8fd3ff'], ob: ['hurdle', 'vault', 'hurdle'], tip: '높은 뜀틀은 점프를 두 번! (2단 점프)' },
   { a: 112, n: '보라 길', ic: '💜', f1: '#8a63e0', f2: '#7a52d2', sky: ['#2b2257', '#4a3894'], ob: ['bar', 'rock', 'bar'], tip: '낮은 막대는 🔄 구르기로 통과!' },
   { a: 168, n: '수영장', ic: '🏊', f1: '#3fd0ea', f2: '#2fc0dc', sky: ['#d9f6ff', '#a9e8f7'], ob: ['tube', 'wave'], water: 1, tip: '꾹 눌러 헤엄! 튜브는 🤿 잠수, 파도는 점프!' },
@@ -1041,12 +1047,12 @@ TB.runCourse = seed => {
   let x = 14; while (x < FIN - 8) { const z = TB.runZone(x), late = x / FIN; obs.push({ x: Math.round(x * 10) / 10, type: z.ob[Math.floor(R() * z.ob.length)] }); x += (late < .2 ? 12 : late < .6 ? 10 : 8.5) + R() * 5; }
   for (let y = 22; y < FIN - 10; y += 16 + R() * 8) { if (!obs.some(o => Math.abs(o.x - y) < 2.5)) items.push({ x: Math.round(y * 10) / 10 }); }
   for (let y = 228; y < FIN - 3; y += 6 + R() * 3) met.push({ x: Math.round(y * 10) / 10, o: R() * 3, p: 2.4 + R() * .9 });
-  /* 3줄(레인): 0 윗줄 · 1 가운데 · 2 아랫줄. 장애물은 1~2줄만 막아서 비어 있는 줄이 항상 있어요 (점프·구르기로도 통과 가능) */
+  /* 장애물 열: 같은 지점에 위·가운데·아래 3개가 세로로 서 있어서 위아래로 움직여도 피할 수 없어요.
+     열마다 필요한 동작(점프·2단 점프·구르기/잠수)은 하나이고, 모양은 같은 동작의 장애물끼리 섞어요 */
   const L = TB.rng((seed >>> 0) ^ 0x2a7e11);
-  obs.forEach((o, i) => { const two = o.x > 40 && L() < .45, a = Math.floor(L() * 3); o.ln = two ? [a, (a + 1 + Math.floor(L() * 2)) % 3].sort() : [a]; });
+  obs.forEach(o => { const z = TB.runZone(o.x), rq = TB.RUNREQ[o.type], same = [...new Set(z.ob)].filter(t => TB.RUNREQ[t] === rq); o.col = [0, 1, 2].map(() => same[Math.floor(L() * same.length)]); });
   const pick = () => { const r = L(); return r < .25 ? 'boost' : r < .45 ? 'shield' : r < .6 ? 'magnet' : r < .8 ? 'dash' : 'stam'; };
-  items.forEach(it => { it.ln = Math.floor(L() * 3); it.k = pick(); });
-  met.forEach(m => { m.ln = Math.floor(L() * 3); });
+  items.forEach(it => { it.y = [-.75, 0, .75][Math.floor(L() * 3)]; it.k = pick(); });
   return { fin: FIN, obs, items, met };
 };
 TB.runMet = (m, t) => { if (t < 2) return { tau: 9, hit: 0 }; const k = Math.ceil((t - m.o) / m.p), T = m.o + k * m.p; const since = t - (T - m.p); return { tau: T - t, since }; }; // tau: 떨어지기까지 남은 초, since: 직전 충돌 후 지난 초
@@ -1054,8 +1060,8 @@ TB.runMet = (m, t) => { if (t < 2) return { tau: 9, hit: 0 }; const k = Math.cei
 TB.runInt = (d, v, vt, a, dt) => { if (dt <= 0) return d; if (!a || v === vt) return d + v * dt; const tA = Math.abs(vt - v) / a, sg = vt > v ? 1 : -1; if (dt <= tA) return d + v * dt + .5 * sg * a * dt * dt; return d + v * tA + .5 * sg * a * tA * tA + vt * (dt - tA); };
 TB.runPos = (f, now) => { if (!f) return { d: 0 }; const go = Math.max(f.at, f.su || 0), dt = (now - go) / 1000;
   const air = f.au && now < f.au ? Math.sin(Math.PI * (1 - (f.au - now) / (f.ad || 650))) * (f.ah || 1) : 0;
-  const lk = f.lt ? Math.max(0, Math.min(1, (now - f.lt) / 180)) : 1, ln = f.ln == null ? 1 : (f.lf == null ? f.ln : f.lf + (f.ln - f.lf) * lk);
-  return { run: !!f.r, sw: !!f.sw, ex: !!f.ex, d: now > go ? TB.runInt(f.d, f.v, f.vt == null ? f.v : f.vt, f.a || 0, dt) : f.d, air: Math.max(0, air), roll: f.ru && now < f.ru, fly: f.fu && now < f.fu, stun: f.su && now < f.su, cb: f.cb || 0, it: f.iu && now < f.iu ? f.it : '', ln, ef: f.eu && now < f.eu ? f.ef : '', hold: f.ho || '' }; };
+  const y = f.y || 0;
+  return { run: !!f.r, sw: !!f.sw, ex: !!f.ex, d: now > go ? TB.runInt(f.d, f.v, f.vt == null ? f.v : f.vt, f.a || 0, dt) : f.d, air: Math.max(0, air), roll: f.ru && now < f.ru, fly: f.fu && now < f.fu, stun: f.su && now < f.su, cb: f.cb || 0, it: f.iu && now < f.iu ? f.it : '', y, ef: f.eu && now < f.eu ? f.ef : '', hold: f.ho || '' }; };
 TB.runDraw = (cv, RC, P, t, cam) => {
   const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = W * dpr; cv.height = H * dpr; } const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
   const FIN = RC.fin, act = P.length ? P : [{ d: 0 }], lead = Math.max(...act.map(p => p.d)), tail = Math.min(...act.map(p => p.d));
@@ -1087,21 +1093,21 @@ TB.runDraw = (cv, RC, P, t, cam) => {
   if (X(FIN) < W + 40) { const fx = X(FIN), cs = Math.max(6, Math.min(16, lh / 2)); for (let k = 0; k * cs < bh; k++) for (let j = 0; j < 2; j++) { x.fillStyle = (k + j) % 2 ? '#111' : '#fff'; x.fillRect(fx + j * cs, top + k * cs, cs, Math.min(cs, bot - top - k * cs)); }
     x.fillStyle = '#ff5a5f'; x.fillRect(fx - 6, top * .15, 8, top * .85); x.fillRect(fx + cs * 2 - 2, top * .15, 8, top * .85); RR(fx - 40, top * .1, cs * 2 + 80, top * .32, 8); x.fill(); x.fillStyle = '#fff'; x.font = `400 ${Math.max(12, top * .2)}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🏁 결승', fx + cs, top * .26); }
   // 장애물 (레인마다)
-  const LY = (k, l) => top + k * lh + lh * (.36 + (l == null ? 1 : l) * .27), os = Math.max(7, Math.min(lh * .3, ppm * 1.3, 44));
-  if (lh > 30) { x.strokeStyle = '#ffffff30'; x.lineWidth = 1; x.setLineDash([4, 8]); for (let k = 0; k < n; k++) for (const q of [.495, .765]) { x.beginPath(); x.moveTo(0, top + k * lh + lh * q); x.lineTo(W, top + k * lh + lh * q); x.stroke(); } x.setLineDash([]); }
+  /* 위아래 움직임 범위는 좁게: y는 -1(위) ~ 1(아래) */
+  const LY = (k, y) => top + k * lh + lh * (.64 + (y || 0) * .15), os = Math.max(7, Math.min(lh * .24, ppm * 1.1, 40));
   const chip = (cx, txt, bg) => { x.font = `800 ${Math.max(11, Math.min(15, H * .025))}px "Gothic A1",sans-serif`; const w2 = x.measureText(txt).width + 12, h2 = Math.max(18, H * .035); x.fillStyle = bg; RR(cx - w2 / 2, top - h2 - 6, w2, h2, h2 / 2); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, cx, top - h2 / 2 - 6); };
   for (const o of RC.obs) { const ox = X(o.x); if (ox < -50 || ox > W + 50) continue;
-    for (let k = 0; k < n; k++) for (const l of o.ln || [0, 1, 2]) TB.runOb(x, o.type, ox, LY(k, l), os, t);
+    for (let k = 0; k < n; k++) { x.fillStyle = '#00000018'; x.fillRect(ox - os * .7, LY(k, -1) - os * 1.2, os * 1.4, LY(k, 1) - LY(k, -1) + os * 1.3); (o.col || [o.type, o.type, o.type]).forEach((ty, i) => TB.runOb(x, ty, ox + (i - 1) * os * .08, LY(k, i - 1), os, t)); }
     const rq = TB.RUNREQ[o.type]; chip(ox, rq === 'jump2' ? '⬆⬆ 2단' : rq === 'roll' ? (o.type === 'tube' ? '🤿 잠수' : '🔄 구르기') : '⬆ 점프', rq === 'jump2' ? '#ff7a1a' : rq === 'roll' ? '#9b5cff' : '#3d8bff'); }
   for (const it of RC.items || []) { const ix = X(it.x); if (ix < -30 || ix > W + 30) continue; const bs = Math.max(7, Math.min(lh * .24, ppm * .9, 30));
-    for (let k = 0; k < n; k++) { const cy = LY(k, it.ln) - bs * .7 + Math.sin(t * 3 + k) * bs * .12; x.fillStyle = '#ffd23f'; RR(ix - bs / 2, cy - bs / 2, bs, bs, bs * .22); x.fill(); x.strokeStyle = '#c48a00'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#7a4b00'; x.font = `400 ${bs * .72}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', ix, cy + 1); } }
+    for (let k = 0; k < n; k++) { const cy = LY(k, it.y) - bs * .7 + Math.sin(t * 3 + k) * bs * .12; x.fillStyle = '#ffd23f'; RR(ix - bs / 2, cy - bs / 2, bs, bs, bs * .22); x.fill(); x.strokeStyle = '#c48a00'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#7a4b00'; x.font = `400 ${bs * .72}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', ix, cy + 1); } }
   for (const m of RC.met || []) { const mx = X(m.x); if (mx < -60 || mx > W + 60) continue; const st = TB.runMet(m, t), rw = ppm * 1.3;
-    if (st.tau < 1.3) { const k = 1 - st.tau / 1.3; for (let q = 0; q < n; q++) { const ly = LY(q, m.ln); x.fillStyle = `rgba(255,40,60,${.15 + k * .35})`; x.beginPath(); x.ellipse(mx, ly, rw, Math.max(4, lh * .11), 0, 0, 7); x.fill(); x.strokeStyle = '#ff2d55'; x.lineWidth = 2; x.setLineDash([6, 5]); x.stroke(); x.setLineDash([]); }
-      const my = -40 + (LY(0, m.ln) + 40) * k * k, ms = Math.max(14, Math.min(46, ppm * 1.4)); x.font = `${ms}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🧁', mx, my); x.fillStyle = '#ff9f1a99'; for (let q = 1; q < 4; q++) { x.beginPath(); x.arc(mx, my - q * ms * .5, ms * (.3 - q * .06), 0, 7); x.fill(); } }
-    else if (st.since < .35) { const k = st.since / .35; x.fillStyle = `rgba(255,200,80,${.6 * (1 - k)})`; x.beginPath(); x.arc(mx, LY(0, m.ln), rw * (1 + k * 1.5), 0, 7); x.fill(); x.font = `${Math.max(16, ppm * 1.6)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('💥', mx, LY(0, m.ln)); } }
+    if (st.tau < 1.3) { const k = 1 - st.tau / 1.3; for (let q = 0; q < n; q++) { const y0 = LY(q, -1) - lh * .08, y1 = LY(q, 1) + lh * .06; x.fillStyle = `rgba(255,40,60,${.15 + k * .35})`; RR(mx - rw, y0, rw * 2, y1 - y0, 8); x.fill(); x.strokeStyle = '#ff2d55'; x.lineWidth = 2; x.setLineDash([6, 5]); x.strokeRect(mx - rw, y0, rw * 2, y1 - y0); x.setLineDash([]); }
+      const my = -40 + (LY(0, 0) + 40) * k * k, ms = Math.max(14, Math.min(46, ppm * 1.4)); x.font = `${ms}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🧁', mx, my); x.fillStyle = '#ff9f1a99'; for (let q = 1; q < 4; q++) { x.beginPath(); x.arc(mx, my - q * ms * .5, ms * (.3 - q * .06), 0, 7); x.fill(); } }
+    else if (st.since < .35) { const k = st.since / .35; x.fillStyle = `rgba(255,200,80,${.6 * (1 - k)})`; x.beginPath(); x.arc(mx, LY(0, 0), rw * (1 + k * 1.5), 0, 7); x.fill(); x.font = `${Math.max(16, ppm * 1.6)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('💥', mx, LY(0, 0)); } }
   // 선수
-  const now = t, sz = Math.max(9, Math.min(lh * .3, ppm * .75, 34)), fs = Math.max(10, Math.min(18, Math.max(sz * .75, lh * .32)));
-  P.forEach((p, i) => { const px = X(p.d), base = LY(i, p.ln) - lh * .02; if (px < -60 || px > W + 60) return;
+  const now = t, sz = Math.max(9, Math.min(lh * .34, ppm * .75, 34)), fs = Math.max(10, Math.min(18, Math.max(sz * .75, lh * .32)));
+  P.forEach((p, i) => { const px = X(p.d), base = LY(i, p.y) + lh * .02; if (px < -60 || px > W + 60) return;
     const ph = p.d * 2.6, up = (p.air || 0) * Math.max(sz * 2.1, lh * .55) * (p.fly ? 1.6 : 1), bob = p.air || p.roll ? 0 : Math.abs(Math.sin(ph * 1.6)) * sz * .12;
     if (p.roll) { x.save(); x.translate(px, base - sz * .5); x.rotate(p.d * 3); x.fillStyle = p.color; x.beginPath(); x.arc(0, 0, sz * .55, 0, 7); x.fill(); x.strokeStyle = '#2a1f3d'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(sz * .2, -sz * .1, sz * .12, 0, 7); x.fill(); x.restore(); }
     if (p.sw && !p.air && !p.roll) { x.strokeStyle = '#ffffffaa'; x.lineWidth = 2; x.beginPath(); x.ellipse(px, base - sz * .35, sz * .85, sz * .22, 0, 0, 7); x.stroke(); }

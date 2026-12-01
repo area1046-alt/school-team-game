@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612011745">
+<link rel="stylesheet" href="style.css?v=202612011811">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -55,8 +55,9 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 .huge{font:400 clamp(120px,22vw,300px) "Black Han Sans";text-align:center;color:var(--yel);line-height:1}
 .gtitle{font:400 clamp(44px,6vw,90px) "Black Han Sans";text-align:center}
 .gdesc{font-size:clamp(20px,2vw,30px);color:var(--mut);text-align:center;max-width:40ch;margin:0 auto}
-.gd2{font:800 clamp(24px,2.3vw,38px)/1.8 "Gothic A1",sans-serif;color:#fff;text-align:center;max-width:34ch;margin:0 auto;word-break:keep-all;overflow-wrap:anywhere}
-.gd2 mark{white-space:nowrap}
+.gd2{font:800 clamp(24px,2.3vw,38px)/1.8 "Gothic A1",sans-serif;color:#fff;text-align:center;max-width:min(34ch,100%);margin:0 auto;word-break:keep-all;overflow-wrap:break-word}
+.gd2 mark{white-space:normal}
+.ilay>*{min-width:0}.ilay .qrbox{justify-self:center;max-width:100%}
 .bgm{position:fixed;left:14px;bottom:14px;z-index:30}
 .grp{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;max-width:1500px;margin:0 auto}
 .grp>div{border-radius:20px;padding:16px 18px;color:#16141d}
@@ -97,10 +98,10 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612011745"></script>
-<script src="games.js?v=202612011745"></script>
-<script src="bgm.js?v=202612011745"></script>
-<script src="api.js?v=202612011745"></script>
+<script src="config.js?v=202612011811"></script>
+<script src="games.js?v=202612011811"></script>
+<script src="bgm.js?v=202612011811"></script>
+<script src="api.js?v=202612011811"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -139,7 +140,7 @@ function raceDraw(rows, o) {
   });
 }
 /* 우리반 달리기: 폰이 보낸 위치·속도와 서버 시계로 모두의 위치를 계산해 그려요 */
-const RUNV = { raf: 0, pos: {}, cam: { max: 60 }, seed: 0, rc: null, rk: 0 };
+const RUNV = { raf: 0, pos: {}, yp: {}, cam: { max: 60 }, seed: 0, rc: null, rk: 0 };
 function runLoop() {
   cancelAnimationFrame(RUNV.raf);
   const lp = () => {
@@ -149,7 +150,7 @@ function runLoop() {
     const keys = Object.keys(live).filter(k => live[k].n).sort();
     const P = keys.map(k => { const v = live[k], done = v.s >= 1000 || v.fin, q = v.f ? TB.runPos(v.f, sn) : { d: Math.min(FIN, v.s) };
       const tg = done ? FIN : Math.min(FIN, q.d), cur = RUNV.pos[k] == null ? tg : RUNV.pos[k], df = tg - cur, np = Math.abs(df) > 12 ? tg : cur + df * (Math.abs(df) > 2 ? .3 : .15); RUNV.pos[k] = np;
-      return { k, name: v.n, color: S.teams.length === 1 ? hcol(v.n) : team(v.t).color, d: np, air: done ? 0 : q.air, stun: !done && q.stun, combo: done ? 0 : q.cb, run: !done && q.run, roll: !done && q.roll, fly: !done && q.fly, sw: !done && q.sw && !q.air, ex: !done && q.ex, it: done ? '' : q.it, ln: q.ln == null ? 1 : q.ln, ef: done ? '' : q.ef, done, sc: v.s }; });
+      return { k, name: v.n, color: S.teams.length === 1 ? hcol(v.n) : team(v.t).color, d: np, air: done ? 0 : q.air, stun: !done && q.stun, combo: done ? 0 : q.cb, run: !done && q.run, roll: !done && q.roll, fly: !done && q.fly, sw: !done && q.sw && !q.air, ex: !done && q.ex, it: done ? '' : q.it, y: (RUNV.yp[k] = (RUNV.yp[k] || 0) + ((q.y || 0) - (RUNV.yp[k] || 0)) * .2), ef: done ? '' : q.ef, done, sc: v.s }; });
     const fins = P.filter(p => p.done).sort((a, b) => b.sc - a.sc); fins.forEach((p, i) => p.rank = i + 1);
     TB.runDraw(cv, RUNV.rc, P, t, RUNV.cam);
     P.forEach(p => { const v = live[p.k]; p.rd = v && v.f ? TB.runPos(v.f, sn).d : p.d; });
