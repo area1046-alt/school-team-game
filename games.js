@@ -39,7 +39,7 @@ TB.shell = (c, goal, inner) => {
   return c.ar.querySelector('.gs-main');
 };
 /* 캔버스 게임의 목표 한 줄 (공통 틀과 같은 모양) */
-TB.GOAL = { lemon: '과일을 손가락으로 <b style="color:#ffd23f">쓱 그어서</b> 베요 · 💣 폭탄은 -3 · 연속으로 베면 콤보 보너스', tower: '움직이는 블록이 <b style="color:#ffd23f">아래 블록 위에 올 때</b> 탭! · 딱 맞추면 다시 커져요', lines: '◀ ▶ 옮기고 ⟳ 돌려서 <b style="color:#ffd23f">가로줄을 꽉 채우면</b> 지워져요 · 꼭대기에 닿으면 끝', bomb: '<b style="color:#ffd23f">지시에 맞는 전선</b>을 눌러 끊어요 · 빠르고 연속으로 맞히면 보너스, 틀리면 -1', meteor: '화면에 손가락을 대고 우주선을 움직여 <b style="color:#ffd23f">날아오는 것을 모두 피해요</b>', beat: '음표가 <b style="color:#ffd23f">노란 선에 닿는 순간</b> 그쪽 화면을 탭 · 정확할수록 퍼펙트!', kart: '' };
+TB.GOAL = { lemon: '과일을 손가락으로 <b style="color:#ffd23f">쓱 그어서</b> 베요 · 💣 폭탄은 -3 · 연속으로 베면 콤보 보너스', tower: '움직이는 블록이 <b style="color:#ffd23f">아래 블록 위에 올 때</b> 탭! · 딱 맞추면 다시 커져요', lines: '◀ ▶ 옮기고 ⟳ 돌려서 <b style="color:#ffd23f">가로줄을 꽉 채우면</b> 지워져요 · 꼭대기에 닿으면 끝', bomb: '<b style="color:#ffd23f">지시에 맞는 전선</b>을 눌러 끊어요 · 빠르고 연속으로 맞히면 보너스, 틀리면 -1', meteor: '손가락을 대고 우주선을 움직여 <b style="color:#ffd23f">날아오는 것을 피해요</b> · 목숨 3개, 부딪히면 잠깐 무적', beat: '음표가 <b style="color:#ffd23f">노란 선에 닿는 순간</b> 그쪽 화면을 탭 · 정확할수록 퍼펙트!', kart: '' };
 TB.goalHtml = id => TB.GOAL[id] ? `<div class="gs-goal" role="note" style="flex:none">🎯 ${TB.GOAL[id]}</div>` : '';
 TB.run = (g, ar, hT, hS, o) => {
   let IV = [], TO = [], stops = [], fin = 0;
@@ -346,7 +346,7 @@ TB.G = [
   cv.onpointerdown = e => { down = 1; lp = pos(e); trail = [[...lp, performance.now()]]; try { cv.setPointerCapture(e.pointerId); } catch (er) {} };
   cv.onpointermove = e => {
     if (!down || c.paused()) return; const p = pos(e); trail.push([...p, performance.now()]);
-    for (const f of F) { if (f.cut || seg(lp, p, [f.x, f.y]) > f.r) continue; f.cut = 1; if (f.k < 0) { s -= 3; boom++; flash = 12; combo = 0; c.$('#m').textContent = '펑! -3점 (콤보 끊김)'; } else { const nw2 = performance.now(); combo = nw2 - lastCut < 700 ? combo + 1 : 1; lastCut = nw2; best = Math.max(best, combo); const bonus = combo >= 3 ? Math.min(3, combo - 2) : 0; s += 1 + bonus; ok++; if (combo >= 2) { c.$('#m').textContent = `${combo}콤보!` + (bonus ? ` 보너스 +${bonus}` : ''); pops.push({ x: f.x, y: f.y, t: `${combo}콤보${bonus ? ' +' + (1 + bonus) : ''}`, life: .9 }); TB.tone(600 + combo * 70, .07, 0, .14); } const ang = Math.atan2(p[1] - lp[1], p[0] - lp[0]) + Math.PI / 2; for (const sg of [-1, 1]) P.push({ x: f.x, y: f.y, vx: f.vx + Math.cos(ang) * sg * 120, vy: f.vy * .3 + Math.sin(ang) * sg * 120 - 80, r: f.r, k: f.k, a: ang + (sg > 0 ? Math.PI : 0), life: 1.2 }); } c.score(s, s + '점'); }
+    for (const f of F) { if (f.cut || seg(lp, p, [f.x, f.y]) > f.r) continue; f.cut = 1; if (f.k < 0) { s -= 3; boom++; flash = 12; combo = 0; c.$('#m').textContent = '펑! -3점 (콤보 끊김)'; } else { const nw2 = performance.now(); combo = nw2 - lastCut < 700 ? combo + 1 : 1; lastCut = nw2; best = Math.max(best, combo); const bonus = combo >= 3 ? Math.min(3, combo - 2) : 0; s += 1 + bonus; ok++; if (ok % 10 === 0) pops.push({ x: W / 2, y: H * .45, t: `🎉 ${ok}개 돌파!`, life: 1.1 }); if (combo >= 2) { c.$('#m').textContent = `${combo}콤보!` + (bonus ? ` 보너스 +${bonus}` : ''); pops.push({ x: f.x, y: f.y, t: `${combo}콤보${bonus ? ' +' + (1 + bonus) : ''}`, life: .9 }); TB.tone(600 + combo * 70, .07, 0, .14); } const ang = Math.atan2(p[1] - lp[1], p[0] - lp[0]) + Math.PI / 2; for (const sg of [-1, 1]) P.push({ x: f.x, y: f.y, vx: f.vx + Math.cos(ang) * sg * 120, vy: f.vy * .3 + Math.sin(ang) * sg * 120 - 80, r: f.r, k: f.k, a: ang + (sg > 0 ? Math.PI : 0), life: 1.2 }); } c.score(s, s + '점'); }
     lp = p;
   };
   cv.onpointerup = cv.onpointercancel = () => { down = 0; };
@@ -361,6 +361,8 @@ TB.G = [
     F = F.filter(f => !f.cut && f.y < H + 80 || (f.cut && false));
     for (const p of P) { p.vy += G * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = FR[p.k][0]; x.beginPath(); x.arc(0, 0, p.r, 0, Math.PI); x.fill(); x.fillStyle = FR[p.k][1]; x.beginPath(); x.ellipse(0, 1, p.r * .85, p.r * .25, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
     P = P.filter(p => p.life > 0);
+    if (combo >= 2) { x.fillStyle = '#16141dcc'; x.beginPath(); if (x.roundRect) x.roundRect(W - 118, 10, 108, 40, 20); else x.rect(W - 118, 10, 108, 40); x.fill(); x.fillStyle = '#ffd23f'; x.font = '400 24px "Black Han Sans",sans-serif'; x.textAlign = 'center'; x.fillText(`🔥 ${combo}콤보`, W - 64, 39); }
+    x.fillStyle = '#ffffffcc'; x.font = '800 15px "Gothic A1",sans-serif'; x.textAlign = 'left'; x.fillText(`🍉 ${ok}개 · 최고 ${best}콤보`, 12, 26);
     pops = pops.filter(p => (p.life -= dt) > 0); pops.forEach(p => { p.y -= 60 * dt; x.globalAlpha = Math.min(1, p.life * 2); x.fillStyle = '#ffd23f'; x.font = '400 28px "Black Han Sans",sans-serif'; x.textAlign = 'center'; x.fillText(p.t, p.x, p.y); x.globalAlpha = 1; });
     if (combo && performance.now() - lastCut > 700) combo = 0;
     trail = trail.filter(p => nw - p[2] < 180); if (trail.length > 1) { x.strokeStyle = '#ffffffdd'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); trail.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); }
@@ -384,15 +386,18 @@ TB.G = [
     stb(); c.score(s, s + '점'); c.$('#m').textContent = `점수 ${s} · 성공 ${hit} · 실수 ${miss}`; };
   step(); c.time(25, () => c.done(s, `${s}점 (성공 ${hit}·실수 ${miss})`));
 } },
-{ id: 'tower', n: '탑 쌓기', cat: '조작', icon: 'grid', kind: 'tense', est: 4, dur: 60, u: '층', d: '움직이는 블록을 **타이밍 맞춰 탭!** 아래 블록 밖으로 **삐져나온 부분은 잘려 나가서** 블록이 점점 작아져요. **완전히 빗나가면 와르르!** 딱 맞추면 조금 다시 커져요. **높이 쌓은 층수**가 기록!', run(c) {
+{ id: 'tower', n: '탑 쌓기', cat: '조작', icon: 'grid', kind: 'tense', est: 4, dur: 60, u: '층', d: '움직이는 블록을 **타이밍 맞춰 탭!** 아래 블록 밖으로 **삐져나온 부분은 잘려 나가서** 블록이 점점 작아져요. **완전히 빗나가면 와르르!** 딱 맞추면 조금 다시 커지고, **퍼펙트 3연속부터는 더 많이** 커져요. **높이 쌓은 층수**가 기록!', run(c) {
   const { cv, x, W, H } = c.canvas('<div class="msg" id="m">화면을 탭하면 블록이 떨어져요</div>'); const bh = Math.max(20, Math.min(30, H / 18)), bw0 = W * [.5, .44, .38][c.lv - 1];
-  let st = [{ x: (W - bw0) / 2, w: bw0 }], mv = { x: 0, d: 1, w: bw0 }, sp = [2.4, 3, 3.6][c.lv - 1], over = 0, s = 0, perf = 0, chips = [], fall = null, camY = 0, flash = 0;
+  let pst = 0, st = [{ x: (W - bw0) / 2, w: bw0 }], mv = { x: 0, d: 1, w: bw0 }, sp = [2.4, 3, 3.6][c.lv - 1], over = 0, s = 0, perf = 0, chips = [], fall = null, camY = 0, flash = 0;
   const draw = () => {
     x.fillStyle = '#1d1930'; x.fillRect(0, 0, W, H); const want = Math.max(0, (st.length + 4) * bh - H * .7); camY += (want - camY) * .12;
     x.fillStyle = '#3a3550'; x.fillRect(0, H - 6 + camY, W, 6);
     st.forEach((b, i) => { const y = H - (i + 1) * bh + camY; if (y > H + bh) return; x.fillStyle = TB.COLS[i % 12]; x.fillRect(b.x, y, b.w, bh - 2); x.fillStyle = '#ffffff2a'; x.fillRect(b.x, y, b.w, 4); });
     chips = chips.filter(p => p.y < H + 60); chips.forEach(p => { p.v += .5; p.y += p.v; p.a += p.r; x.save(); x.translate(p.x + p.w / 2, p.y + bh / 2); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.w / 2, -bh / 2, p.w, bh - 2); x.restore(); });
     if (fall) { fall.v += .6; fall.y += fall.v; fall.a += fall.r; x.save(); x.translate(fall.x + fall.w / 2, fall.y + bh / 2); x.rotate(fall.a); x.fillStyle = fall.c; x.fillRect(-fall.w / 2, -bh / 2, fall.w, bh - 2); x.restore(); }
+    for (let f = 5; f < st.length + 6; f += 5) { const yy = H - f * bh + camY; if (yy < 0 || yy > H) continue; x.strokeStyle = '#ffffff22'; x.setLineDash([6, 6]); x.beginPath(); x.moveTo(0, yy); x.lineTo(W, yy); x.stroke(); x.setLineDash([]); x.fillStyle = '#ffffff66'; x.font = '800 12px "Gothic A1",sans-serif'; x.textAlign = 'right'; x.fillText(f + '층', W - 8, yy - 4); }
+    if (!over && !TB.calm) { const tp = st[st.length - 1], yb = H - st.length * bh + camY; x.fillStyle = '#ffffff10'; x.fillRect(tp.x, yb - bh * 2.4, tp.w, bh * 2.4); x.strokeStyle = '#ffd23f55'; x.setLineDash([4, 4]); x.strokeRect(tp.x, yb - bh * 2.4, tp.w, bh * 2.4); x.setLineDash([]); }
+    if (pst >= 2 && !over) { x.fillStyle = '#ffd23f'; x.font = '400 20px "Black Han Sans",sans-serif'; x.textAlign = 'right'; x.fillText(`✨ 퍼펙트 ${pst}연속`, W - 12, 30); }
     if (!over) { const y = H - (st.length + 1) * bh + camY - bh * 1.2; x.fillStyle = TB.COLS[st.length % 12]; x.fillRect(mv.x, y, mv.w, bh - 2); }
     if (flash > 0) { x.fillStyle = `rgba(255,210,63,${flash / 20})`; x.fillRect(0, 0, W, H); flash--; }
     x.fillStyle = '#fff'; x.font = '400 22px "Black Han Sans",sans-serif'; x.textAlign = 'left'; x.fillText((st.length - 1) + '층', 12, 30);
@@ -405,22 +410,22 @@ TB.G = [
     const l = Math.max(mv.x, t.x), r = Math.min(mv.x + mv.w, t.x + t.w), ov = r - l;
     if (ov <= 2) { over = 1; fall = { x: mv.x, y: H - (st.length + 1) * bh + camY - bh * 1.2, w: mv.w, v: 0, a: 0, r: (mv.x < t.x ? -1 : 1) * .06, c: col }; c.$('#m').textContent = '와르르! 완전히 빗나갔어요'; TB.tone(160, .3); return; }
     let nx = l, nw = ov;
-    if (Math.abs(mv.x - t.x) < Math.max(6, t.w * .05)) { nx = t.x; nw = Math.min(bw0, t.w + 6); perf++; flash = 8; c.$('#m').textContent = '퍼펙트! 블록이 조금 커졌어요'; TB.tone(990, .1); }
-    else { const cutX = mv.x < t.x ? mv.x : r, cutW = mv.w - ov; chips.push({ x: cutX, y: H - (st.length + 1) * bh + camY, w: cutW, v: 0, a: 0, r: (mv.x < t.x ? -1 : 1) * .05, c: col }); c.$('#m').textContent = `잘려 나감! 남은 폭 ${Math.round(nw / bw0 * 100)}%`; TB.tone(520, .06); }
-    st.push({ x: nx, w: nw }); s = st.length - 1; c.score(s, s + '층');
+    if (Math.abs(mv.x - t.x) < Math.max(6, t.w * .05)) { nx = t.x; pst++; nw = Math.min(bw0, t.w + (pst >= 3 ? 12 : 6)); perf++; flash = 8; c.$('#m').textContent = pst >= 3 ? `✨ 퍼펙트 ${pst}연속! 블록이 많이 커졌어요` : '퍼펙트! 블록이 조금 커졌어요'; TB.tone(990 + pst * 60, .1); }
+    else { const cutX = mv.x < t.x ? mv.x : r, cutW = mv.w - ov; chips.push({ x: cutX, y: H - (st.length + 1) * bh + camY, w: cutW, v: 0, a: 0, r: (mv.x < t.x ? -1 : 1) * .05, c: col }); pst = 0; c.$('#m').textContent = nw / bw0 < .3 ? `조심! 블록이 많이 작아졌어요 (${Math.round(nw / bw0 * 100)}%)` : `잘려 나감! 남은 폭 ${Math.round(nw / bw0 * 100)}%`; TB.tone(520, .06); }
+    st.push({ x: nx, w: nw }); s = st.length - 1; c.score(s, s + '층'); if (s % 10 === 0) { flash = 14; c.$('#m').textContent = `🎉 ${s}층 돌파!`; }
     sp = Math.min(9, sp + .2 + (st.length > 15 ? .1 : 0)); const fromL = c.ri(2); mv = { x: fromL ? 0 : W - nw, d: fromL ? 1 : -1, w: nw };
   };
   c.time(60, () => { if (!fall && over !== 2) fin((st.length - 1) + '층' + (perf ? ` · 퍼펙트 ${perf}` : '')); }); draw();
 } },
 { id: 'lines', n: '줄 지우기', u: '점', cat: '두뇌', icon: 'grid', kind: 'brain', est: 4, dur: 90, d: '떨어지는 블록을 **◀ ▶로 옮기고 ⟳로 돌려서** 가로줄을 꽉 채우면 지워져요. **판을 톡 누르면 바로 떨어져요**. **12초마다 속도가 올라가요**. 꼭대기까지 쌓이면 끝!', run(c) {
   const CW = 10, CH = 20, B = Array(CW * CH).fill(0), SH = [[[0, 1], [1, 1], [2, 1], [3, 1]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[1, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [0, 1], [1, 1], [2, 1]], [[2, 0], [0, 1], [1, 1], [2, 1]], [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]]], COL = ['#25c7e8', '#ffd23f', '#b36bff', '#3d8bff', '#ff7a1a', '#2fd18b', '#ff5a5f'];
-  let bag = [], cur = null, s = 0, lines = 0, t = 0, fallAcc = 0, last = performance.now(), dead = 0;
+  let clr = null, bag = [], cur = null, s = 0, lines = 0, t = 0, fallAcc = 0, last = performance.now(), dead = 0;
   c.ar.innerHTML = TB.goalHtml('lines') + '<div class="msg" id="m">지운 줄 0개 · 속도 1단계</div><canvas id="tc" style="flex:none;background:#0d0b16;border-radius:10px;display:block;cursor:pointer"></canvas><div class="msg" style="font-size:13px;margin:-6px auto 0">판을 톡 누르면 바로 떨어져요</div><div class="row" style="gap:10px;justify-content:center"><button data-k="L" style="min-width:76px;min-height:64px;font-size:30px">◀</button><button data-k="U" style="min-width:96px;min-height:64px;font-size:30px;background:#b36bff;color:#fff">⟳ 돌리기</button><button data-k="R" style="min-width:76px;min-height:64px;font-size:30px">▶</button></div>';
   const cv = c.$('#tc'), dpr = devicePixelRatio || 1; const cw = Math.floor(Math.min(innerWidth * .62, innerHeight * .27, 250) / 10) * 10, chh = cw * 2; cv.style.width = cw + 'px'; cv.style.height = chh + 'px'; cv.width = cw * dpr; cv.height = chh * dpr; const x = cv.getContext('2d'); x.scale(dpr, dpr); const cs = cw / CW;
   const next = () => { if (!bag.length) bag = c.shuf([0, 1, 2, 3, 4, 5, 6]); const k = bag.pop(); cur = { k, p: SH[k].map(q => [...q]), x: 3, y: 0 }; if (!ok(cur.p, cur.x, cur.y)) { dead = 1; c.done(s, `${s}점 (${lines}줄)`); } };
   const ok = (p, ox, oy) => p.every(([a, b]) => { const X = ox + a, Y = oy + b; return X >= 0 && X < CW && Y < CH && (Y < 0 || !B[Y * CW + X]); });
   const rot = () => { if (cur.k === 1) return; const r = cur.p.map(([a, b]) => [2 - b, a]); for (const dx of [0, -1, 1, -2, 2]) if (ok(r, cur.x + dx, cur.y)) { cur.p = r; cur.x += dx; return; } };
-  const lock = () => { cur.p.forEach(([a, b]) => { const Y = cur.y + b; if (Y >= 0) B[Y * CW + cur.x + a] = cur.k + 1; }); let n = 0; for (let y = CH - 1; y >= 0; y--) { if (B.slice(y * CW, y * CW + CW).every(v => v)) { B.splice(y * CW, CW); B.unshift(...Array(CW).fill(0)); n++; y++; } } if (n) { lines += n; s += [0, 100, 300, 500, 800][n]; c.$('#m').textContent = `지운 줄 ${lines}개` + (n > 1 ? ` · ${n}줄 콤보!` : '') + ` · 속도 ${typeof lvl === 'number' ? lvl : 1}단계`; } s += 2; c.score(s, s + '점'); next(); };
+  const lock = () => { cur.p.forEach(([a, b]) => { const Y = cur.y + b; if (Y >= 0) B[Y * CW + cur.x + a] = cur.k + 1; }); let n = 0; for (let y = CH - 1; y >= 0; y--) { if (B.slice(y * CW, y * CW + CW).every(v => v)) { B.splice(y * CW, CW); B.unshift(...Array(CW).fill(0)); n++; y++; } } if (n) { clr = { n, t: performance.now() }; TB.tone(700 + n * 150, .12); navigator.vibrate && navigator.vibrate(40); lines += n; s += [0, 100, 300, 500, 800][n]; c.$('#m').textContent = `지운 줄 ${lines}개` + (n > 1 ? ` · ${n}줄 콤보!` : '') + ` · 속도 ${typeof lvl === 'number' ? lvl : 1}단계`; } s += 2; c.score(s, s + '점'); next(); };
   const down = () => { if (ok(cur.p, cur.x, cur.y + 1)) { cur.y++; return 1; } lock(); return 0; };
   const act = k => { if (dead || c.paused() || !cur) return; if (k === 'L' && ok(cur.p, cur.x - 1, cur.y)) cur.x--; if (k === 'R' && ok(cur.p, cur.x + 1, cur.y)) cur.x++; if (k === 'U') rot(); if (k === 'D') { if (down()) s += 1; } if (k === 'X') { while (down()) s += 1; } draw(); };
   let rep = null; const stopRep = () => { clearTimeout(rep); clearInterval(rep); rep = null; };
@@ -430,7 +435,8 @@ TB.G = [
   const cell = (X, Y, col) => { x.fillStyle = col; x.fillRect(X * cs + 1, Y * cs + 1, cs - 2, cs - 2); x.fillStyle = '#ffffff33'; x.fillRect(X * cs + 1, Y * cs + 1, cs - 2, 3); };
   const draw = () => { x.fillStyle = '#0d0b16'; x.fillRect(0, 0, cw, chh); x.strokeStyle = '#ffffff0d'; for (let i = 1; i < CW; i++) { x.beginPath(); x.moveTo(i * cs, 0); x.lineTo(i * cs, chh); x.stroke(); }
     B.forEach((v, i) => { if (v) cell(i % CW, Math.floor(i / CW), COL[v - 1]); });
-    if (cur) { let gy = cur.y; while (ok(cur.p, cur.x, gy + 1)) gy++; cur.p.forEach(([a, b]) => { x.strokeStyle = COL[cur.k] + '88'; x.strokeRect((cur.x + a) * cs + 2, (gy + b) * cs + 2, cs - 4, cs - 4); }); cur.p.forEach(([a, b]) => { if (cur.y + b >= 0) cell(cur.x + a, cur.y + b, COL[cur.k]); }); } };
+    if (cur) { let gy = cur.y; while (ok(cur.p, cur.x, gy + 1)) gy++; cur.p.forEach(([a, b]) => { x.strokeStyle = COL[cur.k] + '88'; x.strokeRect((cur.x + a) * cs + 2, (gy + b) * cs + 2, cs - 4, cs - 4); }); cur.p.forEach(([a, b]) => { if (cur.y + b >= 0) cell(cur.x + a, cur.y + b, COL[cur.k]); }); }
+    if (clr) { const a = 1 - (performance.now() - clr.t) / 800; if (a <= 0) clr = null; else { x.globalAlpha = a; x.fillStyle = '#ffd23f'; x.font = `400 ${cw * .14}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(clr.n > 1 ? `${clr.n}줄 콤보! +${[0, 100, 300, 500, 800][clr.n]}` : '한 줄! +100', cw / 2, chh * .4 - (1 - a) * 30); x.globalAlpha = 1; } } };
   next(); draw();
   let lvl = 1; c.every(() => { const nw = performance.now(), dt = nw - last; last = nw; if (dead || c.paused()) return; t += dt / 1000; fallAcc += dt;
     const L2 = 1 + Math.floor(t / 12) + Math.floor(lines / 4); if (L2 > lvl) { lvl = L2; const m = c.$('#m'); m.textContent = `⚡ 속도 ${lvl}단계! · 지운 줄 ${lines}개`; m.style.color = '#ffd23f'; setTimeout(() => m.style.color = '', 900); TB.tone(880, .1); }
@@ -479,8 +485,8 @@ TB.G = [
   c.every(() => { const nw = performance.now(), dt = nw - last; last = nw; if (c.paused() || lock) return; dl -= dt; tick(); const b = c.$('#bar'); b.style.width = Math.max(0, dl / lim * 100) + '%'; b.style.background = dl < lim * .3 ? '#ff5a5f' : '#ffd23f'; if (dl <= 0) { lock = 1; bad('시간 초과! -1'); c.after(gen, 700); } }, 40);
   gen(); c.time(TOT, () => c.done(s, s + '점'));
 } },
-{ id: 'meteor', n: '장애물 피하기', cat: '조작', icon: 'star', kind: 'tense', est: 3, dur: 40, d: '손가락으로 우주선을 **앞뒤좌우 자유롭게** 움직여 피하기! **위·대각선·옆**에서 날아오고 **폭발해서 사방으로 퍼지기도** 해요. 점점 많고 빨라져요', run(c) {
-  const { cv, x, W, H } = c.canvas(); cv.style.touchAction = 'none'; let px = W / 2, py = H * .75, M = [], Mines = [], t = 0, last = performance.now(), acc = 0, accM = 0, tilt = null, tx = px, ty = py; const k = [.85, 1, 1.2][c.lv - 1];
+{ id: 'meteor', n: '장애물 피하기', cat: '조작', icon: 'star', kind: 'tense', est: 3, dur: 40, d: '손가락으로 우주선을 **앞뒤좌우 자유롭게** 움직여 피하기! **위·대각선·옆**에서 날아오고 **폭발해서 사방으로 퍼지기도** 해요. **목숨은 3개**, 부딪히면 잠깐 무적이에요. **오래 버틴 시간**이 기록! 점점 많고 빨라져요', run(c) {
+  const { cv, x, W, H } = c.canvas(); cv.style.touchAction = 'none'; let life = 3, inv = 0, ms = 10, px = W / 2, py = H * .75, M = [], Mines = [], t = 0, last = performance.now(), acc = 0, accM = 0, tilt = null, tx = px, ty = py, pops = []; const k = [.85, 1, 1.2][c.lv - 1];
   const mv = e => { const r = cv.getBoundingClientRect(); tx = Math.max(14, Math.min(W - 14, e.clientX - r.left)); ty = Math.max(14, Math.min(H - 14, e.clientY - r.top - 50)); tilt = null; }; cv.onpointerdown = mv; cv.onpointermove = mv;
   const ori = e => { if (e.gamma != null && e.beta != null) tilt = [e.gamma, e.beta]; }; addEventListener('deviceorientation', ori); c.onStop(() => removeEventListener('deviceorientation', ori));
   const sp = () => (140 + t * 7) * k;
@@ -499,8 +505,13 @@ TB.G = [
     for (const m of Mines) { m.life -= dt; const bl = Math.floor(m.life * 10) % 2; x.strokeStyle = '#ff4b3e'; x.lineWidth = 3; x.beginPath(); x.arc(m.x, m.y, 18 + (1 - m.life) * 14, 0, 7); x.stroke(); x.fillStyle = bl ? '#ff4b3e' : '#ffcc00'; x.beginPath(); x.arc(m.x, m.y, 10, 0, 7); x.fill();
       if (m.life <= 0) { const n = 8 + Math.floor(t / 6); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; M.push({ x: m.x, y: m.y, vx: Math.cos(a) * sp() * .9, vy: Math.sin(a) * sp() * .9, r: 7, b: 1 }); } } }
     Mines = Mines.filter(m => m.life > 0);
-    x.fillStyle = '#25c7e8'; x.beginPath(); x.moveTo(px, py - 18); x.lineTo(px - 14, py + 12); x.lineTo(px + 14, py + 12); x.closePath(); x.fill(); x.fillStyle = '#ffcc00'; x.fillRect(px - 4, py + 12, 8, 5 + Math.random() * 6);
-    for (const m of M) { m.x += m.vx * dt; m.y += m.vy * dt; x.fillStyle = m.b ? '#ff7a1a' : '#c46b3a'; x.beginPath(); x.arc(m.x, m.y, m.r, 0, 7); x.fill(); if (Math.hypot(m.x - px, m.y - py) < m.r + 10) { c.done(t * 10, `${t.toFixed(1)}초 생존`); return; } }
+    inv = Math.max(0, inv - dt); if (inv > 0) { x.strokeStyle = '#25c7e888'; x.lineWidth = 3; x.beginPath(); x.arc(px, py, 26, 0, 7); x.stroke(); }
+    if (t >= ms) { pops.push({ t: `🚀 ${ms}초 버텼어요!`, l: 1.2 }); ms += 10; TB.tone(990, .1); }
+    x.globalAlpha = inv > 0 && Math.floor(inv * 10) % 2 ? .35 : 1; x.fillStyle = '#25c7e8'; x.beginPath(); x.moveTo(px, py - 18); x.lineTo(px - 14, py + 12); x.lineTo(px + 14, py + 12); x.closePath(); x.fill(); x.fillStyle = '#ffcc00'; x.fillRect(px - 4, py + 12, 8, 5 + Math.random() * 6); x.globalAlpha = 1;
+    x.font = '20px sans-serif'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillText('❤️'.repeat(life) + '🖤'.repeat(3 - life), 10, 28);
+    pops = pops.filter(p => (p.l -= dt) > 0); pops.forEach(p => { x.globalAlpha = Math.min(1, p.l * 2); x.fillStyle = '#ffd23f'; x.font = '400 30px "Black Han Sans",sans-serif'; x.textAlign = 'center'; x.fillText(p.t, W / 2, H * .35); x.globalAlpha = 1; });
+    for (const m of M) { m.x += m.vx * dt; m.y += m.vy * dt; x.fillStyle = m.b ? '#ff7a1a' : '#c46b3a'; x.beginPath(); x.arc(m.x, m.y, m.r, 0, 7); x.fill(); if (!inv && !m.hit && Math.hypot(m.x - px, m.y - py) < m.r + 10) { m.hit = 1; life--; navigator.vibrate && navigator.vibrate(120); TB.tone(160, .25); if (life <= 0) { c.done(t * 10, `${t.toFixed(1)}초 생존`); return; } inv = 1.5; pops.push({ t: `쾅! 남은 목숨 ${life}`, l: 1 }); } }
+    M = M.filter(m => !m.hit);
     M = M.filter(m => m.x > -60 && m.x < W + 60 && m.y > -60 && m.y < H + 60); c.score(t * 10, t.toFixed(1) + '초');
   }, 16);
   c.time(40, () => c.done(t * 10, `${t.toFixed(1)}초 완주!`));
