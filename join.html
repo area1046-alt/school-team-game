@@ -95,8 +95,11 @@ const cur = () => S && S.session;
 const doneKey = sid => 'stg_done_' + sid;
 
 function setConn() {
-  const ok = chOK && (Date.now() - lastOK < 8000);
-  $('#cd').style.background = ok ? 'var(--green)' : 'var(--red)'; $('#ct').textContent = ok ? code + ' 연결됨' : '재연결 중…';
+  const net = Date.now() - lastOK < 8000, ok = chOK && net;
+  $('#cd').style.background = ok ? 'var(--green)' : net ? 'var(--yel)' : 'var(--red)';
+  $('#ct').textContent = ok ? '✔ ' + code + ' 연결됨' : net ? '⚠ 다시 연결 중' : '⛔ 연결 끊김';
+  let nb = $('#netb'); if (!nb) { nb = document.createElement('div'); nb.id = 'netb'; nb.setAttribute('role', 'status'); nb.style.cssText = 'position:fixed;left:8px;right:8px;top:48px;z-index:60;background:#ff5a5f;color:#fff;font-weight:700;font-size:13.5px;line-height:1.5;padding:8px 12px;border-radius:12px;box-shadow:0 6px 18px #0006'; document.body.appendChild(nb); }
+  nb.hidden = net || !lastOK; nb.textContent = '⛔ 인터넷이 끊겼어요. 와이파이·데이터를 확인해 주세요. 다시 연결되면 자동으로 이어지고, 낸 기록도 그때 보내요.';
 }
 let lastOK = 0;
 async function refresh() {
@@ -134,14 +137,20 @@ function renderJoin() {
 $('#tb').onclick = e => { const b = e.target.closest('button'); if (!b) return; pickTeam = +b.dataset.t; renderJoin(); };
 $('#rn').onclick = () => { $('#nm').value = autoNick(); };
 $('#cf').onsubmit = e => { e.preventDefault(); const v = $('#ci').value.replace(/\D/g, ''); if (v.length === 6) { code = v; start(); } };
+const nickErr = v => !v ? '별명을 입력해 주세요 (또는 [자동])' : v.length > 12 ? '별명은 12자까지 쓸 수 있어요' : '';
+$('#nm').addEventListener('input', () => { if (me) return; const m = nickErr($('#nm').value.trim()); $('#je').textContent = $('#nm').value ? m : ''; $('#nm').setAttribute('aria-invalid', m ? 'true' : 'false'); });
+let joining = false;
 $('#jb').onclick = async () => {
-  $('#je').textContent = ''; TB.unlock();
-  if (pickTeam < 0) { $('#je').textContent = '모둠을 골라 주세요'; return; }
+  if (joining) return; $('#je').textContent = ''; TB.unlock();
+  if (!me) { const m = nickErr($('#nm').value.trim()); if (m) { $('#je').textContent = m; $('#nm').focus(); return; } }
+  if (pickTeam < 0) { $('#je').textContent = '👆 위에서 우리 모둠을 골라 주세요'; return; }
+  joining = true; const jb = $('#jb'), jt = jb.textContent; jb.disabled = true; jb.textContent = '⏳ 들어가는 중…';
   try {
     if (me) { await API.rpc('stg_set_team', { p_token: tok, p_team: pickTeam }); }
     else { const r = await API.rpc('stg_join', { p_code: code, p_nick: $('#nm').value.trim(), p_team: pickTeam }); tok = r.token; LS.set('stg_tok_' + code, tok); }
     await loadMe(); picking = false; await refresh();
-  } catch (e) { $('#je').textContent = API.err(e); }
+  } catch (e) { $('#je').textContent = API.err(e) + ((String(e && e.message || e)).includes('nick_taken') ? ' (뒤에 숫자를 붙여 보세요)' : ''); if (String(e && e.message || e).includes('nick_taken') || String(e && e.message || e).includes('bad_word')) $('#nm').focus(); }
+  finally { joining = false; jb.disabled = false; jb.textContent = jt; }
 };
 $('#chg').onclick = () => { pickTeam = me.team; $('#nm').value = me.nick; $('#nm').readOnly = true; $('#jb').textContent = '모둠 바꾸기'; renderJoin(); };
 const sndLabel = () => $('#snd').textContent = '소리 ' + (TB.sound ? '켜짐' : '꺼짐');
@@ -184,6 +193,7 @@ function permGate(force) {
   const res = PM.r && PM.gateRan;
   g.innerHTML = `<div class="card" style="width:min(94vw,440px);text-align:center"><div style="font-size:54px;line-height:1">🎮</div><h2 style="margin:6px 0 4px">게임 준비!</h2>
   <p class="msg" style="max-width:none;margin-bottom:10px">흔들기·기울기·함성 게임을 하려면 <b style="color:#ffd23f">센서·마이크·소리</b> 허용이 필요해요.<br>아래 버튼을 누르고 뜨는 창에서 <b style="color:#ffd23f">모두 "허용"</b>을 눌러 주세요.</p>
+  <p class="msg" style="max-width:none;font-size:12.5px;margin:-4px 0 10px">🎤 마이크는 <b>함성 대결</b>에서 소리 크기만 재요. <b>녹음하거나 저장하지 않아요.</b> 허용하지 않아도 모든 게임에 참여할 수 있어요 (버튼·손가락으로 대신해요).</p>
   ${inApp ? `<div style="background:#ff5a5f22;border:1px solid #ff5a5f66;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px;text-align:left">⚠️ 카카오톡·인스타 앱 안에서는 센서가 안 될 수 있어요. 메뉴에서 <b>"다른 브라우저로 열기"</b>(사파리·크롬)를 눌러 주세요.</div>` : ''}
   <button class="pri" id="pgo" style="width:100%;font-size:20px;padding:14px" ${PM.busy ? 'disabled' : ''}>${PM.busy ? '확인 중…' : res ? '🔄 다시 허용하기' : '✅ 허용하고 시작하기'}</button>
   <div id="pgr" style="text-align:left;margin-top:10px;font-size:14px"></div>
@@ -373,7 +383,8 @@ async function flushPending() {
     LS.del('stg_pending');
     const rr = LS.get('stg_res_' + p.sid, {}); rr.ok = !!r.ok; rr.why = r.why; LS.set('stg_res_' + p.sid, rr);
     if (r.ok && r.hold) API.toast('기록이 아주 높아서 선생님 확인 뒤에 반영돼요');
-    else if (!r.ok && (r.why === 'closed' || r.why === 'too_late')) API.toast('제출 시간이 지나 기록이 저장되지 않았어요');
+    else if (!r.ok && (r.why === 'closed' || r.why === 'too_late')) API.toast('게임이 이미 끝나서 이번 기록은 저장되지 않았어요. 다음 게임을 기다려 주세요');
+    else if (!r.ok && r.why === 'duplicate') API.toast('이 게임 기록은 이미 냈어요 (한 번만 저장돼요)');
     if (!$('#s-game').hidden && !run) waitingAfter(cur() || { id: p.sid });
   } catch (e) { /* 네트워크가 돌아오면 다시 보냄 */ } finally { flushing = false; }
 }
