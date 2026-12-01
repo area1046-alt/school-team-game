@@ -728,7 +728,7 @@ TB.G = [
   if (window.__T) window.__T.kart = { get d() { return d; }, get sp() { return sp; }, get rel() { return cx - road(d); }, road, slope, btn, get crash() { return crash; }, get crashes() { return crashes; }, get t() { return t; }, VMAX, rw, sharp };
   c.time(45, () => c.done(d / 10, Math.floor(d / 10) + 'm (미완주)'));
 } },
-{ id: 'run', n: '우리반 달리기', u: 'm', cat: '조작', icon: 'run', kind: 'tense', est: 5, dur: 100, d: '**🏃 달리기**를 꾹 누르면 달려요. 오래 달리면 지쳐요. 장애물은 **⬆ 점프**, **⬆⬆ 2단 점프**, **🔄 구르기**(물에선 잠수)로 넘어요. 조이스틱으로 **위아래로 살짝** 움직여 **? 상자**를 주워요. 아이템은 보관했다가 **[사용]**을 눌러 써요. 마지막 급식실에선 떨어지는 **컵케이크**를 조심해요', run(c) {
+{ id: 'run', n: '우리반 달리기', u: 'm', cat: '조작', icon: 'run', kind: 'tense', est: 5, dur: 100, d: '모두 같은 **꼬불꼬불 길**을 달려요. **🏃 달리기**를 꾹 누르면 달리고, 오래 달리면 지쳐요. **조이스틱**으로 길을 따라가요. 길 밖은 느려요. 길을 막은 장애물은 **⬆ 점프**, **⬆⬆ 2단 점프**, **🔄 구르기**(물에선 잠수)로 넘어요. 길 위의 **? 상자**를 주워요. 아이템은 보관했다가 **[사용]**을 눌러 써요. 마지막 급식실에선 떨어지는 **컵케이크**를 조심해요', run(c) {
   const RC = TB.runCourse(c.seedRaw || 1), FIN = RC.fin, live = !!c.t0, p0 = performance.now(), K = TB.RUNK, IT = k => TB.RUNITEM.find(q => q[0] === k) || ['', '', '', ''];
   const clock = () => live ? (c.now() - c.t0) / 1000 : (performance.now() - p0) / 1000, srv = () => live ? c.now() : 0;
   const S = { d: 0, v: 0, vt: K.WALK, combo: 0, st: 100, ex: false, run: false, air: 0, ad: 0, ah: 1, dbl: false, hold: 0, roll: 0, rec: 0, stun: 0, fly: null, eff: '', effT: 0, it: '', itT: 0, cleared: 0, taken: new Set(), y: 0, vy: 0, joy: 0, item: '', buf: 0, pend: null };
@@ -758,7 +758,8 @@ TB.G = [
   const msgE = c.$('#rmsg'), bR = c.$('#rrun'), bJ = c.$('#rjmp'), bO = c.$('#rrol'), bI = c.$('#ruse'), jT = c.$('#rjt'), jK = c.$('#rjk'), bS = c.$('#rsen');
   let msgT = 0; const say = (m, col, d) => { msgE.textContent = m; msgE.style.color = col || '#fff'; msgT = d || 1.2; };
   const zone = () => TB.runZone(S.d), water = () => !!zone().water;
-  const target = () => { if (S.stun > 0) return 0; if (S.fly) return S.fly.v; let b = water() ? (S.run && !S.ex ? K.SWIM : K.WADE) : (S.run && !S.ex ? TB.runSpeed(S.combo) : K.WALK); if (S.eff === 'boost') b = water() ? K.SWIM + 2.2 : K.BOOST; return b; };
+  const offRoad = () => Math.abs(S.y - TB.runC(RC, S.d)) > (RC.hw || .34);
+  const target = () => { if (S.stun > 0) return 0; if (S.fly) return S.fly.v; if (offRoad() && S.eff !== 'boost') return 1.2; let b = water() ? (S.run && !S.ex ? K.SWIM : K.WADE) : (S.run && !S.ex ? TB.runSpeed(S.combo) : K.WALK); if (S.eff === 'boost') b = water() ? K.SWIM + 2.2 : K.BOOST; return b; };
   const send = () => { const n = srv(); S.vt = target(); c.flag && c.flag({ d: +S.d.toFixed(2), v: +S.v.toFixed(2), vt: +S.vt.toFixed(2), a: S.fly ? 0 : (S.vt > S.v ? K.UP : K.DOWN), at: Math.round(n), su: S.stun > 0 ? Math.round(n + S.stun * 1000) : 0, au: S.air > 0 ? Math.round(n + S.air * 1000) : 0, ad: Math.round(S.ad * 1000), ah: +S.ah.toFixed(2), ru: S.roll > 0 ? Math.round(n + S.roll * 1000) : 0, fu: S.fly ? Math.round(n + S.fly.left * 1000) : 0, cb: S.combo, r: S.run ? 1 : 0, sw: water() ? 1 : 0, ex: S.ex ? 1 : 0, it: S.it, iu: S.itT > 0 ? Math.round(n + S.itT * 1000) : 0, y: +S.y.toFixed(2), ef: S.eff, eu: S.effT > 0 ? Math.round(n + S.effT * 1000) : 0, ho: S.item }); };
   const press = (b, on, sh) => { b.style.transform = on ? 'translateY(5px) scale(.98)' : ''; b.style.boxShadow = on ? `0 2px 0 ${sh},inset 0 -6px 0 #0002` : `0 7px 0 ${sh},inset 0 -6px 0 #0002`; };
   const setRun = on => { if (S.run === on) return; S.run = on; press(bR, on, '#b04f08'); if (!done && clock() >= 0) send(); };
@@ -793,7 +794,7 @@ TB.G = [
     else { S.eff = k; S.effT = TB.RUNEFF[k]; }
     S.it = k; S.itT = 1.2; say(`${I[1]} ${I[2]} 사용! ${I[3]}`, '#ffd23f', 1.4); TB.tone(1046, .1); TB.tone(1318, .12, (TB.ac ? TB.ac.currentTime : 0) + .08); try { navigator.vibrate && navigator.vibrate(25); } catch (er) {} send(); };
   bI.onpointerdown = use;
-  const pcv = c.$('#rpv'), pcam = { min: 13, max: 15 };
+  const pcv = c.$('#rpv'), pcam = { min: 16, max: 18 }; let wasOff = 0;
   const kd = e => { if (e.repeat) return; const k = e.key; if (k === ' ' || k === 'ArrowUp') jump(e); else if (k === 'ArrowDown') roll(e); else if (k === 'w' || k === 'W') S.joy = -1; else if (k === 's' || k === 'S') S.joy = 1; else if (k === 'Shift') setRun(true); else if (k === 'e' || k === 'E' || k === 'Enter') use(e); };
   const ku = e => { if (e.key === 'Shift') setRun(false); if (e.key === ' ' || e.key === 'ArrowUp') jumpUp(); if ('wWsS'.includes(e.key) && jid == null) S.joy = 0; };
   addEventListener('keydown', kd); addEventListener('keyup', ku); c.onStop(() => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); });
@@ -825,13 +826,14 @@ TB.G = [
     if (S.air > 0 && S.hold > 0 && S.jHeld && !S.dbl) { const k = Math.min(dt, S.hold); S.hold -= k; S.air += k * .9; S.ad += k * .9; S.ah = Math.min(1.3, S.ah + k * 2.2); if (S.hold <= 0) send(); }
     // 유예 중인 충돌: 0.1초 안에 맞는 동작을 하면 통과
     if (S.pend) { const o = S.pend.o, rq = TB.RUNREQ[o.type]; if (okFor(rq)) { S.pend = null; clear(o, rq, z); } else if ((S.pend.t -= dt) <= 0) { S.pend = null; if (hit(failMsg(rq, z), .2, K.STUN)) { S.d = o.x + .15; send(); } } }
-    // 장애물 열: 위아래 위치와 상관없이 모두 만나요
+    { const o2 = offRoad(); if (o2 && !wasOff && !S.fly) say('🌿 길 밖이에요! 조이스틱으로 길로 돌아와요', '#ffd0a0', 1.3); wasOff = o2; }
+    // 장애물: 길 폭 전체를 막아서 위아래로 움직여도 만나요
     if (!S.fly && S.stun <= 0 && !S.pend) for (const o of RC.obs) { if (!(pd < o.x && S.d >= o.x)) continue; const rq = TB.RUNREQ[o.type];
       if (okFor(rq)) clear(o, rq, z); else S.pend = { o, t: .1 }; break; }
     // 컵케이크: 그림자 안에 있으면 맞아요 (멈추거나 빨리 지나가서 피해요)
     if (!S.fly && S.stun <= 0) for (const m of RC.met) { if (Math.abs(S.d - m.x) > 1.3) continue; const a2 = TB.runMet(m, ct - dt), b2 = TB.runMet(m, ct); if (a2.tau > 0 && b2.since <= dt + .001 && b2.since >= 0 && a2.tau < .2) { hit('💥 컵케이크! 빨간 그림자가 생기면 멈추거나 빨리 지나가요', 2.2, 1.2); break; } }
     // ? 상자: 높이가 맞아야 주워요 (자석이면 높이 상관없이)
-    for (let i = 0; i < RC.items.length; i++) { const it = RC.items[i]; if (S.taken.has(i) || !(pd < it.x && S.d >= it.x)) continue; if (S.eff !== 'magnet' && Math.abs(it.y - S.y) > .5) { S.taken.add(i); continue; } S.taken.add(i);
+    for (let i = 0; i < RC.items.length; i++) { const it = RC.items[i]; if (S.taken.has(i) || !(pd < it.x && S.d >= it.x)) continue; if (S.eff !== 'magnet' && Math.abs(it.y - S.y) > .24) { S.taken.add(i); continue; } S.taken.add(i);
       if (S.item) { say(`이미 ${IT(S.item)[1]}를 들고 있어요 · 먼저 [사용]!`, '#ffd0a0', 1.2); continue; }
       S.item = it.k; const I = IT(it.k); say(`${I[1]} ${I[2]} 획득! 원할 때 [사용]`, '#ffd23f', 1.4); TB.tone(1200, .08); bI.animate && !TB.calm && bI.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], 300); send(); }
     // 공중·구르기 시간
@@ -1035,13 +1037,15 @@ TB.RUNREQ = { desk: 'jump', books: 'jump', hurdle: 'jump', vault: 'jump2', rock:
 TB.RUNITEM = [['boost', '🚀', '부스터', '2.5초 동안 엄청 빨라져요'], ['shield', '🛡', '보호막', '8초 안에 한 번 부딪혀도 괜찮아요'], ['magnet', '🧲', '자석', '8초 동안 높이가 달라도 ? 상자를 끌어와요'], ['dash', '💨', '대시', '앞으로 슝 날아가요 (장애물 무시)'], ['stam', '🧃', '음료수', '체력이 가득 차요']];
 TB.RUNEFF = { boost: 2.5, shield: 8, magnet: 8 };
 TB.RUNZ = [
-  { a: 0, n: '교실', ic: '🏫', f1: '#e9c79b', f2: '#dcb585', sky: ['#f6e7cf', '#ead2ae'], ob: ['desk', 'books'], tip: '책상·책 더미는 ⬆ 점프! 조이스틱으로 ? 상자 높이를 맞춰요' },
+  { a: 0, n: '교실', ic: '🏫', f1: '#e9c79b', f2: '#dcb585', sky: ['#f6e7cf', '#ead2ae'], ob: ['desk', 'books'], tip: '조이스틱으로 길을 따라가요 · 책상은 ⬆ 점프!' },
   { a: 56, n: '무지개 운동장', ic: '🌈', f1: '#7fd36b', f2: '#6cc35a', sky: ['#bfe8ff', '#8fd3ff'], ob: ['hurdle', 'vault', 'hurdle'], tip: '높은 뜀틀은 점프를 두 번! (2단 점프)' },
   { a: 112, n: '보라 길', ic: '💜', f1: '#8a63e0', f2: '#7a52d2', sky: ['#2b2257', '#4a3894'], ob: ['bar', 'rock', 'bar'], tip: '낮은 막대는 🔄 구르기로 통과!' },
   { a: 168, n: '수영장', ic: '🏊', f1: '#3fd0ea', f2: '#2fc0dc', sky: ['#d9f6ff', '#a9e8f7'], ob: ['tube', 'wave'], water: 1, tip: '꾹 눌러 헤엄! 튜브는 🤿 잠수, 파도는 점프!' },
   { a: 224, n: '디저트 급식실', ic: '🍰', f1: '#ffc6da', f2: '#ffb3cd', sky: ['#fff0f5', '#ffd9e6'], ob: ['cake', 'donut', 'cake'], meteor: 1, tip: '하늘에서 컵케이크가 떨어져요! 그림자를 피하세요' }
 ];
 TB.runZone = d => { let z = TB.RUNZ[0]; for (const q of TB.RUNZ) if (d >= q.a) z = q; return z; };
+/* 꼬불꼬불 길: d(m) 지점의 길 가운데 높이 (-1 위 ~ 1 아래). 시드가 같으면 모두 같은 길 */
+TB.runC = (RC, d) => { const ph = RC.ph || 0, k = Math.min(1, Math.max(0, (d - 4) / 14)); return k * Math.max(-.6, Math.min(.6, .46 * Math.sin(d * 2 * Math.PI / 46 + ph) + .16 * Math.sin(d * 2 * Math.PI / 19 + ph * 2))); };
 TB.runCourse = seed => {
   const R = TB.rng((seed >>> 0) ^ 0x51ed27), obs = [], items = [], met = [], FIN = 280;
   let x = 14; while (x < FIN - 8) { const z = TB.runZone(x), late = x / FIN; obs.push({ x: Math.round(x * 10) / 10, type: z.ob[Math.floor(R() * z.ob.length)] }); x += (late < .2 ? 12 : late < .6 ? 10 : 8.5) + R() * 5; }
@@ -1052,8 +1056,9 @@ TB.runCourse = seed => {
   const L = TB.rng((seed >>> 0) ^ 0x2a7e11);
   obs.forEach(o => { const z = TB.runZone(o.x), rq = TB.RUNREQ[o.type], same = [...new Set(z.ob)].filter(t => TB.RUNREQ[t] === rq); o.col = [0, 1, 2].map(() => same[Math.floor(L() * same.length)]); });
   const pick = () => { const r = L(); return r < .25 ? 'boost' : r < .45 ? 'shield' : r < .6 ? 'magnet' : r < .8 ? 'dash' : 'stam'; };
-  items.forEach(it => { it.y = [-.75, 0, .75][Math.floor(L() * 3)]; it.k = pick(); });
-  return { fin: FIN, obs, items, met };
+  const RC = { fin: FIN, obs, items, met, ph: L() * 6.28, hw: .34 };
+  items.forEach(it => { it.y = TB.runC(RC, it.x) + [-.2, 0, .2][Math.floor(L() * 3)]; it.k = pick(); });
+  return RC;
 };
 TB.runMet = (m, t) => { if (t < 2) return { tau: 9, hit: 0 }; const k = Math.ceil((t - m.o) / m.p), T = m.o + k * m.p; const since = t - (T - m.p); return { tau: T - t, since }; }; // tau: 떨어지기까지 남은 초, since: 직전 충돌 후 지난 초
 /* 가속까지 계산한 위치 (폰이 보낸 상태 + 서버 시계) */
@@ -1067,7 +1072,7 @@ TB.runDraw = (cv, RC, P, t, cam) => {
   const FIN = RC.fin, act = P.length ? P : [{ d: 0 }], lead = Math.max(...act.map(p => p.d)), tail = Math.min(...act.map(p => p.d));
   const want = Math.max(cam.min || 26, Math.min(cam.max || 60, lead - tail + 16)); cam.span = cam.span ? cam.span + (want - cam.span) * .04 : want;
   const L0 = Math.max(-4, Math.min(FIN + 10 - cam.span, lead + 9 - cam.span)); cam.l = cam.l == null ? L0 : cam.l + (L0 - cam.l) * .1;
-  const ppm = W / cam.span, X = m => (m - cam.l) * ppm, top = Math.round(H * .24), bot = H - 6, bh = bot - top, n = Math.max(1, P.length), lh = bh / n;
+  const ppm = W / cam.span, X = m => (m - cam.l) * ppm, top = Math.round(H * .24), bot = H - 6, bh = bot - top, n = 1, lh = bh; // 모두 같은 길 하나
   const zAt = m => TB.runZone(m), RR = (a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); };
   // 배경(하늘·벽) 구역별
   TB.RUNZ.forEach((z, i) => { const a = X(i ? z.a : -30), b = X(i + 1 < TB.RUNZ.length ? TB.RUNZ[i + 1].a : FIN + 40); if (b < 0 || a > W) return;
@@ -1082,11 +1087,16 @@ TB.runDraw = (cv, RC, P, t, cam) => {
     }
     x.restore();
     x.fillStyle = '#00000022'; x.fillRect(a, top - 4, b - a, 4); });
-  // 트랙
+  // 트랙: 잔디(느린 곳) 위에 꼬불꼬불 길
+  const LY = (k, y) => top + bh * (.5 + (y || 0) * .46), CY = m => LY(0, TB.runC(RC, m)), HW = (RC.hw || .34) * bh * .46;
   TB.RUNZ.forEach((z, i) => { const a = Math.max(0, X(i ? z.a : -30)), b = Math.min(W, X(i + 1 < TB.RUNZ.length ? TB.RUNZ[i + 1].a : FIN + 40)); if (b <= a) return;
-    for (let k = 0; k < n; k++) { x.fillStyle = k % 2 ? z.f2 : z.f1; x.fillRect(a, top + k * lh, b - a + 1, lh + 1); }
-    if (z.water) { x.strokeStyle = '#ffffff66'; x.lineWidth = 1.5; for (let k = 0; k < n; k++) { const yy = top + k * lh + lh * .3; x.beginPath(); for (let px = a; px < b; px += 10) { const y2 = yy + Math.sin(px * .06 + t * 3 + k) * 2.5; px === a ? x.moveTo(px, y2) : x.lineTo(px, y2); } x.stroke(); } } });
-  if (n > 1) { x.strokeStyle = '#ffffff88'; x.lineWidth = 1.5; x.setLineDash([10, 8]); for (let k = 1; k < n; k++) { x.beginPath(); x.moveTo(0, top + k * lh); x.lineTo(W, top + k * lh); x.stroke(); } x.setLineDash([]); }
+    x.fillStyle = z.water ? '#2a9fc0' : z.n === '보라 길' ? '#3b2a6e' : z.n === '디저트 급식실' ? '#e9a3bd' : z.n === '교실' ? '#b8946a' : '#4f9a45'; x.fillRect(a, top, b - a + 1, bh);
+    x.fillStyle = '#ffffff10'; for (let q = Math.floor((cam.l + a / ppm) / 3) * 3; X(q) < b; q += 3) x.fillRect(X(q), top, 2, bh);
+    const pts = []; for (let px = a; px <= b + 6; px += 6) { const m = cam.l + px / ppm; pts.push([px, CY(m)]); }
+    x.beginPath(); pts.forEach(([px, cy], q) => q ? x.lineTo(px, cy - HW) : x.moveTo(px, cy - HW)); for (let q = pts.length - 1; q >= 0; q--) x.lineTo(pts[q][0], pts[q][1] + HW); x.closePath(); x.fillStyle = z.f1; x.fill();
+    x.lineWidth = Math.max(2, bh * .012); x.strokeStyle = '#ffffffcc'; x.beginPath(); pts.forEach(([px, cy], q) => q ? x.lineTo(px, cy - HW) : x.moveTo(px, cy - HW)); x.stroke(); x.beginPath(); pts.forEach(([px, cy], q) => q ? x.lineTo(px, cy + HW) : x.moveTo(px, cy + HW)); x.stroke();
+    x.setLineDash([10, 10]); x.strokeStyle = '#ffffff55'; x.lineWidth = 2; x.beginPath(); pts.forEach(([px, cy], q) => q ? x.lineTo(px, cy) : x.moveTo(px, cy)); x.stroke(); x.setLineDash([]);
+    if (z.water) { x.strokeStyle = '#ffffff66'; x.lineWidth = 1.5; for (let w = -1; w <= 1; w += 2) { x.beginPath(); pts.forEach(([px, cy], q) => { const y2 = cy + w * HW * .45 + Math.sin(px * .06 + t * 3 + w) * 2.5; q ? x.lineTo(px, y2) : x.moveTo(px, y2); }); x.stroke(); } } });
   for (let m = Math.ceil(cam.l / 10) * 10; X(m) < W; m += 10) { if (m <= 0 || m >= FIN) continue; x.fillStyle = '#ffffff55'; x.fillRect(X(m) - 1, top, 2, bh); x.fillStyle = '#00000066'; x.font = `800 ${Math.max(10, Math.min(14, H * .022))}px "Gothic A1",sans-serif`; x.textAlign = 'center'; x.fillText(m + 'm', X(m), top - 8); }
   if (X(0) > -10 && X(0) < W) { x.fillStyle = '#fff'; x.fillRect(X(0) - 3, top, 6, bh); }
   // 결승 아치
@@ -1094,20 +1104,20 @@ TB.runDraw = (cv, RC, P, t, cam) => {
     x.fillStyle = '#ff5a5f'; x.fillRect(fx - 6, top * .15, 8, top * .85); x.fillRect(fx + cs * 2 - 2, top * .15, 8, top * .85); RR(fx - 40, top * .1, cs * 2 + 80, top * .32, 8); x.fill(); x.fillStyle = '#fff'; x.font = `400 ${Math.max(12, top * .2)}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🏁 결승', fx + cs, top * .26); }
   // 장애물 (레인마다)
   /* 위아래 움직임 범위는 좁게: y는 -1(위) ~ 1(아래) */
-  const LY = (k, y) => top + k * lh + lh * (.64 + (y || 0) * .15), os = Math.max(7, Math.min(lh * .24, ppm * 1.1, 40));
+  const os = Math.max(7, Math.min(bh * .1, ppm * 1.1, 40));
   const chip = (cx, txt, bg) => { x.font = `800 ${Math.max(11, Math.min(15, H * .025))}px "Gothic A1",sans-serif`; const w2 = x.measureText(txt).width + 12, h2 = Math.max(18, H * .035); x.fillStyle = bg; RR(cx - w2 / 2, top - h2 - 6, w2, h2, h2 / 2); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, cx, top - h2 / 2 - 6); };
   for (const o of RC.obs) { const ox = X(o.x); if (ox < -50 || ox > W + 50) continue;
-    for (let k = 0; k < n; k++) { x.fillStyle = '#00000018'; x.fillRect(ox - os * .7, LY(k, -1) - os * 1.2, os * 1.4, LY(k, 1) - LY(k, -1) + os * 1.3); (o.col || [o.type, o.type, o.type]).forEach((ty, i) => TB.runOb(x, ty, ox + (i - 1) * os * .08, LY(k, i - 1), os, t)); }
+    TB.runBar(x, o.type, ox, CY(o.x), HW, Math.max(10, Math.min(ppm * .7, 34)), top, bh, t);
     const rq = TB.RUNREQ[o.type]; chip(ox, rq === 'jump2' ? '⬆⬆ 2단' : rq === 'roll' ? (o.type === 'tube' ? '🤿 잠수' : '🔄 구르기') : '⬆ 점프', rq === 'jump2' ? '#ff7a1a' : rq === 'roll' ? '#9b5cff' : '#3d8bff'); }
-  for (const it of RC.items || []) { const ix = X(it.x); if (ix < -30 || ix > W + 30) continue; const bs = Math.max(7, Math.min(lh * .24, ppm * .9, 30));
-    for (let k = 0; k < n; k++) { const cy = LY(k, it.y) - bs * .7 + Math.sin(t * 3 + k) * bs * .12; x.fillStyle = '#ffd23f'; RR(ix - bs / 2, cy - bs / 2, bs, bs, bs * .22); x.fill(); x.strokeStyle = '#c48a00'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#7a4b00'; x.font = `400 ${bs * .72}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', ix, cy + 1); } }
+  for (const it of RC.items || []) { const ix = X(it.x); if (ix < -30 || ix > W + 30) continue; const bs = Math.max(10, Math.min(bh * .1, ppm * .9, 32));
+    for (let k = 0; k < 1; k++) { const cy = LY(k, it.y) + Math.sin(t * 3 + k) * bs * .12; x.fillStyle = '#ffd23f'; RR(ix - bs / 2, cy - bs / 2, bs, bs, bs * .22); x.fill(); x.strokeStyle = '#c48a00'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#7a4b00'; x.font = `400 ${bs * .72}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', ix, cy + 1); } }
   for (const m of RC.met || []) { const mx = X(m.x); if (mx < -60 || mx > W + 60) continue; const st = TB.runMet(m, t), rw = ppm * 1.3;
-    if (st.tau < 1.3) { const k = 1 - st.tau / 1.3; for (let q = 0; q < n; q++) { const y0 = LY(q, -1) - lh * .08, y1 = LY(q, 1) + lh * .06; x.fillStyle = `rgba(255,40,60,${.15 + k * .35})`; RR(mx - rw, y0, rw * 2, y1 - y0, 8); x.fill(); x.strokeStyle = '#ff2d55'; x.lineWidth = 2; x.setLineDash([6, 5]); x.strokeRect(mx - rw, y0, rw * 2, y1 - y0); x.setLineDash([]); }
+    if (st.tau < 1.3) { const k = 1 - st.tau / 1.3; for (let q = 0; q < 1; q++) { const y0 = top, y1 = bot; x.fillStyle = `rgba(255,40,60,${.15 + k * .35})`; RR(mx - rw, y0, rw * 2, y1 - y0, 8); x.fill(); x.strokeStyle = '#ff2d55'; x.lineWidth = 2; x.setLineDash([6, 5]); x.strokeRect(mx - rw, y0, rw * 2, y1 - y0); x.setLineDash([]); }
       const my = -40 + (LY(0, 0) + 40) * k * k, ms = Math.max(14, Math.min(46, ppm * 1.4)); x.font = `${ms}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🧁', mx, my); x.fillStyle = '#ff9f1a99'; for (let q = 1; q < 4; q++) { x.beginPath(); x.arc(mx, my - q * ms * .5, ms * (.3 - q * .06), 0, 7); x.fill(); } }
     else if (st.since < .35) { const k = st.since / .35; x.fillStyle = `rgba(255,200,80,${.6 * (1 - k)})`; x.beginPath(); x.arc(mx, LY(0, 0), rw * (1 + k * 1.5), 0, 7); x.fill(); x.font = `${Math.max(16, ppm * 1.6)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('💥', mx, LY(0, 0)); } }
   // 선수
-  const now = t, sz = Math.max(9, Math.min(lh * .34, ppm * .75, 34)), fs = Math.max(10, Math.min(18, Math.max(sz * .75, lh * .32)));
-  P.forEach((p, i) => { const px = X(p.d), base = LY(i, p.y) + lh * .02; if (px < -60 || px > W + 60) return;
+  const now = t, sz = Math.max(10, Math.min(bh * .14, ppm * .75, 34)), fs = Math.max(10, Math.min(16, sz * .8));
+  [...P].sort((a, b) => (a.y || 0) - (b.y || 0)).forEach((p, i) => { const px = X(p.d), base = LY(0, p.y) + sz * .5; if (px < -60 || px > W + 60) return;
     const ph = p.d * 2.6, up = (p.air || 0) * Math.max(sz * 2.1, lh * .55) * (p.fly ? 1.6 : 1), bob = p.air || p.roll ? 0 : Math.abs(Math.sin(ph * 1.6)) * sz * .12;
     if (p.roll) { x.save(); x.translate(px, base - sz * .5); x.rotate(p.d * 3); x.fillStyle = p.color; x.beginPath(); x.arc(0, 0, sz * .55, 0, 7); x.fill(); x.strokeStyle = '#2a1f3d'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(sz * .2, -sz * .1, sz * .12, 0, 7); x.fill(); x.restore(); }
     if (p.sw && !p.air && !p.roll) { x.strokeStyle = '#ffffffaa'; x.lineWidth = 2; x.beginPath(); x.ellipse(px, base - sz * .35, sz * .85, sz * .22, 0, 0, 7); x.stroke(); }
@@ -1151,6 +1161,23 @@ TB.runDraw = (cv, RC, P, t, cam) => {
   const behind = 0; if (behind) { x.fillStyle = '#1a1530dd'; RR(8, top + 8, 120, 30, 15); x.fill(); x.fillStyle = '#fff'; x.font = '800 15px "Gothic A1",sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(`◀ 뒤에 ${behind}명`, 20, top + 23); }
   const z = zAt(Math.max(0, lead)); x.fillStyle = '#1a1530cc'; x.font = `400 ${Math.max(14, Math.min(26, H * .045))}px "Black Han Sans",sans-serif`; const zt = z.ic + ' ' + z.n, zw = x.measureText(zt).width + 26; RR(W / 2 - zw / 2, 8, zw, Math.max(24, H * .06), 14); x.fill(); x.fillStyle = '#ffd23f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(zt, W / 2, 8 + Math.max(24, H * .06) / 2);
   if (t < 0) { x.fillStyle = '#000a'; x.fillRect(0, 0, W, H); x.fillStyle = '#ffd23f'; x.font = `400 ${Math.min(W, H) * .35}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(Math.ceil(-t), W / 2, H / 2); }
+};
+/* 길 폭 전체를 가로지르는 긴 장애물 막대 (점프·2단 점프·구르기/잠수) */
+TB.runBar = (x, ty, ox, cy, hw, w, top, bh, t) => {
+  const rq = TB.RUNREQ[ty], RR = (a, b, ww, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, ww, h, r); else x.rect(a, b, ww, h); };
+  const C = { desk: ['#c98a4e', '#8a5a33'], books: ['#3d8bff', '#ff5a5f'], hurdle: ['#ff4b3e', '#ffffff'], vault: ['#ff9a4b', '#c46a20'], bar: ['#ffd23f', '#16141d'], rock: ['#8d8a99', '#5d5a6b'], tube: ['#ff5a5f', '#ffffff'], wave: ['#e9fbff', '#1e7fb8'], cake: ['#fff0f5', '#ff6fa8'], donut: ['#e8a05a', '#ff6fa8'] }[ty] || ['#888', '#555'];
+  const y0 = cy - hw - 4, h = hw * 2 + 8, ww = rq === 'jump2' ? w * 1.5 : w;
+  x.fillStyle = '#0000002a'; RR(ox - ww / 2 + 4, y0 + 6, ww, h, ww * .3); x.fill();
+  if (rq === 'roll') { // 머리 위 문: 기둥 두 개 + 반투명 막대
+    x.fillStyle = '#ddd'; x.fillRect(ox - 3, y0 - 6, 6, 12); x.fillRect(ox - 3, y0 + h - 6, 6, 12);
+    x.save(); x.globalAlpha = .85; x.fillStyle = C[0]; RR(ox - ww / 2, y0, ww, h, ww * .45); x.fill(); x.clip(); x.strokeStyle = C[1]; x.lineWidth = ww * .35; for (let k = -2; k < h / ww + 2; k++) { x.beginPath(); x.moveTo(ox - ww, y0 + k * ww * 1.2); x.lineTo(ox + ww, y0 + k * ww * 1.2 + ww); x.stroke(); } x.restore();
+  } else {
+    const g = x.createLinearGradient(ox - ww / 2, 0, ox + ww / 2, 0); g.addColorStop(0, C[1]); g.addColorStop(.35, C[0]); g.addColorStop(1, C[1]); x.fillStyle = g; RR(ox - ww / 2, y0, ww, h, ww * .3); x.fill();
+    x.fillStyle = C[1] + 'aa'; for (let k = 1; k < h / (ww * 1.1); k++) x.fillRect(ox - ww / 2 + 2, y0 + k * ww * 1.1, ww - 4, Math.max(2, ww * .12));
+    if (rq === 'jump2') { x.strokeStyle = '#fff'; x.lineWidth = 2; RR(ox - ww / 2, y0, ww, h, ww * .3); x.stroke(); }
+  }
+  const ic = rq === 'jump2' ? '⬆⬆' : rq === 'roll' ? (ty === 'tube' ? '🤿' : '🔄') : '⬆', fs = Math.max(11, Math.min(ww * .8, 24));
+  x.font = `900 ${fs}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; for (let k = 0; k < 3; k++) { const yy = y0 + h * (.2 + k * .3); x.fillStyle = '#16141dcc'; x.beginPath(); x.arc(ox, yy, fs * .75, 0, 7); x.fill(); x.fillStyle = '#fff'; x.fillText(ic, ox, yy + 1); }
 };
 TB.runOb = (x, ty, cx, cy, s, t) => {
   const RR = (a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); };
