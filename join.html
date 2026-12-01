@@ -6,7 +6,7 @@
 <title>참가하기 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261201c">
+<link rel="stylesheet" href="style.css?v=202612011633">
 <style>
 .howto{background:#ffffff0d;border-radius:14px;padding:12px 14px;line-height:1.6;font-weight:700;max-width:30em;margin:0 auto 6px;text-align:center}
 body.calm *{animation:none!important;transition:none!important}
@@ -77,17 +77,18 @@ body{min-height:100dvh;display:flex;flex-direction:column}
   <button class="ghost" id="rb">대기 화면으로</button>
 </section>
 <section class="scr mid" id="s-end" hidden>
-  <div style="font-size:64px">🎉</div>
-  <div class="bt">오늘 행사 끝!</div>
-  <h2 id="en1"></h2>
-  <p class="msg" id="en2">함께해 줘서 고마워요. 수고했어요!</p>
+  <div style="font-size:64px">👋</div>
+  <div class="bt" style="font-size:clamp(34px,9vw,60px)">종료된 게임입니다</div>
+  <p style="font:400 clamp(24px,6.5vw,36px) 'Black Han Sans';color:var(--yel);margin:6px 0 14px">다음에 다시 만나요!</p>
+  <h2 id="en1" style="font-size:20px"></h2>
+  <p class="msg" id="en2">선생님이 행사를 끝냈어요. 이 참가 코드로는 더 이상 게임에 들어갈 수 없어요.</p>
 </section>
 <div class="pz" id="pz" hidden>잠시 멈춤<br><span style="font:600 16px 'Gothic A1';color:#fff">선생님이 다시 시작할 때까지 기다려 주세요</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261201c"></script>
-<script src="games.js?v=20261201c"></script>
-<script src="api.js?v=20261201c"></script>
+<script src="config.js?v=202612011633"></script>
+<script src="games.js?v=202612011633"></script>
+<script src="api.js?v=202612011633"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc, LS = API.LS;
@@ -116,7 +117,7 @@ async function start() {
   if (code.length !== 6) { show('s-code'); return; }
   history.replaceState(null, '', '?c=' + code);
   try { opts = (await API.rpc('stg_opts', { p_code: code })) || {}; } catch (e) {}
-  ch = API.channel(code, { spy: p => { SPYME = !!(me && p.pid && p.pid === me.pid); }, ping: () => refresh(), star: p => { if (!run || !me) return; if (p.units) { const k = unitKey(), u = p.units.find(u => String(u.k) === String(k)); if (u) run.host({ name: u.name, color: u.color, n: u.n }); } else if (p.cnt) run.host(p.cnt[me.team]); } }, s => { chOK = s === 'SUBSCRIBED'; setConn(); if (chOK) refresh(); });
+  ch = API.channel(code, { spy: p => { SPYME = !!(me && Array.isArray(p.pids) && p.pids.includes(me.pid)); }, ping: () => refresh(), star: p => { if (!run || !me) return; if (p.units) { const k = unitKey(), u = p.units.find(u => String(u.k) === String(k)); if (u) run.host({ name: u.name, color: u.color, n: u.n }); } else if (p.cnt) run.host(p.cnt[me.team]); } }, s => { chOK = s === 'SUBSCRIBED'; setConn(); if (chOK) refresh(); });
   await loadMe(); await refresh();
   setInterval(refresh, 3000);
   let lastLive = 0; setInterval(() => { if (liveVal != null && run && me) { const c0 = cur(), isRun = c0 && c0.game === 'run', lim = c0 && c0.game === 'kart' ? 450 : 1500; if (isRun) { if (!liveDirty && Date.now() - lastLive < 1000) return; if (Date.now() - lastLive < 120) return; liveDirty = false; } else if (Date.now() - lastLive < lim) return; lastLive = Date.now(); ch.send('live', { sid: runSid, pid: me.pid, team: me.team, s: liveVal, n: me.nick, f: liveFlag }); liveVal = null; } }, 150);
@@ -124,9 +125,10 @@ async function start() {
   // 선생님이 내보냈는지 확인 (내보내지면 처음 화면으로)
   setInterval(async () => { if (!me || !tok) return; let m; try { m = await API.rpc('stg_me', { p_token: tok }); } catch (e) { return; } if (m === null) { LS.del('stg_tok_' + code); tok = null; me = null; try { stopRun(); } catch (e) {} lockPage(false); API.toast('선생님이 참가를 취소했어요. 별명을 바꿔 다시 들어올 수 있어요'); refresh(); } else if (m) { me = m; myHist = m.history || []; } }, 8000);
   // 선생님이 내 화면을 전광판에 띄우면, 내 게임 화면을 0.4초마다 보내요
+  // 갤러리에 뽑혔을 때만, 약 1.2초마다 작게 줄인 게임 화면을 보내요 (게임 영역만, 서버가 지정 여부·크기·횟수를 다시 확인)
   let mirBusy = false; setInterval(() => { if (!SPYME || !ch || !me || mirBusy) return; const ar = $('#ar'); if (!ar || !run) return;
-    try { const cv = [...ar.querySelectorAll('canvas')].slice(0, 3).map(c0 => { try { const w = Math.min(420, c0.width), h = Math.round(c0.height * w / Math.max(1, c0.width)); const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').drawImage(c0, 0, 0, w, h); return t.toDataURL('image/jpeg', .55); } catch (e) { return ''; } });
-      const hS = $('#hS'); mirBusy = true; API.rpc('stg_mirror', { p_token: tok, p_data: { html: ar.innerHTML.slice(0, 90000), cv, w: ar.clientWidth, h: ar.clientHeight, sc: hS ? hS.textContent : '' } }).then(ok => { if (ok === false) SPYME = false; }).catch(() => {}).finally(() => { mirBusy = false; }); } catch (e) { mirBusy = false; } }, 600);
+    try { const cv = [...ar.querySelectorAll('canvas')].slice(0, 3).map(c0 => { try { const w = Math.min(240, c0.width), h = Math.round(c0.height * w / Math.max(1, c0.width)); const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').drawImage(c0, 0, 0, w, h); return t.toDataURL('image/jpeg', .5); } catch (e) { return ''; } });
+      const hS = $('#hS'); mirBusy = true; API.rpc('stg_mirror', { p_token: tok, p_data: { html: ar.innerHTML.slice(0, 40000), cv, w: ar.clientWidth, h: ar.clientHeight, sc: hS ? hS.textContent : '' } }).then(ok => { if (ok === false) SPYME = false; }).catch(() => {}).finally(() => { mirBusy = false; }); } catch (e) { mirBusy = false; } }, 1200);
 }
 let SPYME = false;
 function renderJoin() {

@@ -113,7 +113,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 @keyframes tbpop{from{transform:scale(.5);opacity:1}to{transform:scale(1.9) rotate(20deg);opacity:0}}
-mark{background:#ffd23f;color:#16141d;padding:.06em .26em .1em;border-radius:.25em;line-height:1.3;display:inline-block;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+/* 형광펜 강조: 글자 위·아래가 형광 박스 밖으로 튀어나오지 않게 위쪽 여백을 넉넉히, 줄간격은 부모를 따라요 */
+mark{background:#ffd23f;color:#16141d;padding:.16em .26em .12em;border-radius:.3em;line-height:inherit;display:inline;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 
 html,body{overscroll-behavior:none}
 body.playing{overflow:hidden;touch-action:none}

@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261201c">
+<link rel="stylesheet" href="style.css?v=202612011633">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -22,7 +22,6 @@ body.busy #gp .ctrls button,body.busy #endb,body.busy #rstb{opacity:.55;pointer-
 .hdr .code{font:400 22px "Black Han Sans";background:var(--card);padding:4px 12px;border-radius:10px}
 .wrap{max-width:1500px;margin:0 auto;padding:18px}
 .console{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:16px;align-items:start}
-body.live:not(.showleft) .console{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}body.live:not(.showleft) .left{display:none}
 .livebar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(90deg,#ff5a5f22,#ffd23f14);border:2px solid #ff5a5f66;border-radius:14px;padding:10px 14px;margin-bottom:12px}.livebar .tl{font:400 34px 'Black Han Sans';color:var(--yel);min-width:4.5ch}.livebar .nm{font:400 22px 'Black Han Sans'}
 @media(max-width:1250px){.console{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.right{grid-column:1/-1}}
 @media(max-width:800px){.console{grid-template-columns:1fr}}
@@ -155,10 +154,10 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=20261201c"></script>
-<script src="games.js?v=20261201c"></script>
-<script src="scripts.js?v=20261201c"></script>
-<script src="api.js?v=20261201c"></script>
+<script src="config.js?v=202612011633"></script>
+<script src="games.js?v=202612011633"></script>
+<script src="scripts.js?v=202612011633"></script>
+<script src="api.js?v=202612011633"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -434,7 +433,7 @@ async function openEvent(id) {
   if (RUN && RUN.eid !== EV.id) RUN = null; if (RUN) sp = RUN.sp || 0;
   if (CH) CH.close(); API.roster(EV.code, true);
   CH = API.channel(EV.code, {
-    live: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } live[p.pid] = { t: R.t, s: Math.max(-1e5, Math.min(1e5, +p.s || 0)), n: R.n }; },
+    live: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } live[p.pid] = { t: R.t, s: Math.max(-1e5, Math.min(1e5, +p.s || 0)), n: R.n, at: Date.now(), fin: p.fin ? 1 : 0 }; },
     funres: p => { FUNRES = p; const f = $('#fres'); if (f) { f.innerHTML = funResHtml(p); const b = f.querySelector('#fcp'); if (b) b.onclick = () => { navigator.clipboard.writeText(p.order.map((n, i) => `${i + 1}. ${n}`).join('\n')); API.toast('복사했어요'); }; } },
     tilt: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } tilts[p.pid] = { t: unitOf(p.pid, R.t), x: Math.max(-1, Math.min(1, +p.x || 0)), y: Math.max(-1, Math.min(1, +p.y || 0)), at: Date.now() }; }
   }, s => { chOK = s === 'SUBSCRIBED'; });
@@ -469,7 +468,8 @@ const GNEED = TB.NEED || { shake: { p: '📳 흔들기', alt: '버튼 연타로 
 const gMeta = g => { const n = GNEED[g.id] || {}; return [g.team ? '👥 모둠 협동' : '👤 개인 기록', `⏱ ${g.dur}초`, n.p ? `${n.p} (${n.alt})` : '👆 터치만', n.tv ? '📺 전광판 필수' : ''].filter(Boolean); };
 function fillCats() { const cats = [...new Set(TB.G.map(g => g.cat))]; $('#cf').innerHTML = '<option value="">전체 유형</option><option value="__team">모둠 협동만</option><option value="__sensor">센서·마이크 쓰는 게임</option><option value="__touch">터치만 쓰는 게임</option>' + cats.map(c => `<option>${E(c)}</option>`).join(''); }
 $('#cf').onchange = renderGames; $('#cf2').onchange = renderGames; $('#gq').oninput = renderGames;
-function renderGames() {
+function renderGames() { try { renderGames0(); } catch (e) { console.error(e); $('#gg').innerHTML = '<p class="sm2" style="grid-column:1/-1">게임 목록을 그리지 못했어요. <b>Ctrl + F5</b>로 새로고침해 주세요.</p>'; } }
+function renderGames0() {
   const f = $('#cf').value, f2 = $('#cf2').value, q = ($('#gq').value || '').trim(), doneIds = new Set((EV && EV._played) || []);
   const ok = g => (!q || g.n.includes(q)) && (!f || (f === '__team' ? g.team : f === '__sensor' ? !!(GNEED[g.id] || {}).p : f === '__touch' ? !(GNEED[g.id] || {}).p : g.cat === f)) && (!f2 || (f2 === 's' ? g.dur <= 20 : f2 === 'm' ? g.dur > 20 && g.dur < 60 : g.dur >= 60));
   const html = TB.G.map((g, i) => !ok(g) ? '' : `<button class="gc ${g.id === sel ? 'sel' : ''} ${doneIds.has(g.id) ? 'done' : ''}" style="--gc:${TB.COLS[i % 12]}" data-g="${g.id}" aria-label="${E(g.n)} · ${E(gMeta(g).join(', '))}${doneIds.has(g.id) ? ' · 이미 함' : ''}"><span class="no">${String(i + 1).padStart(2, '0')}</span><span class="row" style="gap:8px"><span class="ic">${TB.icon(g.icon, TB.COLS[i % 12])}</span><span class="cat">${E(g.cat)}${g.team ? ' · 팀' : ''}</span></span><b>${E(g.n)}</b><span class="gmeta">${gMeta(g).map(E).join('<br>')}</span></button>`).join('');
@@ -589,7 +589,7 @@ function renderGP() {
   const stCls = !mine ? '' : { playing: 'play', paused: 'pause', closed: 'closed', confirmed: '' }[s.status];
   const left = mine && (s.status === 'playing' || s.status === 'paused') ? (s.status === 'paused' ? s.left || 0 : Math.max(0, (s.end - API.now()) / 1000)) : null;
   document.body.classList.toggle('live', !!(mine && (s.status === 'playing' || s.status === 'paused')));
-  $('#gp').innerHTML = (mine && (s.status === 'playing' || s.status === 'paused') ? `<div class="livebar" role="status"><span>${s.status === 'paused' ? '⏸ 일시정지' : '🔴 진행 중'}</span><span class="nm">${E(g.n)}</span><span class="tl" id="lbt">${left != null ? left.toFixed(0) + '초' : ''}</span><span class="sm2" id="lbs">기록 낸 학생 ${s.submitted}/${ST.players}명</span><button class="ghost sm" id="lbtool" style="margin-left:auto">${document.body.classList.contains('showleft') ? '🧰 도구 닫기' : '🧰 게임 목록·도구 열기'}</button></div>` : '') + `<div class="row" style="gap:12px"><span class="ic" style="width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:${TB.COLS[gi % 12]}22">${TB.icon(g.icon, TB.COLS[gi % 12])}</span><div style="flex:1"><div class="sm2">${String(gi + 1).padStart(2, '0')} · ${E(g.cat)} · ${g.team ? '모둠 협동전' : '전원 동시 · 개인 기록 → 모둠 점수'}</div><h2>${E(g.n)}</h2></div><span class="stat ${stCls}" id="gst">${E(stTxt)}${left != null ? ' · ' + left.toFixed(0) + '초' : ''}</span></div>
+  $('#gp').innerHTML = (mine && (s.status === 'playing' || s.status === 'paused') ? `<div class="livebar" role="status"><span>${s.status === 'paused' ? '⏸ 일시정지' : '🔴 진행 중'}</span><span class="nm">${E(g.n)}</span><span class="tl" id="lbt">${left != null ? left.toFixed(0) + '초' : ''}</span><span class="sm2" id="lbs">기록 낸 학생 ${s.submitted}/${ST.players}명</span></div>` : '') + `<div class="row" style="gap:12px"><span class="ic" style="width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:${TB.COLS[gi % 12]}22">${TB.icon(g.icon, TB.COLS[gi % 12])}</span><div style="flex:1"><div class="sm2">${String(gi + 1).padStart(2, '0')} · ${E(g.cat)} · ${g.team ? '모둠 협동전' : '전원 동시 · 개인 기록 → 모둠 점수'}</div><h2>${E(g.n)}</h2></div><span class="stat ${stCls}" id="gst">${E(stTxt)}${left != null ? ' · ' + left.toFixed(0) + '초' : ''}</span></div>
   <p style="margin:10px 0;line-height:1.6">${TB.md(g.d)}</p>
   <div class="row"><label class="sm2">제한 시간 <input class="t" type="number" min="5" max="300" id="cdur" value="${c.dur}" style="width:80px;display:inline-block"> 초</label>
   <label class="sm2">난이도 <select id="clv" style="width:auto;display:inline-block"><option value="1" ${c.lv == 1 ? 'selected' : ''}>쉬움</option><option value="2" ${c.lv == 2 ? 'selected' : ''}>보통</option><option value="3" ${c.lv == 3 ? 'selected' : ''}>어려움</option></select></label>
@@ -622,25 +622,41 @@ function renderGP() {
   $('#bcancel').onclick = () => confirmBox('이 게임 결과를 취소할까요? 이 게임에서 얻은 모둠 점수가 빠져요.', () => act('stg_cancel', '결과를 취소했어요'), true);
   $('#brest').onclick = restart;
   $('#bfb').onclick = () => fbModal(gid);
-  if ($('#lbtool')) $('#lbtool').onclick = () => { document.body.classList.toggle('showleft'); renderGP(); };
   $('#bprac').onclick = async () => { await setStage({ view: 'practice', game: gid, pr: Date.now() }); API.toast('연습 모드를 켰어요. 학생 폰에 연습하기 버튼이 떠요 (1인 최대 3번)'); };
   $('#brace').onclick = () => { const st0 = ST.stage || {}; setStage({ ...st0, view: 'game', race: !st0.race }); };
   if ($('#bgrp')) $('#bgrp').onclick = makeGroups;
   renderLive();
 }
 /* 전광판에 학생 한 명의 폰 화면 띄우기 */
-let SPYP = null;
-async function spySend() { try { await API.rpc('stg_spy', { p_event: EV.id, p_pid: SPYP || null }); } catch (e) { API.toast(API.err(e)); } if (CH) CH.send('spy', SPYP ? { pid: SPYP } : { pid: null }); }
-setInterval(() => { if (SPYP) { const s = ST && ST.session; if (!s || (s.status !== 'playing' && s.status !== 'paused')) { SPYP = null; spySend(); drawSpyCtl(); } else spySend(); } }, 3000);
+let SPYP = null; // (예전 한 명 띄우기 — 갤러리로 바뀌었어요)
+/* 📺 학생 화면 갤러리: 지금 게임 중인 학생 중 최대 5명을 무작위로 골라 전광판 아래에 보여 주고, 조금씩 바꿔요 */
+const GAL = { pids: [], hist: {}, at: 0, sent: '' };
+const galOK = s => { if (!s || (s.status !== 'playing' && s.status !== 'paused')) return false; const g = TB.byId(s.game); return !g.team && !(TB.NEED[g.id] || {}).tv; };
+const galOn = () => !!(ST && ST.stage && ST.stage.gal);
+async function galSend(pids) { const sig = pids.join(','); if (sig === GAL.sent) return; GAL.sent = sig; GAL.pids = pids;
+  try { await API.rpc('stg_gallery_set', { p_event: EV.id, p_pids: pids }); } catch (e) { GAL.sent = ''; return; } if (CH) CH.send('spy', { pids }); }
+function galTick() {
+  if (!EV || !ST) return; const s = ST.session;
+  if (!galOn() || !galOK(s)) { if (GAL.pids.length || GAL.sent) galSend([]); return; }
+  if (API.now() < s.start) return;
+  const now = Date.now(), act = Object.keys(live).filter(k => live[k].at && now - live[k].at < 6000 && !live[k].fin && API.RO[k]);
+  let keep = GAL.pids.filter(k => act.includes(k));                                  // 연결 끊긴 학생은 빼요
+  const due = now - GAL.at > 10000;                                                   // 10초마다 2명씩 교체
+  if (due && keep.length >= 4 && act.length > keep.length) { keep.sort((a, b) => (GAL.hist[a] || 0) - (GAL.hist[b] || 0)); keep = keep.slice(2); }
+  if (keep.length < 5) { const pool = act.filter(k => !keep.includes(k)).sort((a, b) => ((GAL.hist[a] || 0) - (GAL.hist[b] || 0)) || (Math.random() - .5)); while (keep.length < 5 && pool.length) { const k = pool.shift(); GAL.hist[k] = now; keep.push(k); } }
+  if (due) GAL.at = now;
+  galSend(keep);
+}
+setInterval(galTick, 2000);
 function drawSpyCtl() {
-  const el = $('#gl'); if (!el) return; let box = $('#spyc'); const s = ST && ST.session, on = s && (s.status === 'playing' || s.status === 'paused') && !TB.byId(s.game).team;
-  if (!on) { if (box) box.remove(); return; }
-  if (!box) { box = document.createElement('div'); box.id = 'spyc'; box.className = 'row'; box.style.cssText = 'gap:6px;margin-top:8px;flex-wrap:wrap'; el.after(box); }
-  const L = Object.entries(live).filter(([, v]) => v.n).sort((a, b) => b[1].s - a[1].s), sig = L.map(([k]) => k).join(',') + '|' + SPYP;
-  if (box.dataset.sig === sig || box.contains(document.activeElement)) return; box.dataset.sig = sig;
-  box.innerHTML = `<span class="sm2">📺 전광판에 학생 화면</span><select id="spys" style="width:auto;max-width:200px"><option value="">— 학생 고르기 —</option>${L.map(([k, v]) => `<option value="${E(k)}" ${k === SPYP ? 'selected' : ''}>${E(v.n)} (${Math.round(v.s)})</option>`).join('')}</select>${SPYP ? '<button class="ghost sm" id="spyx">끄기</button>' : ''}`;
-  box.querySelector('#spys').onchange = e => { SPYP = e.target.value || null; spySend(); box.dataset.sig = ''; drawSpyCtl(); if (SPYP) API.toast('전광판 오른쪽에 이 학생 화면이 떠요'); };
-  const x = box.querySelector('#spyx'); if (x) x.onclick = () => { SPYP = null; spySend(); box.dataset.sig = ''; drawSpyCtl(); };
+  const el = $('#gl'); if (!el) return; let box = $('#spyc'); const s = ST && ST.session;
+  if (!s || s.status === 'confirmed' || s.status === 'cancelled') { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement('div'); box.id = 'spyc'; box.className = 'row'; box.style.cssText = 'gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center'; el.after(box); }
+  const ok = galOK(s) || (s.status !== 'playing' && s.status !== 'paused' && !TB.byId(s.game).team), on = galOn(), sig = on + '|' + ok + '|' + GAL.pids.length;
+  if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+  box.innerHTML = ok ? `<button class="${on ? 'pri' : 'ghost'} sm" id="galb" aria-pressed="${on}">📺 학생 화면 갤러리 ${on ? '켜짐' : '꺼짐'}</button><span class="sm2">${on ? `게임 중인 학생 ${GAL.pids.length}명의 폰 화면이 전광판 아래에 나와요 · 10초마다 바뀌어요` : '켜면 게임 중인 학생 최대 5명의 폰 화면을 전광판 아래에 무작위로 보여 줘요'}</span>`
+    : `<span class="sm2">📺 학생 화면 갤러리는 이 게임에서 쓸 수 없어요 (전광판 전용 화면이 있는 게임)</span>`;
+  const b = box.querySelector('#galb'); if (b) b.onclick = async () => { const st0 = ST.stage || {}; await setStage({ ...st0, gal: !on }); box.dataset.sig = ''; if (on) galSend([]); galTick(); };
 }
 function renderLive() {
   drawSpyCtl();
@@ -755,7 +771,7 @@ function drawEndBtn() { const b = $('#endb'); if (!b || !ST) return; b.textConte
 $('#endb').onclick = () => { if (!EV || !ST) return;
   if (ST.ended) { confirmBox('행사를 다시 열까요? 학생들이 다시 들어올 수 있고, 전광판은 대기·QR 화면으로 돌아가요.', async () => { try { await API.rpc('stg_end_event', { p_event: EV.id, p_on: false }); ping(); await refresh(); API.toast('행사를 다시 열었어요'); } catch (e) { API.toast(API.err(e)); } }); return; }
   confirmBox('행사를 끝낼까요? 진행 중인 게임은 취소되고, 전광판엔 최종 순위가, 학생 폰엔 "오늘 행사 끝" 화면이 나와요. 새로 들어올 수도 없어요. (기록은 그대로 남고, 나중에 "다시 열기"로 되돌릴 수 있어요)', async () => {
-    try { stopSim(); RUN = null; saveRun(); SPYP = null; await API.rpc('stg_end_event', { p_event: EV.id, p_on: true }); ping(); await refresh(); API.toast('행사를 끝냈어요. 수고하셨어요!'); } catch (e) { API.toast(API.err(e)); } }, true); };
+    try { stopSim(); RUN = null; saveRun(); SPYP = null; galSend([]); await API.rpc('stg_end_event', { p_event: EV.id, p_on: true }); ping(); await refresh(); API.toast('행사를 끝냈어요. 수고하셨어요!'); } catch (e) { API.toast(API.err(e)); } }, true); };
 $('#rstb').onclick = () => { if (!EV) return;
   modal(`<h3>🔄 리셋</h3><p class="sm2" style="margin:6px 0 14px">처음부터 다시 하고 싶을 때 써요. 지운 기록은 <b>되돌릴 수 없어요</b>. 모둠·게임 설정·대본은 그대로 남아요.</p>
     <div style="display:grid;gap:10px"><button class="pri" id="rs1">점수만 초기화<br><span class="sm2" style="color:inherit">게임 기록·모둠 점수·경품 추첨을 지워요. 들어온 학생은 그대로</span></button>
