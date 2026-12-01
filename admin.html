@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612011841">
+<link rel="stylesheet" href="style.css?v=202612020848">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,10 +157,10 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612011841"></script>
-<script src="games.js?v=202612011841"></script>
-<script src="scripts.js?v=202612011841"></script>
-<script src="api.js?v=202612011841"></script>
+<script src="config.js?v=202612020848"></script>
+<script src="games.js?v=202612020848"></script>
+<script src="scripts.js?v=202612020848"></script>
+<script src="api.js?v=202612020848"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -636,25 +636,27 @@ function renderGP() {
 }
 /* 전광판에 학생 한 명의 폰 화면 띄우기 */
 let SPYP = null; // (예전 한 명 띄우기 — 갤러리로 바뀌었어요)
-/* 📺 학생 화면 갤러리: 지금 게임 중인 학생 중 최대 5명을 무작위로 골라 전광판 아래에 보여 주고, 조금씩 바꿔요 */
-const GAL = { pids: [], hist: {}, at: 0, sent: '' };
+/* 📺 학생 화면 갤러리: 게임이 시작되면 자동으로 켜져요. 지금 게임 중인 학생 중 최대 5명을 무작위로 골라 5초마다 다른 학생으로 바꿔요.
+   선생님이 [숨기기]를 누르면 이번 게임에서만 꺼져요 (stage.galOff = 그 게임 id). 다음 게임은 다시 자동으로 켜져요 */
+const GAL = { pids: [], prev: [], at: 0, sent: '' };
 const galOK = s => { if (!s || (s.status !== 'playing' && s.status !== 'paused')) return false; const g = TB.byId(s.game); return !g.team && !(TB.NEED[g.id] || {}).tv; };
-const galOn = () => !!(ST && ST.stage && ST.stage.gal);
+const galOn = () => { const s = ST && ST.session; return !!s && !(ST.stage && ST.stage.galOff === s.id); };
 async function galSend(pids) { const sig = pids.join(','); if (sig === GAL.sent) return; GAL.sent = sig; GAL.pids = pids;
   try { await API.rpc('stg_gallery_set', { p_event: EV.id, p_pids: pids }); } catch (e) { GAL.sent = ''; return; } if (CH) CH.send('spy', { pids }); }
 function galTick() {
   if (!EV || !ST) return; const s = ST.session;
   if (!galOn() || !galOK(s)) { if (GAL.pids.length || GAL.sent) galSend([]); return; }
-  if (API.now() < s.start) return;
-  const now = Date.now(), act = Object.keys(live).filter(k => live[k].at && now - live[k].at < 6000 && !live[k].fin && API.RO[k]);
-  let keep = GAL.pids.filter(k => act.includes(k));                                  // 연결 끊긴 학생은 빼요
-  const due = now - GAL.at > 10000;                                                   // 10초마다 2명씩 교체
-  if (due && keep.length >= 4 && act.length > keep.length) { keep.sort((a, b) => (GAL.hist[a] || 0) - (GAL.hist[b] || 0)); keep = keep.slice(2); }
-  if (keep.length < 5) { const pool = act.filter(k => !keep.includes(k)).sort((a, b) => ((GAL.hist[a] || 0) - (GAL.hist[b] || 0)) || (Math.random() - .5)); while (keep.length < 5 && pool.length) { const k = pool.shift(); GAL.hist[k] = now; keep.push(k); } }
-  if (due) GAL.at = now;
+  if (API.now() < s.start || s.status === 'paused') return;                          // 일시정지 중에는 지금 타일 그대로
+  const now = Date.now(), act = Object.keys(live).filter(k => live[k].at && now - live[k].at < 6000 && !live[k].fin && API.RO[k]); // 연결돼 있고 게임 중인 학생만
+  const shuf = a => a.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+  let keep = GAL.pids.filter(k => act.includes(k));
+  if (now - GAL.at >= 5000 || !GAL.pids.length) {                                     // 5초마다 새로 뽑기: 방금 나온 학생은 되도록 빼요
+    const fresh = shuf(act.filter(k => !GAL.pids.includes(k))), old = shuf(act.filter(k => GAL.pids.includes(k)));
+    keep = [...fresh, ...old].slice(0, 5); GAL.at = now; GAL.prev = GAL.pids;
+  } else if (keep.length < Math.min(5, act.length)) keep = [...keep, ...shuf(act.filter(k => !keep.includes(k)))].slice(0, 5); // 끊긴 학생 자리만 채우기
   galSend(keep);
 }
-setInterval(galTick, 2000);
+setInterval(galTick, 1000);
 const GTH = {};
 function galThumbs(el) { if (!el) return; if (!galOn() || !GAL.pids.length) { if (el.dataset.k) { el.innerHTML = ''; el.dataset.k = ''; } return; }
   const k = GAL.pids.join(','); if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = '<div class="sm2" style="margin-top:12px">📺 지금 전광판 갤러리에 나오는 학생</div><div class="gthumbs">' + GAL.pids.map(pid => { const R = API.RO[pid] || {}; return `<div class="gthumb" data-p="${pid}"><div class="im" style="--tc:${E(team(R.t).color || '#5b5675')}">화면 받는 중</div><div style="margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${E(R.n || '')}</div></div>`; }).join('') + '</div>'; }
@@ -665,9 +667,9 @@ function drawSpyCtl() {
   if (!box) { box = document.createElement('div'); box.id = 'spyc'; box.className = 'row'; box.style.cssText = 'gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center'; el.after(box); }
   const ok = galOK(s) || (s.status !== 'playing' && s.status !== 'paused' && !TB.byId(s.game).team), on = galOn(), sig = on + '|' + ok + '|' + GAL.pids.length;
   if (box.dataset.sig === sig) return; box.dataset.sig = sig;
-  box.innerHTML = ok ? `<button class="${on ? 'pri' : 'ghost'} sm" id="galb" aria-pressed="${on}">📺 학생 화면 갤러리 ${on ? '켜짐' : '꺼짐'}</button><span class="sm2">${on ? `게임 중인 학생 ${GAL.pids.length}명의 폰 화면이 전광판 아래에 나와요 · 10초마다 바뀌어요` : '켜면 게임 중인 학생 최대 5명의 폰 화면을 전광판 아래에 무작위로 보여 줘요'}</span>`
+  box.innerHTML = ok ? `<button class="${on ? 'ghost' : 'pri'} sm" id="galb" aria-pressed="${on}">${on ? '📺 갤러리 숨기기' : '📺 갤러리 다시 켜기'}</button><span class="sm2">${on ? `게임이 시작되면 자동으로 켜져요 · 지금 ${GAL.pids.length}명 · 학생은 랜덤으로 5초마다 바뀌어요` : '이번 게임에서만 숨겼어요 · 왼쪽 [갤러리 다시 켜기]를 누르면 다시 나와요 (다음 게임은 자동으로 켜져요)'}</span>`
     : `<span class="sm2">📺 학생 화면 갤러리는 이 게임에서 쓸 수 없어요 (전광판 전용 화면이 있는 게임)</span>`;
-  const b = box.querySelector('#galb'); if (b) b.onclick = async () => { const st0 = ST.stage || {}; await setStage({ ...st0, gal: !on }); box.dataset.sig = ''; if (on) galSend([]); galTick(); };
+  const b = box.querySelector('#galb'); if (b) b.onclick = async () => { const st0 = { ...(ST.stage || {}) }; delete st0.gal; if (on) st0.galOff = s.id; else delete st0.galOff; await setStage(st0); box.dataset.sig = ''; if (on) galSend([]); GAL.at = 0; galTick(); };
 }
 function renderLive() {
   drawSpyCtl();

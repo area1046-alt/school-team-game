@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612011841">
+<link rel="stylesheet" href="style.css?v=202612020848">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -98,10 +98,10 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612011841"></script>
-<script src="games.js?v=202612011841"></script>
-<script src="bgm.js?v=202612011841"></script>
-<script src="api.js?v=202612011841"></script>
+<script src="config.js?v=202612020848"></script>
+<script src="games.js?v=202612020848"></script>
+<script src="bgm.js?v=202612020848"></script>
+<script src="api.js?v=202612020848"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -152,7 +152,7 @@ function runLoop() {
       const tg = done ? FIN : Math.min(FIN, q.d), cur = RUNV.pos[k] == null ? tg : RUNV.pos[k], df = tg - cur, np = Math.abs(df) > 12 ? tg : cur + df * (Math.abs(df) > 2 ? .3 : .15); RUNV.pos[k] = np;
       return { k, name: v.n, color: S.teams.length === 1 ? hcol(v.n) : team(v.t).color, d: np, air: done ? 0 : q.air, stun: !done && q.stun, combo: done ? 0 : q.cb, run: !done && q.run, roll: !done && q.roll, fly: !done && q.fly, sw: !done && q.sw && !q.air, ex: !done && q.ex, it: done ? '' : q.it, y: (RUNV.yp[k] = (RUNV.yp[k] || 0) + ((q.y || 0) - (RUNV.yp[k] || 0)) * .2), ef: done ? '' : q.ef, done, sc: v.s }; });
     const fins = P.filter(p => p.done).sort((a, b) => b.sc - a.sc); fins.forEach((p, i) => p.rank = i + 1);
-    TB.runDraw(cv, RUNV.rc, P, t, RUNV.cam);
+    TB.runMap(cv, RUNV.rc, P, t, RUNV.ord); // 코스 전체 지도 위에 진행 거리대로
     P.forEach(p => { const v = live[p.k]; p.rd = v && v.f ? TB.runPos(v.f, sn).d : p.d; });
     if (performance.now() - RUNV.rk > 400) { RUNV.rk = performance.now(); const el = $('#rrk'); if (el) { RUNV.ord = RUNV.ord || {}; const L = [...fins, ...P.filter(p => !p.done).sort((a, b) => { const da = Math.round(b.rd) - Math.round(a.rd); return da || (RUNV.ord[a.k] ?? 99) - (RUNV.ord[b.k] ?? 99); })]; L.forEach((p, i) => RUNV.ord[p.k] = i); el.innerHTML = `<b style="font:400 24px 'Black Han Sans';color:var(--yel)">🏃 실시간 순위</b><div class="sm2" style="margin:4px 0 8px">골인 ${fins.length} / ${P.length}명</div>` + L.slice(0, 12).map((p, i) => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff14;font:400 ${i < 3 ? 22 : 18}px 'Black Han Sans'"><span style="width:2.2em;color:${i < 3 ? 'var(--yel)' : '#fff'}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><i class="dot" style="background:${E(p.color)}"></i><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(p.name)}</span><span class="sm2">${p.done ? '🏁' : (p.combo >= 2 ? '⚡' + p.combo + ' ' : '') + Math.floor(p.d) + 'm'}</span></div>`).join('') + (L.length > 12 ? `<div class="sm2" style="margin-top:6px">외 ${L.length - 12}명</div>` : '') + (P.length ? '' : '<p class="msg">폰 연결을 기다리는 중…</p>'); } }
     RUNV.raf = requestAnimationFrame(lp);
@@ -222,7 +222,7 @@ function render() {
   const st = S.stage || { view: 'lobby' }, s = S.session;
   let v = st.view || 'lobby';
   if (v === 'game' && !s) v = 'lobby';
-  const k = v + '|' + (s ? s.id + s.status : '') + '|' + (st.step != null ? st.step : '') + '|' + (st.game || '') + '|' + (st.id || '') + '|' + (st.race ? 1 : 0) + '|' + (st.gal ? 1 : 0) + '|' + (st.pr || '') + '|' + JSON.stringify(st.gl || '').length;
+  const k = v + '|' + (s ? s.id + s.status : '') + '|' + (st.step != null ? st.step : '') + '|' + (st.game || '') + '|' + (st.id || '') + '|' + (st.race ? 1 : 0) + '|' + (st.galOff || '') + '|' + (st.pr || '') + '|' + JSON.stringify(st.gl || '').length;
   $('#pz').hidden = !(v === 'game' && s && s.status === 'paused');
   if (k === key) { if (v === 'lobby') lobbyCounts(); else if (v === 'intro' && $('#pc')) $('#pc').textContent = S.players; return; }
   setTimeout(() => fitMain(true), 60); setTimeout(() => fitMain(true), 600);
@@ -326,7 +326,7 @@ function game(st, s) {
     $('#m').innerHTML = `<div class="gtitle">${E(g.n)}</div><div class="huge" style="font-size:clamp(60px,9vw,130px)">종료!</div>` + (U ? `<div style="max-width:900px;margin:0 auto;width:100%"><table class="rk"><tbody>${U.map((u, i) => `<tr><td class="big1" style="color:${i === 0 ? 'var(--yel)' : '#fff'}">${i + 1}위</td><td class="big1" style="color:${E(u.color)}">${E(u.name)}</td><td class="n">★ ${u.n || 0}개</td></tr>`).join('')}</tbody></table><p class="gdesc" style="text-align:center">선생님이 결과를 확정하면 점수가 더해져요</p></div>` : `<p class="gdesc">결과를 집계하고 있어요</p>`); return; }
   if (s.status === 'confirmed') { result(st, s); return; }
   GALD.on = false;
-  if ((st || {}).gal && !g.team && !(TB.NEED[g.id] || {}).tv) { galView(g, s); return; }
+  if (!(s && (st || {}).galOff === s.id) && !g.team && !(TB.NEED[g.id] || {}).tv) { galView(g, s); return; } // 갤러리는 기본으로 켜져 있어요 (선생님이 이번 게임만 숨길 수 있음)
   $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(36px,4vw,60px)">${E(g.n)}</div><div id="gv"></div><div class="meta"><span>남은 시간 <b id="gl">-</b></span><span>제출 <b id="gs">0</b> / ${S.players}</span></div>`;
   if (g.team) { $('#gv').innerHTML = '<canvas id="arena"></canvas>'; drawArena(); }
   else $('#gv').innerHTML = '<div class="race" id="race"></div>';
@@ -337,7 +337,7 @@ const GALD = { on: false, slots: [], pids: [], frames: {} };
 function galView(g, s) {
   GALD.on = true; GALD.frames = {};
   $('#m').innerHTML = `<div class="gal"><div class="gtop"><div class="gguide"><div class="gname">${E(g.n)}</div><div class="grule">${TB.md(g.d)}</div>
-    <div class="gstat"><span>남은 시간 <b id="gl">-</b></span><span>기록 낸 학생 <b id="gs">0</b> / ${S.players}</span></div><div class="gment" id="gment">📱 아래는 지금 게임 중인 친구들의 화면이에요 · 10초마다 바뀌어요</div></div>
+    <div class="gstat"><span>남은 시간 <b id="gl">-</b></span><span>기록 낸 학생 <b id="gs">0</b> / ${S.players}</span></div><div class="gment" id="gment">📱 아래는 지금 게임 중인 친구들의 화면이에요 · 학생은 랜덤으로 5초마다 바뀌어요</div></div>
     <div class="gtop5"><h2>실시간 TOP 5</h2><div id="gtop"></div></div></div><div class="gtiles" id="gtiles"></div></div>`;
   galLayout(); galSet(GALD.pids);
 }
@@ -363,7 +363,7 @@ function galFrame(p) { const sl = GALD.slots.find(x => x.pid && x.pid === p.pid)
 function galTick(s, left, pre) {
   const gl = $('#gl'), gs = $('#gs'), gm = $('#gment'); if (!gl) return;
   if (pre > 0 && s.status === 'playing') { gl.textContent = '시작 ' + Math.ceil(pre / 1000); gm.textContent = '곧 시작해요! 준비하세요 🙌'; }
-  else { gl.textContent = Math.max(0, left / 1000).toFixed(0) + '초'; gl.style.color = left < 5000 ? 'var(--red)' : ''; if (s.status === 'paused') gm.textContent = '⏸ 잠깐 멈췄어요. 선생님이 다시 시작할 때까지 기다려요'; else if (/곧 시작|멈췄/.test(gm.textContent)) gm.textContent = '📱 아래는 지금 게임 중인 친구들의 화면이에요 · 10초마다 바뀌어요'; }
+  else { gl.textContent = Math.max(0, left / 1000).toFixed(0) + '초'; gl.style.color = left < 5000 ? 'var(--red)' : ''; if (s.status === 'paused') gm.textContent = '⏸ 잠깐 멈췄어요. 선생님이 다시 시작할 때까지 기다려요'; else if (/곧 시작|멈췄/.test(gm.textContent)) gm.textContent = '📱 아래는 지금 게임 중인 친구들의 화면이에요 · 학생은 랜덤으로 5초마다 바뀌어요'; }
   gs.textContent = s.submitted;
   const top = Object.entries(live).filter(([, v]) => v.n).sort((a, b) => b[1].s - a[1].s).slice(0, 5), tc = v => (S.teams.find(t => t.idx === v.t) || { color: '#888', name: '' });
   $('#gtop').innerHTML = top.length ? top.map(([, v], i) => `<div class="g5"><b class="r${i}">${i + 1}</b><span class="nm">${E(v.n)}</span>${S.teams.length > 1 ? `<span class="tm" style="color:${E(tc(v).color)}">${E(tc(v).name)}</span>` : ''}<span class="sc">${Math.round(v.s)}</span></div>`).join('') : '<p class="msg">점수가 들어오면 여기에 나와요</p>';
