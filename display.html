@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612011708">
+<link rel="stylesheet" href="style.css?v=202612011745">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -97,9 +97,10 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612011708"></script>
-<script src="games.js?v=202612011708"></script>
-<script src="api.js?v=202612011708"></script>
+<script src="config.js?v=202612011745"></script>
+<script src="games.js?v=202612011745"></script>
+<script src="bgm.js?v=202612011745"></script>
+<script src="api.js?v=202612011745"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -108,39 +109,12 @@ let S = null, view = '', key = '', live = {}, liveSid = null, star = null, drawD
 const team = i => (S.teams.find(t => t.idx === i) || { name: '?', color: '#666' });
 /* 배경음악: 직접 만든 8비트 반주 (전광판에서만 재생) */
 let CHD = null, FUNH = null;
-const BGM = (() => {
-  let ac = null, gain = null, timer = null, step = 0, nt = 0, cur = null, on = false, seed = 1;
-  const f = m => 440 * Math.pow(2, (m - 69) / 12);
-  const T = { up: { bpm: 148, ch: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]] }, tense: { bpm: 166, ch: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]] }, calm: { bpm: 112, ch: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]] } };
-  const tone = (type, fr, t, d, v) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = fr; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(gain); o.start(t); o.stop(t + d + .03); };
-  let nb = null; const noise = (t, d, v, hp) => { if (!nb) { nb = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate); const a = nb.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; } const s = ac.createBufferSource(), g = ac.createGain(), fl = ac.createBiquadFilter(); fl.type = 'highpass'; fl.frequency.value = hp; s.buffer = nb; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(fl).connect(g).connect(gain); s.start(t); s.stop(t + d + .02); };
-  const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
-  let mel = [];
-  const sched = () => {
-    if (!cur) return; const tr = T[cur], sp = 60 / tr.bpm / 4;
-    while (nt < ac.currentTime + .15) {
-      const bar = Math.floor(step / 16) % 4, st = step % 16, ch = tr.ch[bar];
-      if (st === 0 && bar === 0) { mel = []; for (let b = 0; b < 4; b++) { const row = []; for (let i = 0; i < 16; i++) row.push(i % 2 === 0 && rnd(10) < 7 ? tr.ch[b][rnd(3)] + 12 + (rnd(4) === 0 ? 12 : 0) : 0); mel.push(row); } }
-      if (st % 4 === 0) tone('triangle', f(ch[0] - 24), nt, sp * 3.2, .34);
-      if (st % 8 === 4) tone('triangle', f(ch[2] - 24), nt, sp * 1.5, .22);
-      tone('square', f(ch[st % 3] + (st >= 8 ? 12 : 0)), nt, sp * .8, .035);
-      if (mel[bar] && mel[bar][st]) tone('square', f(mel[bar][st]), nt, sp * 1.8, .07);
-      if (st % 8 === 0) tone('sine', 110, nt, .12, .5);
-      if (st % 8 === 4) noise(nt, .12, .25, 1200);
-      if (st % 2 === 1) noise(nt, .04, .08, 7000);
-      nt += sp; step++;
-    }
-  };
-  return {
-    get on() { return on; },
-    enable() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (!gain) { gain = ac.createGain(); gain.gain.value = .5; gain.connect(ac.destination); } on = true; } catch (e) { on = false; } },
-    disable() { on = false; this.stop(); },
-    play(kind, sd) { if (!on || !ac) return; if (cur === kind) return; this.stop(); cur = kind; seed = sd || 7; step = 0; nt = ac.currentTime + .05; timer = setInterval(sched, 40); },
-    stop() { cur = null; clearInterval(timer); timer = null; },
-    jingle() { if (!on || !ac) return; const t = ac.currentTime + .05; [72, 76, 79, 84].forEach((m, i) => tone('square', f(m), t + i * .12, .25, .09)); tone('square', f(88), t + .5, .6, .09); }
-  };
-})();
-const bgmLbl = () => { $('#bgmb').textContent = BGM.on ? '♪ 음악 끄기' : '♪ 음악 켜기'; };
+/* 배경음악: 게임마다 다른 곡 (bgm.js에서 악보 설정으로 직접 만들어요) */
+const BGM = { get on() { return BGM2.on; }, enable() { BGM2.enable(); }, disable() { BGM2.disable(); }, play(id, sd) { BGM2.play(id, sd); }, stop(fd) { BGM2.stop(fd); }, jingle() { BGM2.jingle(); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) BGM.stop(.2); else { key = ''; try { render(); } catch (e) {} } });
+addEventListener('pagehide', () => BGM.stop(0.05));
+const bgmLbl = () => { $('#bgmb').textContent = !BGM.on ? '♪ 음악 켜기' : BGM2.blocked ? '♪ 화면을 한 번 누르면 음악이 나와요' : '♪ 음악 끄기'; };
+setInterval(() => { try { bgmLbl(); } catch (e) {} }, 1500);
 $('#bgmb').onclick = e => { e.stopPropagation(); if (BGM.on) { BGM.disable(); try { localStorage.setItem('stg_bgm', '0'); } catch (er) {} } else { BGM.enable(); try { localStorage.removeItem('stg_bgm'); } catch (er) {} key = ''; render(); } bgmLbl(); };
 let bgmWant = true; try { bgmWant = localStorage.getItem('stg_bgm') !== '0'; } catch (er) {}
 if (bgmWant) { BGM.enable(); bgmLbl(); const kick = () => { if (!BGM.on && localStorage.getItem('stg_bgm') === '0') return; BGM.enable(); bgmLbl(); key = ''; render(); }; document.addEventListener('pointerdown', kick, { once: true }); document.addEventListener('keydown', kick, { once: true }); }
@@ -175,7 +149,7 @@ function runLoop() {
     const keys = Object.keys(live).filter(k => live[k].n).sort();
     const P = keys.map(k => { const v = live[k], done = v.s >= 1000 || v.fin, q = v.f ? TB.runPos(v.f, sn) : { d: Math.min(FIN, v.s) };
       const tg = done ? FIN : Math.min(FIN, q.d), cur = RUNV.pos[k] == null ? tg : RUNV.pos[k], df = tg - cur, np = Math.abs(df) > 12 ? tg : cur + df * (Math.abs(df) > 2 ? .3 : .15); RUNV.pos[k] = np;
-      return { k, name: v.n, color: S.teams.length === 1 ? hcol(v.n) : team(v.t).color, d: np, air: done ? 0 : q.air, stun: !done && q.stun, combo: done ? 0 : q.cb, run: !done && q.run, roll: !done && q.roll, fly: !done && q.fly, sw: !done && q.sw && !q.air, ex: !done && q.ex, it: done ? '' : q.it, done, sc: v.s }; });
+      return { k, name: v.n, color: S.teams.length === 1 ? hcol(v.n) : team(v.t).color, d: np, air: done ? 0 : q.air, stun: !done && q.stun, combo: done ? 0 : q.cb, run: !done && q.run, roll: !done && q.roll, fly: !done && q.fly, sw: !done && q.sw && !q.air, ex: !done && q.ex, it: done ? '' : q.it, ln: q.ln == null ? 1 : q.ln, ef: done ? '' : q.ef, done, sc: v.s }; });
     const fins = P.filter(p => p.done).sort((a, b) => b.sc - a.sc); fins.forEach((p, i) => p.rank = i + 1);
     TB.runDraw(cv, RUNV.rc, P, t, RUNV.cam);
     P.forEach(p => { const v = live[p.k]; p.rd = v && v.f ? TB.runPos(v.f, sn).d : p.d; });
@@ -255,7 +229,12 @@ function render() {
   if (s && s.id !== liveSid) { live = {}; liveSid = s.id; star = null; }
   miniQR(v !== 'lobby' && v !== 'intro' && v !== 'practice' && v !== 'fun');
   cancelAnimationFrame(RC.raf); cancelAnimationFrame(RUNV.raf);
-  if (v === 'game' && s && (s.status === 'playing' || s.status === 'paused')) { const g0 = TB.byId(s.game); if (s.status === 'paused') BGM.stop(); else BGM.play(g0 && (g0.kind === 'tense' || g0.id === 'kart' || g0.id === 'run' || g0.id === 'bomb') ? 'tense' : 'up', (s.seed % 9973) + 1); } else if (v === 'fun') { BGM.stop(); BGM.play(st.mode === 'pinball' ? 'up' : 'tense', (st.seed % 9973) + 1); } else { if (BGM.on && (v === 'result' || v === 'ceremony') && pv !== v) BGM.jingle(); BGM.stop(); }
+  /* 음악 규칙: 게임 소개·진행 = 그 게임의 곡, 일시정지 = 멈춤, 미니게임 = fun, 결과 = 짧은 팡파르 뒤 조용히, 시상식 = party, 그 밖(대기·추첨·연습) = 조용히 */
+  if (v === 'intro' && st.game) BGM.play(st.game, 1);
+  else if (v === 'game' && s && s.game && s.status === 'playing') BGM.play(s.game, (s.seed % 9973) + 1);
+  else if (v === 'fun') BGM.play('fun', (st.seed % 9973) + 1);
+  else if (v === 'ceremony') { if (BGM.on && pv !== v) BGM.jingle(); BGM.play('party', 1); }
+  else { if (BGM.on && v === 'result' && pv !== v) BGM.jingle(); BGM.stop(); }
   ({ lobby, intro, game, result, total, ceremony, draw, groups, practice, fun, end: endView }[v] || lobby)(st, s);
 }
 function drawQR(el, size) { const url = joinURL(code); el.innerHTML = ''; try { new QRCode(el, { text: url, width: size, height: size, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { el.textContent = 'QR 오류'; } }
@@ -401,7 +380,7 @@ function tick() {
   $('#gs').textContent = s.submitted;
   const st0 = S.stage || {}, g1 = TB.byId(s.game);
   if (g1.id === 'run') { if (!$('#rcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(22vw,300px);gap:14px;height:calc(100vh - 170px)"><div style="position:relative"><canvas id="rcv" style="width:100%;height:100%;display:block;border-radius:18px;background:#1b1535"></canvas></div><div class="pnl" id="rrk" style="overflow:hidden"></div></div>`; runLoop(); } return; }
-  if (!g1.team && (st0.race || g1.id === 'kart')) { if (!$('#rc')) { gv.innerHTML = `<div style="font:400 30px 'Black Han Sans';color:#ffd23f;margin-bottom:8px;text-align:center">${g1.id === 'kart' ? '🏁 모두 함께 레이스! 먼저 골인한 순서대로 순위' : S.teams.length === 1 ? '🏁 TOP 5 레이스' : '🏁 모둠 레이스'}</div><canvas id="rc"></canvas>`; raceLoop(raceRows); } return; }
+  if (!g1.team && (st0.race || g1.id === 'kart')) { if (!$('#rc')) { gv.innerHTML = `<div style="font:400 30px 'Black Han Sans';color:#ffd23f;margin-bottom:8px;text-align:center">${g1.id === 'kart' ? '🏎 각자 자기 코스를 혼자 달려요 · 지금 몇 m까지 왔는지 (빨리 골인할수록 높은 기록)' : S.teams.length === 1 ? '🏁 TOP 5 레이스' : '🏁 모둠 레이스'}</div><canvas id="rc"></canvas>`; raceLoop(raceRows); } return; }
   if ($('#rc')) { cancelAnimationFrame(RC.raf); gv.innerHTML = '<div class="race" id="race"></div>'; }
   const race = $('#race'); if (!race) return;
   const top = Object.values(live).filter(v => v.n).sort((a, b) => b.s - a.s).slice(0, 5);
