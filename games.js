@@ -6,6 +6,7 @@ TB.COLS = ['#ff5a5f', '#3d8bff', '#ffb020', '#2fd18b', '#b36bff', '#ff4fa3', '#2
 TB.md = s => TB.esc(s).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>').replace(/([^\s>])([.!?])(<\/mark>)?\s+/g, '$1$2$3<br>'); // 문장 끝에서만 줄바꿈 ("? 상자"처럼 앞이 빈칸이면 그대로)
 TB.plain = s => String(s || '').replace(/\*\*/g, '');
 TB.ac = null; TB.sound = true; TB.RUNO = null; TB.MYPID = null; TB.LUCK = null;
+TB.vib = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
 TB.hcol = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return TB.COLS[h % 12]; };
 try { TB.sound = localStorage.getItem('stg_sound') !== '0'; } catch (e) {}
 TB.tilt = !(window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) ? 'na' : 'ask'; // 'na' 권한 필요 없음(안드로이드 등), 'ask' 아직, 'granted', 'denied'
@@ -237,20 +238,25 @@ TB.G = [
 { id: 'mole', n: '두더지', cat: '순발력', icon: 'tap', kind: 'speed', est: 3, dur: 20, d: '튀어나오는 **두더지를 빠르게 잡기!** 갈색 두더지 +1, **금빛 두더지 +2**, **폭탄 두더지는 누르면 -2**. 갈수록 **빨라지고 여러 마리**가 나와요. 빈 구멍은 눌러도 괜찮아요', run(c) {
   let n = 0, k = 0, combo = 0; const base = [560, 460, 380][c.lv - 1], dur = c.D || 20, t0 = performance.now();
   TB.shell(c, `<b>갈색 +1</b> · <b style="color:#ffd23f">금빛 +2</b> · <b style="color:#ff5a5f">폭탄은 누르지 마세요 -2</b>`,
-    `<div class="gs-sub" id="m">속도 1단계</div><div class="cells c3" id="hb" style="width:100%;position:relative">${'<button class="hole" aria-label="구멍"><i class="mole"></i></button>'.repeat(9)}</div>`);
+    `<div class="gs-big" id="mv" style="font-size:clamp(34px,10vw,52px)">0</div><div class="gs-sub" id="m" style="margin-top:-6px">속도 1단계</div><div class="cells c3" id="hb" style="width:100%;position:relative;touch-action:manipulation">${'<button class="hole" aria-label="구멍" style="touch-action:manipulation"><i class="mole" style="pointer-events:none"></i></button>'.repeat(9)}</div>`);
   const hb = c.$('#hb'), hs = [...c.ar.querySelectorAll('.hole')];
-  const pt = (h, t, col) => { const r = h.getBoundingClientRect(), b = hb.getBoundingClientRect(); c.float(hb, r.left - b.left + r.width / 2 - 14, r.top - b.top + 4, t, col); };
+  const pt = (h, t, col) => { const r = h.getBoundingClientRect(), b = hb.getBoundingClientRect(); c.float(hb, r.left - b.left + r.width / 2 - 22, r.top - b.top - 4, t, col); const f = hb.lastElementChild; if (f && f.classList.contains('gs-float')) { f.style.fontSize = '46px'; f.style.zIndex = 5; } };
   hs.forEach(h => h.onpointerdown = e => {
     e.preventDefault(); if (c.paused()) return;
-    if (!h.classList.contains('up')) { h.classList.add('shake'); setTimeout(() => h.classList.remove('shake'), 220); return; }   // 빈 구멍: 감점 없음
-    const kind = h.dataset.k; h.classList.remove('up'); h.classList.add('hit'); setTimeout(() => h.classList.remove('hit'), 150);
-    if (kind === 'b') { n -= 2; combo = 0; pt(h, '-2', '#ff5a5f'); c.fb('💣 폭탄! -2', 'bad'); navigator.vibrate && navigator.vibrate(120); TB.tone(150, .25); }
-    else { const v = kind === 'g' ? 2 : 1; n += v; combo++; pt(h, '+' + v, kind === 'g' ? '#ffd23f' : '#2fd18b'); TB.tone(kind === 'g' ? 1200 : 880, .06);
-      if (combo % 5 === 0) { n += 1; c.fb(`🔥 ${combo}연속! 보너스 +1`, 'gold'); } else if (kind === 'g') c.fb('✨ 금빛 두더지 +2', 'gold'); }
-    c.score(n, n + '점');
+    // 들어가는 중인 두더지도 0.3초 동안은 잡은 걸로 인정 (손이 조금 늦어도 OK)
+    const live = h.classList.contains('up') || (!h._got && performance.now() < (h._grace || 0));
+    if (!live) { h.classList.add('shake'); setTimeout(() => h.classList.remove('shake'), 220); return; }   // 빈 구멍: 감점 없음
+    const kind = h.dataset.k; h._got = 1; h._grace = 0; h._tok = (h._tok || 0) + 1; h.classList.remove('up'); h.classList.add('hit'); setTimeout(() => h.classList.remove('hit'), 180);
+    if (kind === 'b') { n -= 2; combo = 0; pt(h, '-2', '#ff5a5f'); c.fb('💣 폭탄! -2', 'bad'); TB.vib([90, 40, 90]); TB.tone(150, .25); }
+    else { const v = kind === 'g' ? 2 : 1; n += v; combo++; pt(h, '+' + v, kind === 'g' ? '#ffd23f' : '#2fd18b'); TB.vib(kind === 'g' ? 60 : 35); TB.tone(kind === 'g' ? 1200 : 880, .06);
+      if (combo % 5 === 0) { n += 1; c.fb(`🔥 ${combo}연속! 보너스 +1`, 'gold'); } else c.fb(kind === 'g' ? '✨ 금빛 두더지 +2' : '잡았다! +1', kind === 'g' ? 'gold' : 'good'); }
+    c.$('#mv').textContent = n; c.score(n, n + '점');
   });
-  const pop = ms => { const free = hs.filter(h => !h.classList.contains('up')); if (!free.length) return; const h = free[c.ri(free.length)], late = performance.now() - t0 > 5000, r = c.r();
-    h.dataset.k = late && r < .14 ? 'b' : r > .86 ? 'g' : 'n'; h.classList.add('up'); c.after(() => { if (h.classList.contains('up') && h.dataset.k !== 'b') combo = 0; h.classList.remove('up'); }, ms * 1.15 + 160); };
+  // 구멍마다 번호표(_tok)를 둬서, 예전 타이머가 새로 나온 두더지를 일찍 숨기지 않게 해요
+  const pop = ms => { const nw = performance.now(), free = hs.filter(h => !h.classList.contains('up') && nw >= (h._grace || 0)); if (!free.length) return; const h = free[c.ri(free.length)], late = nw - t0 > 5000, r = c.r();
+    const tok = h._tok = (h._tok || 0) + 1; h._got = 0; h._grace = 0;
+    h.dataset.k = late && r < .14 ? 'b' : r > .86 ? 'g' : 'n'; h.classList.add('up');
+    c.after(() => { if (h._tok !== tok || !h.classList.contains('up')) return; if (h.dataset.k !== 'b') combo = 0; h._grace = performance.now() + 300; h.classList.remove('up'); }, Math.max(520, ms * 1.15 + 160)); };
   const tick = () => { if (c.over()) return; if (c.paused()) { c.after(tick, 150); return; } k++; const cnt = k <= 12 ? 1 : k <= 26 ? 2 : 3, ms = Math.max(cnt > 1 ? 340 : 240, base * Math.pow(.96, k)); for (let i = 0; i < cnt; i++) pop(ms); c.$('#m').textContent = `속도 ${1 + Math.floor(k / 8)}단계 · 한 번에 ${cnt}마리`; c.after(tick, ms); };
   c.after(tick, 300); c.time(dur, () => c.done(n, n + '점'));
 } },
