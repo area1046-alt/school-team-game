@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021020">
+<link rel="stylesheet" href="style.css?v=202612021038">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,10 +157,10 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612021020"></script>
-<script src="games.js?v=202612021020"></script>
-<script src="scripts.js?v=202612021020"></script>
-<script src="api.js?v=202612021020"></script>
+<script src="config.js?v=202612021038"></script>
+<script src="games.js?v=202612021038"></script>
+<script src="scripts.js?v=202612021038"></script>
+<script src="api.js?v=202612021038"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -437,7 +437,7 @@ async function openEvent(id) {
   if (CH) CH.close(); API.roster(EV.code, true);
   CH = API.channel(EV.code, {
     mirror: p => { const im = (p.cv || []).find(u => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 200000); if (p.pid) GTH[p.pid] = { img: im || (GTH[p.pid] || {}).img, at: Date.now() }; },
-    live: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } live[p.pid] = { t: R.t, s: Math.max(-1e5, Math.min(1e5, +p.s || 0)), n: R.n, at: Date.now(), fin: p.fin ? 1 : 0 }; },
+    live: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } live[p.pid] = { t: R.t, s: Math.max(-1e5, Math.min(1e5, +p.s || 0)), n: R.n, at: Date.now(), fin: p.fin ? 1 : 0, f: p.f && typeof p.f === 'object' ? p.f : (live[p.pid] || {}).f }; },
     funres: p => { FUNRES = p; const f = $('#fres'); if (f) { f.innerHTML = funResHtml(p); const b = f.querySelector('#fcp'); if (b) b.onclick = () => { navigator.clipboard.writeText(p.order.map((n, i) => `${i + 1}. ${n}`).join('\n')); API.toast('복사했어요'); }; } },
     tilt: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } tilts[p.pid] = { t: unitOf(p.pid, R.t), x: Math.max(-1, Math.min(1, +p.x || 0)), y: Math.max(-1, Math.min(1, +p.y || 0)), at: Date.now() }; }
   }, s => { chOK = s === 'SUBSCRIBED'; }, { tv: 1 });
@@ -453,7 +453,7 @@ function drawConn() { const d = $('#cdot'), t = $('#ctx'), u = $('#cupd'); if (!
   else { d.style.background = 'var(--green)'; t.textContent = '✔ 실시간 연결됨'; t.title = ''; }
   u.textContent = age == null ? '' : age < 3 ? '· 방금 갱신' : `· ${age}초 전 갱신`; }
 setInterval(drawConn, 1000);
-const ALLDONE = {};
+const ALLDONE = {}, LUCKR = {};
 async function refresh() {
   if (!EV) return;
   try { ST = await API.state(EV.code); LASTOK = Date.now(); } catch (e) { drawConn(); return; }
@@ -463,7 +463,12 @@ async function refresh() {
   // 시간이 끝나면 서버에 종료 알리기
   if (s && s.status === 'playing' && API.now() > s.end + 1200 && !autoClosed[s.id]) { autoClosed[s.id] = 1; try { await API.rpc('stg_close', { p_session: s.id }); ping(); ST = await API.state(EV.code); } catch (e) {} }
   // 모두 끝나면 자동 종료: ① 참가한 학생 모두 기록을 냈거나 ② 기록을 낸 학생이 있고, 아직 게임 중인 학생이 4초 넘게 아무도 없을 때 (팀 게임은 제외)
-  if (s && s.status === 'playing' && !autoClosed[s.id] && !TB.byId(s.game).team && API.now() > s.start + 3000) {
+  // 🎱 운빨 핀볼: 서버가 점수를 정하고, 그 결과를 3초마다 모두에게 보내요 (늦게 연 화면도 같은 결과)
+  if (s && s.game === 'luck' && (s.status === 'playing' || s.status === 'paused')) {
+    if (!LUCKR[s.id]) { LUCKR[s.id] = 'wait'; try { const r = await API.rpc('stg_luck_roll', { p_session: s.id }), one = (ST.teams || []).length <= 1; LUCKR[s.id] = (r || []).map(q => ({ pid: q.pid, n: q.n, slot: q.slot, c: one ? TB.hcol(q.n) : team(q.t).color })); } catch (e) { delete LUCKR[s.id]; API.toast(API.err(e)); } }
+    if (Array.isArray(LUCKR[s.id]) && CH && Date.now() - (LUCKR.at || 0) > 3000) { LUCKR.at = Date.now(); CH.send('luck', { sid: s.id, rolls: LUCKR[s.id] }); }
+  }
+  if (s && s.status === 'playing' && !autoClosed[s.id] && !TB.byId(s.game).team && s.game !== 'luck' && API.now() > s.start + 3000) {
     const sub = s.submitted || 0, tot = ST.players || 0, now = Date.now(), still = Object.values(live).filter(v => !v.fin && v.at && now - v.at < 5000).length;
     if (sub > 0 && still === 0) ALLDONE[s.id] = ALLDONE[s.id] || now; else delete ALLDONE[s.id];
     if ((tot > 0 && sub >= tot) || (ALLDONE[s.id] && now - ALLDONE[s.id] > 4000)) { autoClosed[s.id] = 1; try { await API.rpc('stg_close', { p_session: s.id }); ping(); ST = await API.state(EV.code); API.toast('모두 끝나서 게임을 자동으로 종료했어요'); } catch (e) { delete autoClosed[s.id]; } }
@@ -471,6 +476,9 @@ async function refresh() {
   syncStep(); renderAll();
 }
 setInterval(() => { if (EV && !$('#v-con').hidden) refresh(); }, 2000);
+/* 우리반 달리기: 1초마다 모든 주자 상태를 묶어서 학생 폰에 보내요 (폰 화면에도 친구들이 같이 달리게) */
+let RUNSAT = 0; setInterval(() => { const s = ST && ST.session; if (!CH || !s || s.game !== 'run' || s.status !== 'playing' || Date.now() - RUNSAT < 1000) return; RUNSAT = Date.now(); const one = (ST.teams || []).length <= 1;
+  CH.send('runs', { sid: s.id, at: Date.now(), P: Object.entries(live).filter(([, v]) => v.n && Date.now() - v.at < 15000).slice(0, 60).map(([k, v]) => ({ k, n: v.n, c: one ? TB.hcol(v.n) : team(v.t).color, f: v.f || null, s: v.s, fin: v.fin || (v.s >= 1000 ? 1 : 0) })) }); }, 250);
 setInterval(() => { if (EV && !$('#v-con').hidden) { renderLive(); simTick(); const s = ST && ST.session, lb = $('#lbt'); if (lb && s) { const l = s.status === 'paused' ? (s.left || 0) : Math.max(0, (s.end - API.now()) / 1000); const la = $('#lba'); if (la) la.textContent = Object.values(live).filter(v => v.at && Date.now() - v.at < 6000).length; const ls = $('#lbs'); if (ls) ls.textContent = s.submitted;
       lb.textContent = (API.now() < s.start ? '준비 ' + Math.ceil((s.start - API.now()) / 1000) : Math.ceil(l)) + '초'; } } }, 500);
 
@@ -853,7 +861,7 @@ function renderProg() {
   <label class="f" for="pmood">분위기</label><select id="pmood">${[['fun', '가볍게 웃고 즐기는 분위기'], ['compete', '경쟁과 승부 중심'], ['coop', '협동과 단합 중심'], ['party', '신나고 역동적인 축제 분위기']].map(([v, n]) => `<option value="${v}" ${progCfg.mood === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
   <div class="row" style="margin-top:12px"><button class="pri" id="pauto">자동 편성</button><button id="pfit" ${over ? '' : 'disabled'}>시간 맞추기</button><button class="grn" id="prun" ${P.length ? '' : 'disabled'}>▶ 자동 진행 시작</button></div>
   <p class="sm2" style="margin-top:8px">예상 총 소요 <b style="color:${over ? 'var(--red)' : 'var(--green)'}">${Math.round(total)}분</b> / 목표 ${progCfg.min}분 (오프닝·시상식 10분 포함)${over ? ' · 시간이 넘쳐요' : ''}</p></div>
-  <div class="pnl"><b>진행 순서</b> <span class="sm2">① 오프닝 → 게임들 → ⑨ 시상식 → ⑩ 마무리 · 끌어서 옮기거나 ↑↓로 바꿔요</span><div id="plst" style="margin-top:10px">${P.map((p, i) => { const g = TB.byId(p.id); return `<div class="prow ${RUN && RUN.fp === i + 1 ? 'cur' : ''}" draggable="true" data-i="${i}"><b>${i + 1}</b><span><b>${E(g.n)}</b> <span class="sm2">${E(phaseN[p.phase] || g.cat)} · ${g.est}분</span></span><input type="number" min="5" max="300" value="${p.dur}" data-dur="${i}" aria-label="제한 시간(초)"><select data-lv="${i}" aria-label="난이도"><option value="1" ${p.lv == 1 ? 'selected' : ''}>쉬움</option><option value="2" ${p.lv == 2 ? 'selected' : ''}>보통</option><option value="3" ${p.lv == 3 ? 'selected' : ''}>어려움</option></select><span class="acts"><button data-up="${i}" aria-label="위로">↑</button><button data-dn="${i}" aria-label="아래로">↓</button><button data-rp="${i}" aria-label="교체">교체</button><button data-rm="${i}" aria-label="삭제">✕</button></span></div>`; }).join('') || '<p class="sm2">자동 편성을 누르거나 아래에서 게임을 추가하세요.</p>'}</div>
+  <div class="pnl"><b>진행 순서</b> <span class="sm2">① 오프닝 → 게임들 → ⑨ 시상식 → ⑩ 마무리 · 끌어서 옮기거나 ↑↓로 바꿔요</span><div class="row" style="margin-top:10px;gap:6px;align-items:center"><span class="sm2">난이도 한 번에:</span>${[[1, '쉬움'], [2, '보통'], [3, '어려움']].map(([v, n]) => `<button class="sm ${P.length && P.every(p => p.lv === v) ? 'pri' : ''}" data-alllv="${v}" ${P.length ? '' : 'disabled'}>${n}</button>`).join('')}</div><div id="plst" style="margin-top:10px">${P.map((p, i) => { const g = TB.byId(p.id); return `<div class="prow ${RUN && RUN.fp === i + 1 ? 'cur' : ''}" draggable="true" data-i="${i}"><b>${i + 1}</b><span><b>${E(g.n)}</b> <span class="sm2">${E(phaseN[p.phase] || g.cat)} · ${g.est}분</span></span><input type="number" min="5" max="300" value="${p.dur}" data-dur="${i}" aria-label="제한 시간(초)"><select data-lv="${i}" aria-label="난이도"><option value="1" ${p.lv == 1 ? 'selected' : ''}>쉬움</option><option value="2" ${p.lv == 2 ? 'selected' : ''}>보통</option><option value="3" ${p.lv == 3 ? 'selected' : ''}>어려움</option></select><span class="acts"><button data-up="${i}" aria-label="위로">↑</button><button data-dn="${i}" aria-label="아래로">↓</button><button data-rp="${i}" aria-label="교체">교체</button><button data-rm="${i}" aria-label="삭제">✕</button></span></div>`; }).join('') || '<p class="sm2">자동 편성을 누르거나 아래에서 게임을 추가하세요.</p>'}</div>
   <div class="row" style="margin-top:8px"><select id="padd" style="flex:1">${TB.G.map(g => `<option value="${g.id}">${E(g.n)} (${E(g.cat)})</option>`).join('')}</select><button id="paddb">추가</button></div></div>`;
   const T = $('#t-prog');
   const save = async () => { EV.program = P; const { error } = await SB.from('stg_events').update({ program: P }).eq('id', EV.id); if (error) API.toast(API.err(error)); renderProg(); if (RUN) renderAll(); };
@@ -861,9 +869,10 @@ function renderProg() {
   T.querySelector('#pmin').onchange = e => { progCfg.min = Math.max(15, Math.min(240, +e.target.value || 50)); LS.set('stg_progcfg', progCfg); renderProg(); };
   T.querySelector('#pform').onchange = e => { progCfg.form = e.target.value; LS.set('stg_progcfg', progCfg); };
   T.querySelector('#pmood').onchange = e => { progCfg.mood = e.target.value; LS.set('stg_progcfg', progCfg); };
-  T.querySelector('#pauto').onclick = () => { const go = () => { P.splice(0, P.length, ...autoProgram(progCfg.min, progCfg.form, progCfg.mood)); save(); }; if (P.length) confirmBox('지금 순서를 지우고 새로 편성할까요?', go); else go(); };
+  T.querySelector('#pauto').onclick = () => { const go = async () => { let played = []; try { const { data } = await SB.from('stg_sessions').select('game_id').eq('event_id', EV.id).eq('status', 'confirmed'); played = (data || []).map(x => x.game_id); } catch (e) {} P.splice(0, P.length, ...autoProgram(progCfg.min, progCfg.form, progCfg.mood, played)); save(); }; if (P.length) confirmBox('지금 순서를 지우고 새로 편성할까요?', go); else go(); };
   T.querySelector('#pfit').onclick = () => { let guard = 0; while (programMinutes(P) > progCfg.min && guard++ < 60) { const longest = P.map((p, i) => [p.dur - TB.byId(p.id).dur, i]).sort((a, b) => b[0] - a[0])[0]; if (longest && longest[0] > 0) { P[longest[1]].dur = TB.byId(P[longest[1]].id).dur; continue; } const mid = P.findIndex((p, i) => i > 0 && i < P.length - 1 && p.phase !== 'tense'); P.splice(mid >= 0 ? mid : P.length - 2, 1); } save(); API.toast('시간에 맞게 게임 수를 줄였어요'); };
   T.querySelector('#prun').onclick = () => { RUN = { eid: EV.id, fp: 0, sp: 0 }; sp = 0; saveRun(); setStage({ view: 'lobby' }); renderAll(); API.toast('자동 진행을 시작해요. 오프닝 멘트부터 읽어 주세요 (Space로 다음)'); };
+  T.querySelectorAll('[data-alllv]').forEach(b => b.onclick = () => { const v = +b.dataset.alllv; P.forEach(p => p.lv = v); save(); API.toast(`모든 게임 난이도를 '${b.textContent}'으로 바꿨어요`); });
   T.querySelector('#paddb').onclick = () => { const id = T.querySelector('#padd').value, g = TB.byId(id); P.push({ id, phase: g.kind, dur: g.dur, lv: 2 }); save(); };
   T.onchange = e => { const d = e.target.dataset; if (d.dur != null) { P[+d.dur].dur = Math.max(5, Math.min(300, +e.target.value || 10)); save(); } if (d.lv != null) { P[+d.lv].lv = +e.target.value; save(); } };
   T.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.up != null && +d.up > 0) { const i = +d.up; [P[i - 1], P[i]] = [P[i], P[i - 1]]; save(); } if (d.dn != null && +d.dn < P.length - 1) { const i = +d.dn; [P[i + 1], P[i]] = [P[i], P[i + 1]]; save(); } if (d.rm != null) { P.splice(+d.rm, 1); save(); } if (d.rp != null) { const i = +d.rp; modal(`<h3>무엇으로 바꿀까요?</h3><div class="ggrid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px">${TB.G.map((g, k) => `<button class="gc" style="--gc:${TB.COLS[k % 12]};min-height:70px" data-x="${g.id}"><b>${E(g.n)}</b><span class="cat">${E(g.cat)}</span></button>`).join('')}</div>`, m => m.onclick = ev => { const x = ev.target.closest('[data-x]'); if (!x) return; const g = TB.byId(x.dataset.x); P[i] = { id: g.id, phase: g.kind, dur: g.dur, lv: P[i].lv }; closeModal(); save(); }); } };

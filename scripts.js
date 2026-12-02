@@ -295,7 +295,7 @@ function fillScript(t, v) {
 }
 
 /* 자동 편성: 시간·형태·분위기에 맞춰 게임 고르기 */
-function autoProgram(minutes, form, mood) {
+function autoProgram(minutes, form, mood, played) { // played: 이 행사에서 이미 한 게임 (되도록 뒤로)
   const pick = (ids, n) => ids.filter(id => TB.byId(id)).slice(0, n);
   const pools = {
     warm: ['tap', 'odd', 'ten', 'rub', 'shake'],
@@ -304,7 +304,9 @@ function autoProgram(minutes, form, mood) {
     team: ['star'], all: ['cheer', 'beat', 'gugu'], tense: ['tower', 'meteor', 'kart', 'run', 'quiz']
   };
   const moodBias = { fun: ['shake', 'rub', 'bal', 'cheer', 'rps', 'beat'], compete: ['react', 'num', 'tower', 'kart', 'quiz', 'meteor'], coop: ['star', 'cheer', 'gugu'], party: ['shake', 'cheer', 'beat', 'kart', 'run', 'bal', 'tap'] }[mood] || [];
-  const order = (arr) => [...arr].sort((a, b) => (moodBias.includes(b) ? 1 : 0) - (moodBias.includes(a) ? 1 : 0));
+  const done = new Set(played || []), rnd = {}; Object.values(pools).flat().forEach(id => rnd[id] = Math.random()); // 누를 때마다 새로 섞어요
+  const score = id => rnd[id] + (moodBias.includes(id) ? .45 : 0) - (done.has(id) ? 1 : 0);              // 분위기에 맞으면 조금 앞으로, 이미 한 게임은 뒤로
+  const order = (arr) => [...arr].sort((a, b) => score(b) - score(a));
   const fixed = 10; // 오프닝·접속 5분 + 시상·마무리 5분
   let budget = Math.max(6, minutes - fixed);
   const plan = [];

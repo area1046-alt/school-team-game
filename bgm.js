@@ -65,7 +65,7 @@
     party:  { bpm: 126, root: 62, sc: 'maj', prog: [0, 3, 1, 4, 0, 3, 4, 0], rh: 'x-x-x---x.x.x---', bass: '0.0.2.2.0.0.1.2.', dr: ['x...x.....x.x...', '....x.......x...', 'x.xxx.xxx.xxx.xx'], lead: 'bell', pad: 'organ' }
   };
   const f = m => 440 * Math.pow(2, (m - 69) / 12);
-  let ac = null, master = null, bus = null, timer = null, cur = null, on = false;
+  let ac = null, master = null, bus = null, rvIn = null, timer = null, cur = null, on = false;
   /* 곡 하나 연주기: 도입 4마디 → 본 악절 → 변주 → (반복할 때마다 조금씩 바뀜) */
   /* 긴장 모드 (게임 진행 중): 밝은 음계를 어두운 음계로 바꾸고, 낮은 맥박 베이스와 잘게 쪼갠 하이햇을 더해요.
      남은 시간이 10초 아래면 (urgent) 빨라지고 경고음처럼 높은 음이 깔려요 */
@@ -77,7 +77,7 @@
     const rnd = n => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s % n; };
     const deg = (d, oct = 0) => { const n = sc.length, k = ((d % n) + n) % n, o = Math.floor(d / n); return T.root + sc[k] + 12 * (o + oct); };
     const chord = b => { const d = prog[b % L]; return [deg(d), deg(d + (sc.length > 5 ? 2 : 1)), deg(d + (sc.length > 5 ? 4 : 2))]; };
-    const g = ac.createGain(); g.gain.value = 0.0001; g.connect(bus);
+    const g = ac.createGain(); g.gain.value = 0.0001; g.connect(bus); if (rvIn) g.connect(rvIn);
     const pan = ac.createStereoPanner ? ac.createStereoPanner() : null; if (pan) pan.connect(g);
     // 멜로디 만들기: 화음 안의 음과 이웃 음을 오가며 (곡마다 시드가 달라 모양이 달라요)
     const phrase = (vary) => { const out = []; let p = prog[0] + sc.length; for (let b = 0; b < L; b++) { const row = []; for (let i = 0; i < 16; i++) { const c = T.rh[(i + (vary ? (b % 2) * 2 : 0)) % 16]; if (c === 'x') { const target = prog[b] + sc.length + (sc.length > 5 ? [0, 2, 4] : [0, 1, 2])[rnd(3)]; p += Math.max(-2, Math.min(2, Math.round((target - p) / 2) + rnd(3) - 1)); if (vary && rnd(4) === 0) p += 2; row.push({ n: p, len: 1 + [...T.rh.slice(i + 1)].findIndex(q => q !== '-') }); } else row.push(null); } out.push(row); } return out; };
@@ -85,21 +85,22 @@
     const ns = (() => { const b = ac.createBuffer(1, ac.sampleRate * .4, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; return b; })();
     const out = pan || g;
     const osc = (type, fr, t, d, v, dest = g, cut) => { const o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.value = fr; e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(v, t + .008); e.gain.exponentialRampToValueAtTime(.0001, t + d); let n = o; if (cut) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl); n = fl; } n.connect(e).connect(dest); o.start(t); o.stop(t + d + .05); };
+    const kick = (t, v, f0 = 150) => { const o = ac.createOscillator(), e = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(45, t + .12); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.0001, t + .28); o.connect(e).connect(g); o.start(t); o.stop(t + .3); };
     const noise = (t, d, v, hp, bp) => { const s2 = ac.createBufferSource(), e = ac.createGain(), fl = ac.createBiquadFilter(); fl.type = bp ? 'bandpass' : 'highpass'; fl.frequency.value = hp; s2.buffer = ns; e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.0001, t + d); s2.connect(fl).connect(e).connect(g); s2.start(t); s2.stop(t + d + .02); };
     const lead = (m, t, d) => { const fr = f(m + 12 * (T.oct || 0)), v = .07 * vol;
-      if (T.lead === 'sq') osc('square', fr, t, d, v * .8, out, 3200); else if (T.lead === 'tri') osc('triangle', fr, t, d, v * 1.6, out);
-      else if (T.lead === 'saw') osc('sawtooth', fr, t, d, v * .8, out, 1800); else if (T.lead === 'bell') { osc('sine', fr, t, d * 1.6 + .3, v * 1.3, out); osc('sine', fr * 2.76, t, .25, v * .35, out); }
+      if (T.lead === 'sq') { osc('sawtooth', fr * 1.003, t, d, v * .5, out, 2200); osc('sawtooth', fr * .997, t, d, v * .5, out, 2200); } else if (T.lead === 'tri') osc('triangle', fr, t, d, v * 1.6, out);
+      else if (T.lead === 'saw') { osc('sawtooth', fr * 1.004, t, d, v * .55, out, 1500); osc('sawtooth', fr * .996, t, d, v * .55, out, 1500); } else if (T.lead === 'bell') { osc('sine', fr, t, d * 1.6 + .3, v * 1.3, out); osc('sine', fr * 2.76, t, .25, v * .35, out); }
       else if (T.lead === 'pluck') osc('triangle', fr, t, Math.min(d, .22), v * 1.8, out); else if (T.lead === 'organ') { osc('sine', fr, t, d, v, out); osc('sine', fr * 2, t, d, v * .5, out); osc('sine', fr * 3, t, d, v * .25, out); } };
     const tick = () => {
       while (nt < ac.currentTime + .2) {
         const intro = cyc === 0 && bar < 4, sec = intro ? 'i' : ((Math.floor((bar - (cyc === 0 ? 4 : 0)) / L) % 2) ? 'B' : 'A'), b = bar % L, ch = chord(b), t = nt + (st % 2 ? (T.sw || 0) * spb * 2 : 0);
         // 드럼
         const dk = T.dr[0][st], ds = T.dr[1][st], dh = T.dr[2][st], pc = T.perc || 'std';
-        if (dk !== '.' && (!intro || st % 8 === 0)) { if (pc === 'tom') osc('sine', 90 + (st % 3) * 30, t, .18, (dk === 'x' ? .55 : .3) * vol); else if (pc === 'click') osc('sine', 60, t, .15, .45 * vol); else osc('sine', pc === 'soft' ? 80 : 105, t, .14, (dk === 'x' ? .5 : .28) * vol); }
+        if (dk !== '.' && (!intro || st % 8 === 0)) { if (pc === 'tom') osc('sine', 90 + (st % 3) * 30, t, .18, (dk === 'x' ? .55 : .3) * vol); else if (pc === 'click') osc('sine', 60, t, .15, .45 * vol); else kick(t, (dk === 'x' ? .7 : .4) * vol * (pc === 'soft' ? .7 : 1)); }
         if (ds !== '.' && !intro) { if (pc === 'clap') { noise(t, .09, .22 * vol, 1500, 1); noise(t + .012, .08, .16 * vol, 1500, 1); } else if (pc === 'soft') noise(t, .08, .1 * vol, 2400); else noise(t, .12, (ds === 'x' ? .2 : .1) * vol, 1400); }
         if (dh !== '.') { if (pc === 'click') osc('square', 2400, t, .02, .03 * vol); else noise(t, .035, (dh === 'x' ? .06 : .03) * vol * (sec === 'B' ? 1.3 : 1), 7500); }
         // 베이스
-        const bc = T.bass[st]; if (bc && bc !== '.') { const m = bc === '8' ? ch[0] - 12 : ch[+bc] - 24; osc(T.bpm > 150 ? 'square' : 'triangle', f(m), t, spb * 1.8, (T.bpm > 150 ? .05 : .16) * vol, g, 900); }
+        const bc = T.bass[st]; if (bc && bc !== '.') { const m = bc === '8' ? ch[0] - 12 : ch[+bc] - 24; osc('sawtooth', f(m), t, spb * 1.8, .09 * vol, g, 520); osc('sine', f(m), t, spb * 1.8, .14 * vol); }
         // 화음
         if (T.pad === 'pad' && st === 0) ch.forEach((m, i) => osc('sine', f(m - 12 + (i ? 0 : 12)), t, spb * 15, .045 * vol));
         if (T.pad === 'organ' && st % 8 === 0 && !intro) ch.forEach(m => osc('triangle', f(m - 12), t, spb * 7, .03 * vol));
@@ -121,7 +122,10 @@
   const api = {
     TRACKS, get on() { return on; }, get playing() { return cur ? cur.id : null; },
     get blocked() { return !!(ac && ac.state !== 'running'); },
-    enable() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (!master) { master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination); bus = ac.createGain(); bus.gain.value = 1; bus.connect(master); } on = true; } catch (e) { on = false; } },
+    enable() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (!master) { master = ac.createGain(); master.gain.value = .55; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; master.connect(comp).connect(ac.destination);
+        bus = ac.createGain(); bus.gain.value = 1; bus.connect(master);
+        // 공간감: 짧은 잔향(직접 만든 감쇠 잡음)을 살짝 섞어 소리가 덜 '삑삑'거리게
+        const rv = ac.createConvolver(), len = ac.sampleRate * 1.6, ir = ac.createBuffer(2, len, ac.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); } rv.buffer = ir; rvIn = ac.createGain(); rvIn.gain.value = .22; rvIn.connect(rv).connect(master); } on = true; } catch (e) { on = false; } },
     disable() { on = false; this.stop(.3); },
     /* id: 게임 ID 또는 fun·party. 같은 곡이면 이어서 연주, 다른 곡이면 짧게 겹쳐 바뀌어요 */
     play(id, sd, tense) { if (!on || !ac) return; if (!TRACKS[id]) id = 'fun'; const k = id + ':' + (sd || 0) + ':' + (tense ? 1 : 0); if (cur && cur.key === k) return; if (cur) cur.stop(.7); cur = makeTrack(id, sd, tense); cur.key = k; cur.start(); },

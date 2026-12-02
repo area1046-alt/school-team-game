@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021020">
+<link rel="stylesheet" href="style.css?v=202612021038">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -104,10 +104,10 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612021020"></script>
-<script src="games.js?v=202612021020"></script>
-<script src="bgm.js?v=202612021020"></script>
-<script src="api.js?v=202612021020"></script>
+<script src="config.js?v=202612021038"></script>
+<script src="games.js?v=202612021038"></script>
+<script src="bgm.js?v=202612021038"></script>
+<script src="api.js?v=202612021038"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -147,6 +147,10 @@ function raceDraw(rows, o) {
 }
 /* 우리반 달리기: 폰이 보낸 위치·속도와 서버 시계로 모두의 위치를 계산해 그려요 */
 const RUNV = { raf: 0, pos: {}, yp: {}, cam: { pack: 30 }, seed: 0, rc: null, rk: 0 };
+let LUCKD = null, LUCKRAF = 0;
+function luckLoop() { cancelAnimationFrame(LUCKRAF); const lp = () => { const cv = $('#lcv'); if (!cv || !S || !S.session) return; const s = S.session;
+  const plan = LUCKD && LUCKD.sid === s.id ? (LUCKD.plan = LUCKD.plan || TB.luckPlan(LUCKD.rolls, s.duration || 30)) : [];
+  TB.luckDraw(cv, plan, (API.now() - s.start) / 1000, null); LUCKRAF = requestAnimationFrame(lp); }; lp(); }
 function runLoop() {
   cancelAnimationFrame(RUNV.raf);
   const lp = () => {
@@ -183,6 +187,7 @@ else {
     ping: refresh,
     live: p => { if (!S || !S.session || p.sid !== S.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(code); return; } const o = live[p.pid] || {}; live[p.pid] = { t: R.t, s: Math.max(-1e5, Math.min(1e5, +p.s || 0)), n: R.n, f: p.f && typeof p.f === 'object' ? p.f : (p.fin ? o.f : null), fin: p.fin ? 1 : 0 }; },
     star: p => { star = p; star.at = Date.now(); },
+    luck: p => { if (p && Array.isArray(p.rolls)) { if (!LUCKD || LUCKD.sid !== p.sid) LUCKD = { sid: p.sid, plan: null, rolls: p.rolls }; } },
     spy: p => { if (Array.isArray(p.pids)) { galSet(p.pids); return; } SPY.pid = p.pid || null; if (!SPY.pid) { $('#spy').hidden = true; $('#spyi').innerHTML = ''; } else { const R = API.RO[SPY.pid]; $('#spy').hidden = false; $('#spyt').textContent = '👀 ' + (R ? R.n : '') + ' 학생 화면 연결 중…'; } },
     mirror: p => { try { if (GALD.on) galFrame(p); else spyShow(p); } catch (e) {} }
   }, st => { DCH = st; }, { tv: 1 }); // 전광판은 전광판 전용 채널(학생 화면·별잡기)도 받아요
@@ -386,14 +391,15 @@ function tick() {
   if (!S) { cdOverlay(0); return; } const s = S.session; if (view !== 'game' || !s || (s.status !== 'playing' && s.status !== 'paused')) { cdOverlay(0); try { BGM2.setUrgent(false); } catch (e) {} return; }
   const left = s.status === 'paused' ? (s.left || 0) * 1000 : s.end - API.now(), pre = s.start - API.now();
   cdOverlay(pre > 0 && s.status === 'playing' ? Math.ceil(pre / 1000) : 0); // 시작 카운트다운: 화면 한가운데 아주 크게
-  try { BGM2.setUrgent(s.status === 'playing' && pre <= 0 && left < 10000); } catch (e) {}
-  if (GALD.on) { galTick(s, left, pre); return; }
+  try { BGM2.setUrgent(s.status === 'playing' && pre <= 0 && left < 10000 && !(TB.byId(s.game) || {}).hideTime); } catch (e) {}
+  if (GALD.on) { galTick(s, left, pre); if ((TB.byId(s.game) || {}).hideTime && pre <= 0) { const g2 = $('#gl'); if (g2) { g2.textContent = '?'; g2.style.color = ''; } } return; } // 7초 게임은 남은 시간을 숨겨요
   const gv = $('#gv'), gl = $('#gl'); if (!gv || !gl) return;
   if (pre > 0 && s.status === 'playing') { if (!gv.dataset.cd) { gv.dataset.cd = 1; cancelAnimationFrame(raf); gv.innerHTML = '<div class="huge" id="cdn"></div>' + (TB.byId(s.game).team ? '<p class="gdesc" style="text-align:center">준비! 큰 화면에서 <b style="color:var(--yel)">우리 팀 구역</b>을 먼저 찾고, 모두 함께 폰을 기울여요</p>' : ''); } $('#cdn').textContent = Math.ceil(pre / 1000); gl.textContent = s.duration + '초'; return; }
   if (gv.dataset.cd) { delete gv.dataset.cd; const g = TB.byId(s.game); gv.innerHTML = g.team ? '<canvas id="arena"></canvas>' : '<div class="race" id="race"></div>'; if (g.team) drawArena(); }
-  gl.textContent = Math.max(0, left / 1000).toFixed(0) + '초'; gl.style.color = left < 5000 ? 'var(--red)' : '';
+  gl.textContent = Math.max(0, left / 1000).toFixed(0) + '초'; gl.style.color = left < 5000 ? 'var(--red)' : ''; if ((TB.byId(s.game) || {}).hideTime) { gl.textContent = '?'; gl.style.color = ''; }
   $('#gs').textContent = s.submitted;
   const st0 = S.stage || {}, g1 = TB.byId(s.game);
+  if (g1.id === 'luck') { if (!$('#lcv')) { gv.innerHTML = `<canvas id="lcv" style="width:100%;height:calc(100vh - 170px);display:block;border-radius:18px"></canvas>`; luckLoop(); } return; }
   if (g1.id === 'run') { if (!$('#rcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(22vw,300px);gap:14px;height:calc(100vh - 170px)"><div style="position:relative"><canvas id="rcv" style="width:100%;height:100%;display:block;border-radius:18px;background:#1b1535"></canvas></div><div class="pnl" id="rrk" style="overflow:hidden"></div></div>`; runLoop(); } return; }
   if (!g1.team && (st0.race || g1.id === 'kart')) { if (!$('#rc')) { gv.innerHTML = `<div style="font:400 30px 'Black Han Sans';color:#ffd23f;margin-bottom:8px;text-align:center">${g1.id === 'kart' ? '🏎 각자 자기 코스를 혼자 달려요 · 지금 몇 m까지 왔는지 (빨리 골인할수록 높은 기록)' : S.teams.length === 1 ? '🏁 TOP 5 레이스' : '🏁 모둠 레이스'}</div><canvas id="rc"></canvas>`; raceLoop(raceRows); } return; }
   if ($('#rc')) { cancelAnimationFrame(RC.raf); gv.innerHTML = '<div class="race" id="race"></div>'; }
