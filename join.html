@@ -6,7 +6,7 @@
 <title>참가하기 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021116">
+<link rel="stylesheet" href="style.css?v=202612021119">
 <style>
 .howto{background:#ffffff0d;border-radius:14px;padding:12px 14px;line-height:1.6;font-weight:700;max-width:30em;margin:0 auto 6px;text-align:center}
 body.calm *{animation:none!important;transition:none!important}
@@ -86,9 +86,9 @@ body{min-height:100dvh;display:flex;flex-direction:column}
 <div class="pz" id="pz" hidden>잠시 멈춤<br><span style="font:600 16px 'Gothic A1';color:#fff">선생님이 다시 시작할 때까지 기다려 주세요</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612021116"></script>
-<script src="games.js?v=202612021116"></script>
-<script src="api.js?v=202612021116"></script>
+<script src="config.js?v=202612021119"></script>
+<script src="games.js?v=202612021119"></script>
+<script src="api.js?v=202612021119"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc, LS = API.LS;
@@ -319,6 +319,7 @@ window.addEventListener('popstate', () => { if (run || prac) { try { history.pus
 function stopRun() { if (run) { run.stop(); run = null; } lockPage(!!prac); }
 
 function onState() {
+  { const ss = S.session; if (ss && ss.game === 'luck' && ss.content && Array.isArray(ss.content.luck) && ss.content.luck.length && (!TB.LUCK || TB.LUCK.sid !== ss.id)) { const one = (S.teams || []).length <= 1; TB.LUCK = { sid: ss.id, rolls: ss.content.luck.map(q => ({ pid: q.pid, n: q.n, slot: q.slot, c: one ? TB.hcol(q.n) : ((S.teams || []).find(t => t.idx === q.t) || {}).color })) }; } } // 핀볼 공 정보: 방송을 놓쳐도 상태 조회로 받아요
   if (S.ended || (S.stage && S.stage.view === 'end')) { try { stopRun(); stopPrac(); } catch (e) {} lockPage(false); if (me) { $('#en1').textContent = `${me.nick} · ${S.teams.length === 1 ? '내 누적 ' + (me.total || 0) + '점' : ((S.teams.find(t => t.idx === me.team) || {}).name || '') + ' 모둠 ' + (+(S.totals[me.team] || 0)) + '점'}`; } else $('#en1').textContent = ''; if ($('#s-end').hidden) { loadMe().then(() => { if (me) $('#en1').textContent = `${me.nick} · ${S.teams.length === 1 ? '내 누적 ' + (me.total || 0) + '점' : ((S.teams.find(t => t.idx === me.team) || {}).name || '') + ' 모둠 ' + (+(S.totals[me.team] || 0)) + '점'}`; }); } show('s-end'); return; }
   if (!me) { if (!picking) renderJoin(); else renderJoin(); return; }
   if (picking) return;
@@ -370,7 +371,7 @@ function play(g, s) {
   const sid = s.id;
   const maxMs = s.status === 'paused' ? (s.left || 0) * 1000 : Math.max(1000, s.end - API.now());
   lockPage(true);
-  TB.MYPID = me && me.pid; TB.LUCK = null;
+  TB.MYPID = me && me.pid; if (!TB.LUCK || TB.LUCK.sid !== s.id) TB.LUCK = null;
   run = TB.run(g, $('#ar'), $('#hT'), $('#hS'), {
     seed: s.seed, lv: s.difficulty, dur: s.duration, maxMs, content: s.content,
     paused: () => !!(cur() && cur().id === sid && cur().status === 'paused'),

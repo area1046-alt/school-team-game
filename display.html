@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021116">
+<link rel="stylesheet" href="style.css?v=202612021119">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -104,10 +104,10 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612021116"></script>
-<script src="games.js?v=202612021116"></script>
-<script src="bgm.js?v=202612021116"></script>
-<script src="api.js?v=202612021116"></script>
+<script src="config.js?v=202612021119"></script>
+<script src="games.js?v=202612021119"></script>
+<script src="bgm.js?v=202612021119"></script>
+<script src="api.js?v=202612021119"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -149,6 +149,7 @@ function raceDraw(rows, o) {
 const RUNV = { raf: 0, pos: {}, yp: {}, cam: { pack: 30 }, seed: 0, rc: null, rk: 0 };
 let LUCKD = null, LUCKRAF = 0;
 function luckLoop() { cancelAnimationFrame(LUCKRAF); const lp = () => { const cv = $('#lcv'); if (!cv || !S || !S.session) return; const s = S.session;
+  if ((!LUCKD || LUCKD.sid !== s.id) && s.content && Array.isArray(s.content.luck) && s.content.luck.length) { const one = S.teams.length <= 1; LUCKD = { sid: s.id, plan: null, rolls: s.content.luck.map(q => ({ pid: q.pid, n: q.n, slot: q.slot, c: one ? TB.hcol(q.n) : ((S.teams.find(t => t.idx === q.t) || {}).color) })) }; }
   const plan = LUCKD && LUCKD.sid === s.id ? (LUCKD.plan = LUCKD.plan || TB.luckPlan(LUCKD.rolls, s.duration || 30)) : [];
   TB.luckDraw(cv, plan, (API.now() - s.start) / 1000, null); LUCKRAF = requestAnimationFrame(lp); }; lp(); }
 function runLoop() {

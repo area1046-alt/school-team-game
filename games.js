@@ -1043,13 +1043,13 @@ TB.G = [
     c.after(() => { k++; lock = 0; show(); }, ok ? (it.x ? 1000 : 400) : 1700); };
   show(); c.time(60, () => c.done(s, `${s}문제 (정답률 ${Math.round(s / Math.max(1, s + w) * 100)}%)`));
 } },
-{ id: 'luck', n: '운빨 핀볼', u: '점', cat: '운', icon: 'star', kind: 'all', est: 2, dur: 30, noAuto: 1, d: '**실력 말고 운!** 모두의 공이 핀볼판에 떨어져요. 어느 칸에 들어갈지는 **완전히 무작위**예요. 양 끝 칸은 **50점 대박**! 폰은 그냥 보고 응원만 하면 돼요', run(c) {
+{ id: 'luck', n: '운빨 핀볼', u: '점', cat: '운', icon: 'star', kind: 'all', est: 2, dur: 30, noAuto: 1, d: '**실력 말고 운!** 모두의 공이 핀볼판에 떨어져요. 어느 칸에 들어갈지는 **완전히 무작위**예요. 양 끝 칸은 **10점 대박**! 떨어진 칸의 점수가 **그대로 내 누적 점수에 더해져요**. 폰은 그냥 보고 응원만 하면 돼요', run(c) {
   // 점수는 서버가 정해요. 폰은 결과를 기다렸다가 내 공이 떨어지는 모습만 보여 줘요 (점수를 보내지 않아요)
   c.ar.innerHTML = `<div style="position:absolute;inset:0;display:flex;flex-direction:column;gap:8px"><div class="gs-goal">🎯 <b style="color:#ffd23f">내 공(노란 테두리)</b>이 어디로 떨어질까요? 전광판도 같이 봐요!</div><canvas id="lcv" style="flex:1;width:100%;min-height:50vh;border-radius:16px;display:block"></canvas><div class="gs-fb" id="lres" style="font:400 26px 'Black Han Sans';min-height:1.4em">두근두근…</div></div>`;
   const cv = c.$('#lcv'); let plan = null, mine = null, said = 0;
   c.every(() => { const L = TB.LUCK; if (!plan && L && Array.isArray(L.rolls)) { plan = TB.luckPlan(L.rolls, c.D || 30); mine = plan.find(b => b.pid === TB.MYPID); }
     const t = c.t0 ? (c.now() - c.t0) / 1000 : 0; TB.luckDraw(cv, plan || [], t, TB.MYPID);
-    if (mine && t >= mine.land && !said) { said = 1; const v = TB.LUCKV[mine.slot]; c.$('#lres').textContent = v >= 50 ? `🎉 대박! ${v}점 칸!` : `${v}점 칸에 쏙!`; c.score(v, v + '점'); TB.tone(v >= 50 ? 1318 : 880, .2); if (v >= 50) try { navigator.vibrate && navigator.vibrate([80, 60, 160]); } catch (e) {} }
+    if (mine && t >= mine.land && !said) { said = 1; const v = TB.LUCKV[mine.slot]; c.$('#lres').textContent = v >= 10 ? `🎉 대박! +${v}점!` : `+${v}점! 누적 점수에 더해져요`; c.score(v, v + '점'); TB.tone(v >= 10 ? 1318 : 880, .2); if (v >= 10) try { navigator.vibrate && navigator.vibrate([80, 60, 160]); } catch (e) {} }
     else if (plan && !mine && !said) { said = 1; c.$('#lres').textContent = '이번 판은 구경만 해요 (나중에 들어왔어요)'; } }, 33);
   c.time(c.D || 30, () => {});
 } }
@@ -1201,12 +1201,12 @@ TB.runDraw = (cv, RC, P, t, cam) => {
 };
 /* ===== 🎱 운빨 핀볼 (중간 게임) =====
    점수는 서버(stg_luck_roll)가 무작위로 정하고, 화면은 그 결과대로 공이 굴러가는 모습을 보여 줘요.
-   공은 핀 8줄을 지나며 오른쪽으로 꺾인 횟수 = 떨어지는 칸 번호 (0~8). 양 끝 칸이 50점! */
-TB.LUCKV = [50, 20, 10, 5, 2, 5, 10, 20, 50];
+   공은 핀 8줄을 지나며 오른쪽으로 꺾인 횟수 = 떨어지는 칸 번호 (0~8). 양 끝 칸이 10점! */
+TB.LUCKV = [10, 6, 4, 2, 1, 2, 4, 6, 10]; // 떨어진 칸 점수가 그대로 누적 점수에 더해져요 (급간을 작게)
 TB.luckPlan = (rolls, dur) => { const n = Math.max(1, rolls.length), gap = Math.min(.6, Math.max(.1, (dur - 10) / n));
   return rolls.map((r, i) => { let h = 0; for (const ch of String(r.pid)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const R = TB.rng(h || 1), moves = [...Array(8)].map((_, k) => k < r.slot ? 1 : 0).sort(() => R() - .5), FALL = 2.7 + R() * 1.5;
     return { ...r, t0: 2.4 + i * gap, land: 2.4 + i * gap + FALL, moves, wob: R() * 2 - 1, hop: [...Array(9)].map(() => .45 + R() * .5), spin: R() < .5 ? -1 : 1 }; }); };
-/* 핀볼 그림: 시간(t)만 보고 그려서 폰·전광판이 똑같이 보여요. 공은 핀에 통통 튀고, 맞은 핀은 번쩍, 50점 칸에 들어가면 폭죽 */
+/* 핀볼 그림: 시간(t)만 보고 그려서 폰·전광판이 똑같이 보여요. 공은 핀에 통통 튀고, 맞은 핀은 번쩍, 10점 칸에 들어가면 폭죽 */
 TB.luckDraw = (cv, plan, t, me) => {
   const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = W * dpr; cv.height = H * dpr; } const x = cv.getContext('2d');
   const RR = (a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); };
@@ -1215,7 +1215,7 @@ TB.luckDraw = (cv, plan, t, me) => {
   const prog = u => u * .55 + u * u * .45; // 갈수록 빨라져요 (중력 느낌)
   const rowT = (b, q) => { const tgt = q / (rows + 1); let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (prog(m) < tgt) lo = m; else hi = m; } return b.t0 + hi * (b.land - b.t0); };
   // 최근 대박 (화면 흔들림·번쩍)
-  let boom = 0; plan.forEach(b => { const d = t - b.land; if (d >= 0 && d < .6 && TB.LUCKV[b.slot] >= 50) boom = Math.max(boom, 1 - d / .6); });
+  let boom = 0; plan.forEach(b => { const d = t - b.land; if (d >= 0 && d < .6 && TB.LUCKV[b.slot] >= 10) boom = Math.max(boom, 1 - d / .6); });
   x.setTransform(dpr, 0, 0, dpr, 0, 0); if (boom && !TB.calm) x.translate(Math.sin(t * 90) * 7 * boom, Math.cos(t * 70) * 5 * boom);
   // 배경: 천천히 도는 빛줄기
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#24185a'); g.addColorStop(1, '#0b0920'); x.fillStyle = g; x.fillRect(-20, -20, W + 40, H + 40);
@@ -1228,10 +1228,10 @@ TB.luckDraw = (cv, plan, t, me) => {
     x.fillStyle = L ? '#fff3b0' : '#ffffff22'; x.beginPath(); x.arc(px, py, br * .75 * (1 + L * .3), 0, 7); x.fill(); x.fillStyle = L ? '#ffd23f' : '#cfc9e6'; x.beginPath(); x.arc(px, py, br * .45, 0, 7); x.fill(); }
   // 칸
   const cnt = Array(9).fill(0), hitT = Array(9).fill(-9); plan.forEach(b => { if (t >= b.land) { cnt[b.slot]++; hitT[b.slot] = Math.max(hitT[b.slot], b.land); } });
-  for (let k = 0; k < 9; k++) { const v = TB.LUCKV[k], hot = v >= 50, sx = slotX(k) - sw / 2 + 2, pul = Math.max(0, 1 - (t - hitT[k]) / .5);
-    x.fillStyle = hot ? `hsla(${(t * 120 + k * 40) % 360},90%,60%,${.25 + .15 * Math.sin(t * 6)})` : v >= 20 ? '#ff7a1a2e' : '#ffffff10'; RR(sx, sy - pul * 6, sw - 4, sh + pul * 6, 8); x.fill();
+  for (let k = 0; k < 9; k++) { const v = TB.LUCKV[k], hot = v >= 10, sx = slotX(k) - sw / 2 + 2, pul = Math.max(0, 1 - (t - hitT[k]) / .5);
+    x.fillStyle = hot ? `hsla(${(t * 120 + k * 40) % 360},90%,60%,${.25 + .15 * Math.sin(t * 6)})` : v >= 6 ? '#ff7a1a2e' : '#ffffff10'; RR(sx, sy - pul * 6, sw - 4, sh + pul * 6, 8); x.fill();
     if (pul) { x.strokeStyle = `rgba(255,255,255,${pul})`; x.lineWidth = 3; RR(sx, sy - pul * 6, sw - 4, sh + pul * 6, 8); x.stroke(); }
-    const fz = Math.max(12, Math.min(28, sw * .38)) * (1 + pul * .35); x.fillStyle = hot ? '#ffd23f' : v >= 20 ? '#ff9a4b' : '#cfc9e6'; x.font = `400 ${fz}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(v, slotX(k), sy + 6);
+    const fz = Math.max(12, Math.min(28, sw * .38)) * (1 + pul * .35); x.fillStyle = hot ? '#ffd23f' : v >= 6 ? '#ff9a4b' : '#cfc9e6'; x.font = `400 ${fz}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(v, slotX(k), sy + 6);
     x.font = `800 ${Math.max(10, Math.min(15, sw * .2))}px "Gothic A1",sans-serif`; x.fillStyle = '#ffffff99'; x.fillText('점', slotX(k), sy + 6 + fz);
     if (cnt[k]) { x.fillStyle = '#fff'; x.font = `800 ${Math.max(10, Math.min(15, sw * .22))}px "Gothic A1",sans-serif`; x.textBaseline = 'bottom'; x.fillText(cnt[k] + '명', slotX(k), sy + sh - 6); } }
   // 공 위치: 핀마다 통통 튀며 좌우로
@@ -1242,20 +1242,20 @@ TB.luckDraw = (cv, plan, t, me) => {
     const k2 = r < rows ? k + b.moves[r] : k, x1 = r < rows ? G(r, k2) : slotX(k), y1 = r < rows ? pegY(r) - br * 1.6 : sy + sh * .4;
     const ef = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2; // 부드럽게 출발·도착
     return { x: x0 + (x1 - x0) * ef, y: y0 + (y1 - y0) * f - Math.sin(Math.PI * f) * rh * (b.hop[Math.min(r, 8)] || .5), rot: (tt - b.t0) * 9 * b.spin }; };
-  // 폭죽 (50점 칸)
-  plan.forEach(b => { const d = t - b.land; if (d < 0 || d > 1.4 || TB.LUCKV[b.slot] < 50 || TB.calm) return; const ox = slotX(b.slot), oy = sy; let h = 7; for (const ch of String(b.pid)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const R = TB.rng(h);
+  // 폭죽 (10점 칸)
+  plan.forEach(b => { const d = t - b.land; if (d < 0 || d > 1.4 || TB.LUCKV[b.slot] < 10 || TB.calm) return; const ox = slotX(b.slot), oy = sy; let h = 7; for (const ch of String(b.pid)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const R = TB.rng(h);
     for (let i = 0; i < 26; i++) { const an = -Math.PI / 2 + (R() - .5) * 2.4, sp = 160 + R() * 260, px = ox + Math.cos(an) * sp * d, py = oy + Math.sin(an) * sp * d + 300 * d * d; x.globalAlpha = Math.max(0, 1 - d / 1.4); x.fillStyle = TB.COLS[i % 12]; x.fillRect(px, py, 6, 10); } x.globalAlpha = 1; });
   plan.forEach(b => { const p = pos(b, t); if (!p || (p.done && t - b.land > 2.5 && b.pid !== me)) return; const mine = b.pid === me, rr = mine ? br * 1.5 : br, col = b.c || TB.hcol(b.n);
     if (!p.done && !TB.calm) for (let k = 1; k <= 4; k++) { const q = pos(b, t - k * .035); if (!q) break; x.globalAlpha = .28 - k * .06; x.fillStyle = col; x.beginPath(); x.arc(q.x, q.y, rr * (1 - k * .12), 0, 7); x.fill(); } x.globalAlpha = 1;
     if (mine) { x.fillStyle = `rgba(255,210,63,${.25 + .15 * Math.sin(t * 10)})`; x.beginPath(); x.arc(p.x, p.y, rr * 2.1, 0, 7); x.fill(); }
     x.save(); x.translate(p.x, p.y); x.rotate(p.rot || 0); x.fillStyle = col; x.beginPath(); x.arc(0, 0, rr, 0, 7); x.fill(); x.fillStyle = '#ffffff88'; x.beginPath(); x.arc(-rr * .35, -rr * .35, rr * .32, 0, 7); x.fill(); x.strokeStyle = mine ? '#ffd23f' : '#fff'; x.lineWidth = mine ? 4 : 2; x.beginPath(); x.arc(0, 0, rr, 0, 7); x.stroke(); x.restore();
     if (mine || (!p.done && plan.length <= 40)) { x.font = `800 ${mine ? 15 : 11}px "Gothic A1",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillStyle = mine ? '#ffd23f' : '#ffffffcc'; x.fillText(mine ? '나' : [...b.n].slice(0, 4).join(''), p.x, p.y - rr - 2); }
-    if (p.done && t - b.land < 1 && TB.LUCKV[b.slot] >= 20) { const a = 1 - (t - b.land); x.globalAlpha = a; x.fillStyle = '#ffd23f'; x.font = `400 ${(TB.LUCKV[b.slot] >= 50 ? 40 : 26) * (1 + (1 - a) * .3)}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(`+${TB.LUCKV[b.slot]}!`, p.x, p.y - 44 - (1 - a) * 34); x.globalAlpha = 1; } });
+    if (p.done && t - b.land < 1 && TB.LUCKV[b.slot] >= 6) { const a = 1 - (t - b.land); x.globalAlpha = a; x.fillStyle = '#ffd23f'; x.font = `400 ${(TB.LUCKV[b.slot] >= 10 ? 40 : 26) * (1 + (1 - a) * .3)}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(`+${TB.LUCKV[b.slot]}!`, p.x, p.y - 44 - (1 - a) * 34); x.globalAlpha = 1; } });
   // 소리: 전광판(me 없음)은 떨어질 때 똑, 대박은 팡파레 (폰은 내 공만 따로 울려요)
   if (!me && TB.sound) { const S = cv._snd = cv._snd || { seen: new Set(), last: 0 }; if (t < S.last - 1) S.seen.clear(); S.last = t;
-    plan.forEach(b => { if (t >= b.land && t - b.land < .5 && !S.seen.has(b.pid)) { S.seen.add(b.pid); const v = TB.LUCKV[b.slot]; if (v >= 50) { const a0 = TB.ac ? TB.ac.currentTime : 0; [784, 988, 1175, 1568].forEach((f, i) => TB.tone(f, .22, a0 + i * .08, .16)); } else TB.tone(500 + v * 20, .06, 0, .08); } }); }
+    plan.forEach(b => { if (t >= b.land && t - b.land < .5 && !S.seen.has(b.pid)) { S.seen.add(b.pid); const v = TB.LUCKV[b.slot]; if (v >= 10) { const a0 = TB.ac ? TB.ac.currentTime : 0; [784, 988, 1175, 1568].forEach((f, i) => TB.tone(f, .22, a0 + i * .08, .16)); } else TB.tone(500 + v * 20, .06, 0, .08); } }); }
   // 위쪽 안내 + 시작 카운트다운
-  const left = plan.filter(b => t < b.land).length, jack = plan.filter(b => t >= b.land && TB.LUCKV[b.slot] >= 50).length, first = plan.length ? Math.min(...plan.map(b => b.t0)) : 0;
+  const left = plan.filter(b => t < b.land).length, jack = plan.filter(b => t >= b.land && TB.LUCKV[b.slot] >= 10).length, first = plan.length ? Math.min(...plan.map(b => b.t0)) : 0;
   x.fillStyle = '#fff'; x.font = `400 ${Math.max(16, Math.min(28, W * .03))}px "Black Han Sans",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillText(plan.length ? (left ? `🎱 남은 공 ${left}개${jack ? `  ·  🎉 대박 ${jack}명` : ''}` : `🎉 모두 떨어졌어요!${jack ? ` 대박 ${jack}명` : ''}`) : '🎱 공을 준비하는 중…', cx, top * .35);
   if (plan.length && t < first && t > first - 2.4) { const n = Math.ceil(first - t), f = (first - t) % 1; x.globalAlpha = Math.min(1, f * 2); x.fillStyle = '#ffd23f'; x.font = `400 ${Math.min(W, H) * (.22 + (1 - f) * .06)}px "Black Han Sans",sans-serif`; x.fillText(n > 2 ? '준비!' : n, cx, H * .45); x.globalAlpha = 1; }
