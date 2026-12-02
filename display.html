@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612020935">
+<link rel="stylesheet" href="style.css?v=202612020945">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -104,10 +104,10 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612020935"></script>
-<script src="games.js?v=202612020935"></script>
-<script src="bgm.js?v=202612020935"></script>
-<script src="api.js?v=202612020935"></script>
+<script src="config.js?v=202612020945"></script>
+<script src="games.js?v=202612020945"></script>
+<script src="bgm.js?v=202612020945"></script>
+<script src="api.js?v=202612020945"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -185,7 +185,7 @@ else {
     star: p => { star = p; star.at = Date.now(); },
     spy: p => { if (Array.isArray(p.pids)) { galSet(p.pids); return; } SPY.pid = p.pid || null; if (!SPY.pid) { $('#spy').hidden = true; $('#spyi').innerHTML = ''; } else { const R = API.RO[SPY.pid]; $('#spy').hidden = false; $('#spyt').textContent = '👀 ' + (R ? R.n : '') + ' 학생 화면 연결 중…'; } },
     mirror: p => { try { if (GALD.on) galFrame(p); else spyShow(p); } catch (e) {} }
-  }, st => { DCH = st; });
+  }, st => { DCH = st; }, { tv: 1 }); // 전광판은 전광판 전용 채널(학생 화면·별잡기)도 받아요
   API.roster(code, true); refresh(); setInterval(refresh, 2000); setInterval(tick, 250); setInterval(() => fitMain(), 1000); addEventListener('resize', refit);
 }
 
@@ -360,7 +360,10 @@ function galSet(pids) { GALD.pids = (pids || []).slice(0, 5); if (!GALD.on) retu
 function galHead(sl) { const R = sl.pid && API.RO[sl.pid], t = R && S.teams.find(x => x.idx === R.t), col = t ? t.color : '#5b5675';
   sl.el.style.setProperty('--tc', col); sl.el.querySelector('.gth').innerHTML = R ? `<i style="background:${E(col)}"></i><span>${E(R.n)}${S.teams.length > 1 && t ? ' · ' + E(t.name) : ''}</span>` : '<i></i><span>&nbsp;</span>'; }
 function galBody(sl, html, fade) { const b = sl.el.querySelector('.gtb'); if (fade) { b.style.opacity = 0; requestAnimationFrame(() => { b.innerHTML = html; b.style.opacity = 1; }); } else b.innerHTML = html; }
-function galFrame(p) { const sl = GALD.slots.find(x => x.pid && x.pid === p.pid); if (!sl) return; const root = cleanHTML(p.html); if (!root) return;
+function galFrame(p) { let sl = GALD.slots.find(x => x.pid && x.pid === p.pid);
+  if (!sl) { // 목록 신호를 놓쳤어도 화면이 오면 빈 칸(없으면 가장 오래 안 바뀐 칸)에 넣어요
+    sl = GALD.slots.find(x => !x.pid) || GALD.slots.filter(x => !GALD.pids.includes(x.pid)).sort((a, b) => (a.at || 0) - (b.at || 0))[0]; if (!sl) return;
+    sl.pid = p.pid; sl.el.classList.remove('stale'); galHead(sl); } const root = cleanHTML(p.html); if (!root) return;
   const imgs = (p.cv || []).filter(u => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 200000);
   root.querySelectorAll('canvas').forEach((cv, i) => { const im = document.createElement('img'); if (imgs[i]) im.src = imgs[i]; im.style.cssText = (cv.getAttribute('style') || '') + ';object-fit:fill'; im.style.width = cv.style.width || '100%'; im.style.height = cv.style.height || 'auto'; cv.replaceWith(im); });
   const W = Math.max(260, Math.min(600, +p.w || 380)), H = Math.max(300, Math.min(1400, +p.h || 640)), b = sl.el.querySelector('.gtb'), k = Math.min(b.clientWidth / W, b.clientHeight / H);

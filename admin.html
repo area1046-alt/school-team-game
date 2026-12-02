@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612020935">
+<link rel="stylesheet" href="style.css?v=202612020945">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,10 +157,10 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612020935"></script>
-<script src="games.js?v=202612020935"></script>
-<script src="scripts.js?v=202612020935"></script>
-<script src="api.js?v=202612020935"></script>
+<script src="config.js?v=202612020945"></script>
+<script src="games.js?v=202612020945"></script>
+<script src="scripts.js?v=202612020945"></script>
+<script src="api.js?v=202612020945"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -440,7 +440,7 @@ async function openEvent(id) {
     live: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } live[p.pid] = { t: R.t, s: Math.max(-1e5, Math.min(1e5, +p.s || 0)), n: R.n, at: Date.now(), fin: p.fin ? 1 : 0 }; },
     funres: p => { FUNRES = p; const f = $('#fres'); if (f) { f.innerHTML = funResHtml(p); const b = f.querySelector('#fcp'); if (b) b.onclick = () => { navigator.clipboard.writeText(p.order.map((n, i) => `${i + 1}. ${n}`).join('\n')); API.toast('복사했어요'); }; } },
     tilt: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } tilts[p.pid] = { t: unitOf(p.pid, R.t), x: Math.max(-1, Math.min(1, +p.x || 0)), y: Math.max(-1, Math.min(1, +p.y || 0)), at: Date.now() }; }
-  }, s => { chOK = s === 'SUBSCRIBED'; });
+  }, s => { chOK = s === 'SUBSCRIBED'; }, { tv: 1 });
   renderGames(); fillCats(); await refresh(); renderTab(); renderAll();
 }
 $('#back').onclick = () => { stopSim(); listEvents(); };
@@ -718,7 +718,7 @@ function startSim(s) {
         drawIdle(); }
       LS.set('stg_star_' + sim.sid, sim.cnt);
     }
-    if (Date.now() - sim.last > 100) { sim.last = Date.now(); CH.send('star', { sid: sim.sid, units: sim.units.map(b => ({ k: b.k, name: b.name, color: b.color, x: Math.round(b.x), y: Math.round(b.y), stars: b.stars.map(p => p.map(Math.round)), bombs: b.bombs.map(p => p.map(Math.round)), n: sim.cnt[b.k] || 0, z: (b.idle || []).length, pen: b.penAt && Date.now() - b.penAt < 1500 ? 1 : 0 })), cnt: sim.cnt }); }
+    if (Date.now() - sim.last > 100) { sim.last = Date.now(); const full = { sid: sim.sid, units: sim.units.map(b => ({ k: b.k, name: b.name, color: b.color, x: Math.round(b.x), y: Math.round(b.y), stars: b.stars.map(p => p.map(Math.round)), bombs: b.bombs.map(p => p.map(Math.round)), n: sim.cnt[b.k] || 0, z: (b.idle || []).length, pen: b.penAt && Date.now() - b.penAt < 1500 ? 1 : 0 })), cnt: sim.cnt }; CH.sendTV('star', full); /* 전광판: 0.1초마다 */ if (Date.now() - (sim.lastH || 0) > 1000) { sim.lastH = Date.now(); CH.send('star', { sid: full.sid, units: full.units.map(u => ({ k: u.k, name: u.name, color: u.color, n: u.n })), cnt: full.cnt }); } /* 학생 폰: 1초마다 가볍게 */ }
     drawSim();
   }, 33);
 }

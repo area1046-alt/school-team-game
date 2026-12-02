@@ -9,17 +9,27 @@ const API = {
     const t0 = Date.now(); const st = await API.rpc('stg_public_state', { p_code: code }); const t1 = Date.now();
     if (st && st.now) API.off = st.now - (t0 + t1) / 2; return st;
   },
-  /* 실시간 채널 2개 (서버가 권한 확인): stgh-코드 = 선생님만 보낼 수 있는 진행 신호, stgp-코드 = 학생이 보내는 진행 상황 */
-  HOST_EV: { ping: 1, spy: 1, star: 1, mirror: 1 },
-  channel(code, handlers, onStatus) {
+  /* 실시간 채널 (서버가 권한 확인)
+     stgh-코드 = 선생님만 보내는 진행 신호 (모두 받음)
+     stgp-코드 = 학생이 보내는 진행 상황 (진행자·전광판만 받음 — 학생 폰은 구독하지 않고 보내기만 해요)
+     stgm-코드 = 전광판 전용 (학생 화면 갤러리·별잡기 고속 데이터, 진행자·전광판만 받음)
+     메시지가 모든 학생 폰에 퍼지면 무료 요금제의 초당 메시지 한도를 넘어 신호가 버려져서, 필요한 화면만 받게 나눴어요 */
+  HOST_EV: { ping: 1, spy: 1, star: 1 },
+  TV_EV: { mirror: 1, star: 1 },
+  channel(code, handlers, onStatus, opts) {
+    opts = opts || {};
     const mk = t => SB.channel(t + code, { config: { private: true, broadcast: { self: false } } });
-    const H = mk('stgh-'), P = mk('stgp-'), st = { h: '', p: '' };
-    for (const ev in handlers) (API.HOST_EV[ev] ? H : P).on('broadcast', { event: ev }, ({ payload }) => { try { handlers[ev](payload || {}); } catch (e) { console.error(e); } });
-    const rep = () => onStatus && onStatus(st.h === 'SUBSCRIBED' && st.p === 'SUBSCRIBED' ? 'SUBSCRIBED' : (st.h || st.p));
+    const H = mk('stgh-'), P = mk('stgp-'), M = opts.tv ? mk('stgm-') : null, st = {};
+    const where = ev => (M && API.TV_EV[ev]) ? M : API.HOST_EV[ev] ? H : P, used = new Set([H]);
+    for (const ev in handlers) { const c = where(ev); used.add(c); c.on('broadcast', { event: ev }, ({ payload }) => { try { handlers[ev](payload || {}); } catch (e) { console.error(e); } }); }
+    if (M) used.add(M);
+    const subs = [...used], rep = () => { if (!onStatus) return; const v = subs.map(c => st[c.topic] || ''); onStatus(v.every(x => x === 'SUBSCRIBED') ? 'SUBSCRIBED' : (v.find(x => x && x !== 'SUBSCRIBED') || '')); };
     (async () => { try { const { data } = await SB.auth.getSession(); await SB.realtime.setAuth(data && data.session ? data.session.access_token : TB_KEY); } catch (e) {}
-      H.subscribe(s => { st.h = s; rep(); }); P.subscribe(s => { st.p = s; rep(); }); })();
-    return { send(ev, p) { try { (API.HOST_EV[ev] ? H : P).send({ type: 'broadcast', event: ev, payload: p }); } catch (e) {} }, close() { try { SB.removeChannel(H); SB.removeChannel(P); } catch (e) {} } };
+      subs.forEach(c => c.subscribe(s => { st[c.topic] = s; rep(); })); })();
+    const put = (c, ev, p) => { try { c.send({ type: 'broadcast', event: ev, payload: p }); } catch (e) {} }; // 구독 안 한 채널은 라이브러리가 HTTP로 보내요
+    return { send(ev, p) { put(API.HOST_EV[ev] ? H : P, ev, p); }, sendTV(ev, p) { if (M) put(M, ev, p); }, close() { try { subs.forEach(c => SB.removeChannel(c)); if (!subs.includes(P)) SB.removeChannel(P); } catch (e) {} } };
   },
+
   /* 참가자 명단(서버 기준): 전광판·진행자 화면은 이 명단에 있는 학생 이름만 보여줘요 */
   RO: {}, roAt: 0,
   async roster(code, force) { if (!force && Date.now() - API.roAt < 3000) return API.RO; API.roAt = Date.now();
