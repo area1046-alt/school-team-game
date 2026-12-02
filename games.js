@@ -284,30 +284,22 @@ TB.G = [
     else { lock = 1; bs[seq[k]].classList.add('lit'); c.fb(`앗! 정답은 ${NM[seq[k]]}였어요`, 'bad'); c.after(end, 900); } });
   c.time(90, end); round();
 } },
-{ id: 'ten', n: '7초를 멈춰라', cat: '감각', icon: 'clock', kind: 'warm', est: 3, dur: 40, hideTime: 1, d: '시작을 누르고 **정확히 7초에 멈춰!** 기회는 **3번**, 가장 정확한 기록이 점수. 시계는 금방 사라져요', run(c) {
-  let t0 = 0, st = 0, iv = null; const tries = [], hide = [3, 2, 1.2][c.lv - 1];
-  TB.shell(c, `시작 → 속으로 세다가 <b style="color:#ffd23f">딱 7.00초</b>에 멈춰요 · 기회 3번, 제일 가까운 기록이 점수`,
-    `<div class="gs-sub" id="k" style="color:#ffd23f">기회 3번 중 1번째</div>
-     <div style="position:relative;width:min(62vw,240px);aspect-ratio:1"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#1f1b2c" stroke="#3a3550" stroke-width="6"/><circle id="ring" cx="50" cy="50" r="44" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5" transform="rotate(-90 50 50)"/><line x1="50" y1="2" x2="50" y2="12" stroke="#2fd18b" stroke-width="3" transform="rotate(${7 / 10 * 360} 50 50)"/></svg>
+{ id: 'ten', n: '7초를 멈춰라', cat: '감각', icon: 'clock', kind: 'warm', est: 2, dur: 10, hideTime: 1, d: '시작하면 시계가 바로 가기 시작해요. **5초까지만 보여 주고** 그다음은 사라져요! 속으로 세다가 **정확히 7초에 멈춰!** 기회는 **한 번**, 7초에 가까울수록 높은 점수', run(c) {
+  // 게임 시작과 동시에 시계가 가요. 5초까지 보이고, 그 뒤는 속으로 세기. 한 번만 누를 수 있어요 (게임 시간 10초)
+  const HIDE = 5, TOT = c.D || 10; let st = 1, t0 = performance.now(), pz = 0, pzAt = 0;
+  TB.shell(c, `시계는 <b style="color:#ffd23f">5초까지만</b> 보여요 · 속으로 세다가 <b style="color:#ffd23f">딱 7.00초</b>에 멈춰! (기회 한 번)`,
+    `<div style="position:relative;width:min(62vw,240px);aspect-ratio:1"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#1f1b2c" stroke="#3a3550" stroke-width="6"/><circle id="ring" cx="50" cy="50" r="44" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5" transform="rotate(-90 50 50)"/><line x1="50" y1="2" x2="50" y2="12" stroke="#2fd18b" stroke-width="3" transform="rotate(${7 / 10 * 360} 50 50)"/></svg>
        <div class="gs-big" id="t" style="position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(40px,13vw,64px)">0.00</div></div>
-     <button class="pri" id="b" style="min-height:96px;width:min(84vw,340px);font:400 34px 'Black Han Sans'">시작</button>
-     <div id="h" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div>`);
-  const best = () => tries.reduce((a, b) => Math.abs(b - 7) < Math.abs(a - 7) ? b : a, tries[0]);
-  const fin = () => { if (!tries.length) { c.done(0, '기록 없음'); return; } const b = best(), d = Math.abs(b - 7); c.done(Math.max(0, 10000 - d * 1000), `최고 ${b.toFixed(2)}초 (오차 ${d.toFixed(2)})`); };
-  const ring = s => c.$('#ring').setAttribute('stroke-dashoffset', 276.5 * (1 - Math.min(1, s / 10)));
-  const chip = () => { const bi = tries.indexOf(best()); c.$('#h').innerHTML = tries.map((v, i) => `<span class="gs-badge" style="position:static;${i === bi ? 'background:#ffd23f;color:#16141d' : ''}">${i + 1}회 ${v.toFixed(2)}초</span>`).join(''); };
-  c.$('#b').onpointerdown = () => {
-    if (c.paused()) return;
-    if (st === 0) { st = 1; t0 = performance.now(); c.$('#b').textContent = '멈춰!'; c.fb(`${hide}초 뒤에 시계가 사라져요`, ''); iv = c.every(() => { if (st !== 1) return; const s = (performance.now() - t0) / 1000; const sh = s < hide; c.$('#t').textContent = sh ? s.toFixed(2) : '?.??'; ring(sh ? s : 0); }, 30); }
-    else if (st === 1) {
-      st = 2; clearInterval(iv); const s = (performance.now() - t0) / 1000, d = Math.abs(s - 7); tries.push(s); c.$('#t').textContent = s.toFixed(2); ring(s); chip();
-      c.fb(d < .1 ? `🎯 완벽해요! 오차 ${d.toFixed(2)}초` : d < .5 ? `아깝다! ${s < 7 ? '조금 빨랐어요' : '조금 늦었어요'} (오차 ${d.toFixed(2)})` : s < 7 ? `너무 빨라요 (오차 ${d.toFixed(2)})` : `너무 늦었어요 (오차 ${d.toFixed(2)})`, d < .1 ? 'gold' : d < .5 ? 'good' : 'bad');
-      const bd = Math.abs(best() - 7); c.score(Math.max(0, 10000 - bd * 1000), `오차 ${bd.toFixed(2)}`);
-      if (tries.length >= 3) { c.$('#b').textContent = '끝!'; c.after(fin, 1200); return; }
-      c.$('#b').textContent = '잠깐…'; c.after(() => { st = 0; c.$('#b').textContent = '시작'; c.$('#k').textContent = `기회 3번 중 ${tries.length + 1}번째`; c.$('#t').textContent = '0.00'; ring(0); }, 1400);
-    }
-  };
-  c.time(40, fin);
+     <button class="pri" id="b" style="min-height:110px;width:min(84vw,340px);font:400 40px 'Black Han Sans'">멈춰!</button>`);
+  const el = () => (performance.now() - t0 - pz) / 1000, ring = v => c.$('#ring').setAttribute('stroke-dashoffset', 276.5 * (1 - Math.min(1, v / 10)));
+  c.fb('시계가 가고 있어요! 5초 뒤엔 사라져요', '');
+  c.every(() => { if (c.paused()) { if (!pzAt) pzAt = performance.now(); return; } if (pzAt) { pz += performance.now() - pzAt; pzAt = 0; } if (st !== 1) return; const v = el(), sh = v < HIDE;
+    c.$('#t').textContent = sh ? v.toFixed(2) : '?.??'; ring(sh ? v : 0); if (!sh && !c.$('#t').dataset.h) { c.$('#t').dataset.h = 1; c.fb('🙈 이제 속으로 세요!', 'gold'); } }, 30);
+  const stop = v => { st = 2; const d = Math.abs(v - 7); c.$('#t').textContent = v.toFixed(2); ring(v); c.$('#b').textContent = '끝!';
+    c.fb(d < .1 ? `🎯 완벽해요! 오차 ${d.toFixed(2)}초` : d < .5 ? `아깝다! ${v < 7 ? '조금 빨랐어요' : '조금 늦었어요'} (오차 ${d.toFixed(2)})` : v < 7 ? `너무 빨라요 (오차 ${d.toFixed(2)})` : `너무 늦었어요 (오차 ${d.toFixed(2)})`, d < .1 ? 'gold' : d < .5 ? 'good' : 'bad');
+    c.done(Math.max(0, Math.round(10000 - d * 1000)), `${v.toFixed(2)}초 (오차 ${d.toFixed(2)})`); };
+  c.$('#b').onpointerdown = e => { e.preventDefault(); if (st !== 1 || c.paused()) return; stop(el()); };
+  c.time(TOT, () => { if (st === 1) { st = 2; c.$('#t').textContent = '시간 끝'; c.fb('못 눌렀어요!', 'bad'); c.done(0, '못 누름'); } });
 } },
 { id: 'beat', n: '박자왕', u: '점', cat: '리듬', icon: 'music', kind: 'all', est: 3, dur: 20, d: '**노래에 맞춰 누르는 리듬게임!** 음표 하나하나가 **노래의 멜로디**예요. 낮은 음은 왼쪽, 높은 음은 오른쪽 줄로 내려와요. **노란 선에 닿는 순간** 그쪽 화면을 탭하면 그 음이 울려요 (무음 모드는 꺼 주세요)', run(c) {
   /* 노래 맞춰 누르기: 게임마다 새 멜로디를 짓고(모두 같은 곡), 멜로디 음 하나하나가 음표가 돼요. 낮은 음 = 왼쪽, 높은 음 = 오른쪽 */
