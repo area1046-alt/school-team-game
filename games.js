@@ -214,17 +214,18 @@ TB.G = [
     `<div class="gs-big" id="v">0</div><div class="gs-sub" style="margin-top:-6px">왕복</div><canvas id="rcv" class="cv" style="width:100%;height:30vh;min-height:170px;touch-action:none;display:block"></canvas>`);
   const cv = c.$('#rcv'), d0 = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * d0; cv.height = H * d0; const x = cv.getContext('2d'); x.scale(d0, d0);
   const stopT = e => { if (e.cancelable) e.preventDefault(); }; c.ar.addEventListener('touchstart', stopT, { passive: false }); c.ar.addEventListener('touchmove', stopT, { passive: false }); c.onStop(() => { c.ar.removeEventListener('touchstart', stopT); c.ar.removeEventListener('touchmove', stopT); });
-  const L = W * [.14, .12, .1][c.lv - 1], R = W - L, Y = H * .5, ez = W * .05; kx = W / 2;
+  const L = W * [.12, .1, .08][c.lv - 1], R = W - L, Y = H * .5, ez = (R - L) * [.3, .26, .22][c.lv - 1]; kx = W / 2; // 끝 칸을 넓혀서 끝까지 안 가도 인정 (예전 5% → 22~30%)
   const fx = e => { const r = cv.getBoundingClientRect(); return Math.max(L, Math.min(R, e.clientX - r.left)); };
   cv.onpointerdown = e => { tx = fx(e); try { cv.setPointerCapture(e.pointerId); } catch (er) {} };
   cv.onpointermove = e => { if (tx === null || c.paused()) return; tx = fx(e); };
   cv.onpointerup = cv.onpointercancel = () => { tx = null; };
   c.every(() => {
-    if (tx !== null && !c.paused()) kx += (tx - kx) * .6;
+    if (tx !== null && !c.paused()) kx += (tx - kx) * .9; // 손가락을 거의 바로 따라가요
     const end = kx <= L + ez ? 0 : kx >= R - ez ? 1 : -1;
     if (end >= 0 && end !== lastEnd) { if (lastEnd >= 0) { half++; if (half % 2 === 0) { n++; const t = performance.now(); streak = t - lastTrip < 700 ? streak + 1 : 1; lastTrip = t; c.score(n, n + '왕복'); c.$('#v').textContent = n; if (streak && streak % 5 === 0) c.fb(`🔥 ${streak}연속 쾌속 왕복!`, 'gold'); } } lastEnd = end; flash[end] = 10; }
     trail.push(kx); if (trail.length > 10) trail.shift();
     x.clearRect(0, 0, W, H); x.lineCap = 'round'; x.strokeStyle = '#3a3550'; x.lineWidth = 18; x.beginPath(); x.moveTo(L, Y); x.lineTo(R, Y); x.stroke();
+    [[L - 20, L + ez], [R - ez, R + 20]].forEach(([a2, b2], i) => { x.fillStyle = flash[i] ? '#2fd18b33' : i === lastEnd ? '#ffd23f1f' : '#ffffff0d'; x.fillRect(a2, Y - 40, b2 - a2, 80); });
     [L, R].forEach((ex, i) => { flash[i] = Math.max(0, flash[i] - 1); x.fillStyle = flash[i] ? '#2fd18b' : (i === lastEnd ? '#ffd23f' : '#5a5470'); x.beginPath(); x.arc(ex, Y, 24 + flash[i], 0, 7); x.fill(); x.fillStyle = '#16141d'; x.font = '800 13px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i ? '끝' : '끝', ex, Y); });
     if (!TB.calm) trail.forEach((t2, i) => { x.fillStyle = `rgba(255,79,163,${i / trail.length * .35})`; x.beginPath(); x.arc(t2, Y, 26, 0, 7); x.fill(); });
     x.fillStyle = '#ff4fa3'; x.beginPath(); x.arc(kx, Y, 30, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 4; x.stroke();
