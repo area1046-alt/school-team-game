@@ -6,7 +6,7 @@
 <title>참가하기 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021520">
+<link rel="stylesheet" href="style.css?v=202612021525">
 <style>
 .howto{background:#ffffff0d;border-radius:14px;padding:12px 14px;line-height:1.6;font-weight:700;max-width:30em;margin:0 auto 6px;text-align:center}
 body.calm *{animation:none!important;transition:none!important}
@@ -17,6 +17,7 @@ body{min-height:100dvh;display:flex;flex-direction:column}
 .scr{flex:1;display:flex;flex-direction:column;padding:16px;gap:14px;max-width:560px;width:100%;margin:0 auto}
 .mid{justify-content:center;align-items:center;text-align:center}
 #s-end.withfb{justify-content:flex-start}
+.sfc summary::-webkit-details-marker{display:none}
 .sfc{background:var(--card,#221e30);border:1px solid #ffffff1a;border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .sfc h3{font:400 20px 'Black Han Sans';margin:0 0 6px}
 .sfs{display:flex;gap:4px;margin:4px 0}.sfs button{min-height:44px;min-width:44px;font-size:26px;background:transparent;border:0;color:#5a5470;padding:0}.sfs button.on{color:#ffd23f}
@@ -93,10 +94,10 @@ body{min-height:100dvh;display:flex;flex-direction:column}
 <div class="pz" id="pz" hidden>잠시 멈춤<br><span style="font:600 16px 'Gothic A1';color:#fff">선생님이 다시 시작할 때까지 기다려 주세요</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612021520"></script>
-<script src="games.js?v=202612021520"></script>
-<script src="api.js?v=202612021520"></script>
-<script src="fit.js?v=202612021520"></script>
+<script src="config.js?v=202612021525"></script>
+<script src="games.js?v=202612021525"></script>
+<script src="api.js?v=202612021525"></script>
+<script src="fit.js?v=202612021525"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc, LS = API.LS;
@@ -131,21 +132,23 @@ async function endFeedback() {
   let mine = []; try { mine = await API.rpc('stg_feedback_student_mine', { p_token: tok }) || []; } catch (e) {}
   SFB = { done: true, v: {} };
   games.forEach(id => { const m = mine.find(x => x.game === id) || {}; SFB.v[id] = { r: m.rating || 0, t: new Set(m.tags || []), b: m.body || '', sent: !!mine.find(x => x.game === id) }; });
-  $('#s-end').classList.add('withfb');
   box.hidden = false;
-  box.innerHTML = `<h2 style="font:400 24px 'Black Han Sans';margin:6px 0 4px">🎮 오늘 한 게임, 어땠어요?</h2><p class="msg" style="margin:0 0 10px;text-align:left">한 게임만 써도 돼요. 선생님이 다음 게임을 더 재밌게 고칠 때 써요.</p>` +
-    games.map(id => { const g = TB.byId(id), v = SFB.v[id]; return `<div class="sfc" data-g="${id}"><h3>${E(g.n)} <span class="sm2" data-ok style="font:700 13px 'Gothic A1';color:#2fd18b">${v.sent ? '✓ 보냈어요' : ''}</span></h3>
+  // 피드백은 선택이에요: 처음엔 버튼 하나만 보이고, 누르면 게임 목록이 펼쳐져요. 게임도 눌러야 쓰는 칸이 열려요
+  box.innerHTML = `<button type="button" class="ghost" id="sfopen" style="width:100%;min-height:52px;font:800 16px 'Gothic A1'">💬 피드백 남기기 <span class="sm2">(선택 · 안 써도 돼요)</span></button>
+    <div id="sflist" hidden><p class="msg" style="margin:10px 0;text-align:left">남기고 싶은 게임만 눌러서 써 주세요. 선생님이 게임을 더 재밌게 고칠 때 써요.</p>` +
+    games.map(id => { const g = TB.byId(id), v = SFB.v[id]; return `<details class="sfc" data-g="${id}"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px"><b style="font:400 20px 'Black Han Sans'">${E(g.n)}</b><span class="sm2" data-ok style="font:700 13px 'Gothic A1';color:${v.sent ? '#2fd18b' : '#a59fba'}">${v.sent ? '✓ 보냈어요' : '✏️ 쓰기'}</span></summary>
       <div class="sfs" role="radiogroup" aria-label="${E(g.n)} 별점">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-r="${n}" class="${n <= v.r ? 'on' : ''}" aria-label="별 ${n}개">★</button>`).join('')}</div>
       <div class="sft">${SFTAGS.map(t => `<button type="button" data-t="${E(t)}" class="${v.t.has(t) ? 'on' : ''}">${E(t)}</button>`).join('')}</div>
       <textarea maxlength="300" placeholder="한마디 (선택, 300자까지)" aria-label="${E(g.n)} 한마디">${E(v.b)}</textarea>
-      <button type="button" class="pri" data-send style="margin-top:6px;width:100%;min-height:48px">${v.sent ? '고쳐서 다시 보내기' : '보내기'}</button></div>`; }).join('');
-  box.onclick = async e => { const c = e.target.closest('.sfc'); if (!c) return; const id = c.dataset.g, v = SFB.v[id], b = e.target.closest('button'); if (!b) return;
+      <button type="button" class="pri" data-send style="margin-top:6px;width:100%;min-height:48px">${v.sent ? '고쳐서 다시 보내기' : '보내기'}</button></details>`; }).join('') + `</div>`;
+  $('#sfopen').onclick = () => { const L = $('#sflist'), open = L.hidden; L.hidden = !open; $('#s-end').classList.toggle('withfb', open); $('#sfopen').innerHTML = open ? '접기 ▲' : `💬 피드백 남기기 <span class="sm2">(선택 · 안 써도 돼요)</span>`; if (open) L.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  box.onclick = async e => { const c = e.target.closest('.sfc'); if (!c) return; const id = c.dataset.g, v = SFB.v[id], b = e.target.closest('button'); if (!b || b.id === 'sfopen') return;
     if (b.dataset.r) { v.r = +b.dataset.r === v.r ? 0 : +b.dataset.r; c.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', +x.dataset.r <= v.r)); return; }
     if (b.dataset.t) { const t = b.dataset.t; v.t.has(t) ? v.t.delete(t) : v.t.add(t); b.classList.toggle('on'); return; }
     if (b.hasAttribute('data-send')) { v.b = c.querySelector('textarea').value.trim();
       if (!v.r && !v.t.size && !v.b) { API.toast('별점·태그·한마디 중 하나는 골라 주세요'); return; }
       b.disabled = true; b.textContent = '보내는 중…';
-      try { await API.rpc('stg_feedback_student', { p_token: tok, p_game: id, p_rating: v.r || null, p_tags: [...v.t], p_body: v.b }); v.sent = true; c.querySelector('[data-ok]').textContent = '✓ 보냈어요'; b.textContent = '고쳐서 다시 보내기'; API.toast('고마워요! 선생님께 전달됐어요'); }
+      try { await API.rpc('stg_feedback_student', { p_token: tok, p_game: id, p_rating: v.r || null, p_tags: [...v.t], p_body: v.b }); v.sent = true; const ok = c.querySelector('[data-ok]'); ok.textContent = '✓ 보냈어요'; ok.style.color = '#2fd18b'; b.textContent = '고쳐서 다시 보내기'; API.toast('고마워요! 선생님께 전달됐어요'); }
       catch (er) { const m = String(er && er.message || er); b.textContent = v.sent ? '고쳐서 다시 보내기' : '보내기'; API.toast(/bad_word/.test(m) ? '바른 말로 다시 써 주세요' : /not_played/.test(m) ? '기록을 낸 게임만 쓸 수 있어요' : '보내지 못했어요. 잠시 뒤 다시 눌러 주세요'); }
       b.disabled = false; } };
 }
