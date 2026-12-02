@@ -865,7 +865,7 @@ TB.G = [
     if (now - lastSend > 900) { lastSend = now; send(); }
     if (pcv) { const air = S.air > 0 ? Math.sin(Math.PI * (1 - S.air / (S.ad || K.AIR))) * S.ah : 0, O = others(), myk = TB.MYPID || 'me', all = [...O.map(o => o.k), myk].sort(), meP = { k: myk, name: '나', color: '#ffd23f', d: S.d, air, roll: S.roll > 0, fly: !!S.fly, sw: z.water && !S.air, ex: S.ex, stun: S.stun > 0, combo: S.combo, run: S.run, it: S.itT > 0 ? S.it : '', me: 1, y: S.y, ef: S.eff };
       const PP = [...O, meP]; PP.forEach(p => p.slot = slotOf(p.k, all)); [...PP].sort((a, b) => (b.done ? 1e9 : b.d) - (a.done ? 1e9 : a.d)).forEach((p, i) => p.rank = i + 1); if (O.length) c.$('#rv').textContent = `${meP.rank}위 / ${PP.length}명`;
-      TB.runDraw(pcv, RC, PP, ct, pcam); }
+      try { TB.runDraw(pcv, RC, PP, ct, pcam); } catch (e) { console.error(e); } } // 그림이 잘못돼도 결승 판정은 계속
     if (S.d >= FIN) { done = 1; send(); TB.tone(1046, .15); TB.tone(1568, .3, (TB.ac ? TB.ac.currentTime : 0) + .15); c.done(1000 + Math.max(0, Math.round(((c.D || 100) - t) * 12)), `${t.toFixed(1)}초 완주! (최고 ${best}콤보)`); }
   }, 16);
   if (window.__T) window.__T.run = { S, RC, jump, jumpUp, roll, use, setRun };
@@ -1148,7 +1148,7 @@ TB.runDraw = (cv, RC, P, t, cam) => {
   // 선수
   const now = t, sz = Math.max(12, Math.min(bh * (cam.follow ? .2 : .17), ppm * .95, 62)), fs = Math.max(11, Math.min(18, sz * .42)), tags = [];
   const BY = p => CY(p.d) + Math.max(-.95, Math.min(.95, (p.slot || 0) * .5 + (p.y || 0) * .6)) * HW + sz * .45; // 길 위 자리: 사람마다 정해진 줄(slot) + 조이스틱 살짝
-  [...P].sort((a, b) => (a.me ? 1 : 0) - (b.me ? 1 : 0) || BY(a) - BY(b)).forEach((p, i) => { // 내 캐릭터는 맨 앞에 const px = X(p.d), base = BY(p); if (px < -60 || px > W + 60) return;
+  [...P].sort((a, b) => (a.me ? 1 : 0) - (b.me ? 1 : 0) || BY(a) - BY(b)).forEach((p, i) => { /* 내 캐릭터는 맨 앞에 */ const px = X(p.d), base = BY(p); if (px < -60 || px > W + 60) return;
     const ph = p.d * 2.6, up = (p.air || 0) * sz * 2.3 * (p.fly ? 1.4 : 1), bob = p.air || p.roll ? 0 : Math.abs(Math.sin(ph * 1.6)) * sz * .12;
     if (p.roll) { x.save(); x.translate(px, base - sz * .5); x.rotate(p.d * 3); x.fillStyle = p.color; x.beginPath(); x.arc(0, 0, sz * .55, 0, 7); x.fill(); x.strokeStyle = '#2a1f3d'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(sz * .2, -sz * .1, sz * .12, 0, 7); x.fill(); x.restore(); }
     if ((p.air || 0) > 1.05 && !p.fly) { x.strokeStyle = '#ffffffcc'; x.lineWidth = 2; x.beginPath(); x.ellipse(px, base - up + sz * .3, sz * .6, sz * .16, 0, 0, 7); x.stroke(); } // 2단 점프 고리
