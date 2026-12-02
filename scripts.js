@@ -253,7 +253,17 @@ quiz: [
  '오, 정답률 좋은데요? 남은 시간 동안 하나라도 더!',
  '끝! 다들 박사님 같았어요!',
  '상식왕 모둠은 {선두팀}! 모르는 걸 알게 된 것도 오늘의 수확이에요. 모두 수고했어요!',
- '좋아요! 이제 정말 결과만 남았습니다. 다음은 {다음게임}!']
+ '좋아요! 이제 정말 결과만 남았습니다. 다음은 {다음게임}!'],
+luck: [
+ '잠깐 쉬어 가는 시간! 실력은 필요 없는 운빨 게임, 운빨 핀볼입니다!',
+ '여러분 모두의 공이 핀볼판에 하나씩 떨어져요. 어느 칸에 들어갈지는 완전히 무작위! 양 끝 칸은 50점 대박이에요. 폰은 보기만 하면 돼요.',
+ '폰에서 노란 테두리가 바로 내 공이에요. 내 공을 찾아 두세요!',
+ '3, 2, 1! 공 떨어집니다!',
+ '어디로 갈까요? 양 끝으로 가라! 대박 나와라!',
+ '모든 공이 떨어졌어요! 운이 좋았던 친구, 아쉬웠던 친구 모두 박수!',
+ '운빨 핀볼 결과! 지금 순위가 확 바뀌었을 수도 있어요. {선두팀} 모둠이 앞서가요!',
+ '운으로 바뀐 순위, 이제 실력으로 되찾을 시간! 다음 게임은 {다음게임}!'
+]
 };
 
 /* 행사 전체 대본 */
@@ -321,6 +331,8 @@ function autoProgram(minutes, form, mood, played) { // played: 이 행사에서 
   // 긴장감 게임은 항상 끝쪽으로
   const rank = { warm: 0, speed: 1, team: 2, brain: 3, all: 4, tense: 5 };
   plan.sort((a, b) => (rank[a.phase] - rank[b.phase]));
+  // 🎱 중간 쉬어가기: 운빨 핀볼을 가운데쯤(무작위 자리)에 넣어요. 점수는 서버가 무작위로 정해서 누구나 역전할 수 있어요
+  if (TB.byId('luck') && plan.length >= 2) { const lo = Math.max(1, Math.floor(plan.length / 3)), hi = Math.max(lo, Math.ceil(plan.length * 2 / 3)), at = lo + Math.floor(Math.random() * (hi - lo + 1)); plan.splice(at, 0, { id: 'luck', phase: 'all', dur: 30, lv: 1, luck: 1 }); }
   return plan;
 }
 function programMinutes(plan) { return 10 + plan.reduce((s, p) => s + (TB.byId(p.id) ? TB.byId(p.id).est + Math.max(0, (p.dur - TB.byId(p.id).dur) / 60) : 0), 0); }
