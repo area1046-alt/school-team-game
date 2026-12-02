@@ -284,19 +284,19 @@ TB.G = [
     else { lock = 1; bs[seq[k]].classList.add('lit'); c.fb(`앗! 정답은 ${NM[seq[k]]}였어요`, 'bad'); c.after(end, 900); } });
   c.time(90, end); round();
 } },
-{ id: 'ten', n: '7초를 멈춰라', cat: '감각', icon: 'clock', kind: 'warm', est: 2, dur: 10, hideTime: 1, d: '시작하면 시계가 바로 가기 시작해요. **5초까지만 보여 주고** 그다음은 사라져요! 속으로 세다가 **정확히 7초에 멈춰!** 기회는 **한 번**, 7초에 가까울수록 높은 점수', run(c) {
-  // 게임 시작과 동시에 시계가 가요. 5초까지 보이고, 그 뒤는 속으로 세기. 한 번만 누를 수 있어요 (게임 시간 10초)
-  const HIDE = 5, TOT = c.D || 10; let st = 1, t0 = performance.now(), pz = 0, pzAt = 0;
-  TB.shell(c, `시계는 <b style="color:#ffd23f">5초까지만</b> 보여요 · 속으로 세다가 <b style="color:#ffd23f">딱 7.00초</b>에 멈춰! (기회 한 번)`,
-    `<div style="position:relative;width:min(62vw,240px);aspect-ratio:1"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#1f1b2c" stroke="#3a3550" stroke-width="6"/><circle id="ring" cx="50" cy="50" r="44" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5" transform="rotate(-90 50 50)"/><line x1="50" y1="2" x2="50" y2="12" stroke="#2fd18b" stroke-width="3" transform="rotate(${7 / 10 * 360} 50 50)"/></svg>
+{ id: 'ten', n: '10초를 멈춰라', cat: '감각', icon: 'clock', kind: 'warm', est: 2, dur: 15, hideTime: 1, d: '시작하면 시계가 바로 가기 시작해요. **5초까지만 보여 주고** 그다음은 사라져요! 속으로 세다가 **정확히 10초에 멈춰!** 기회는 **한 번**, 10초에 가까울수록 높은 점수', run(c) {
+  // 게임 시작과 동시에 시계가 가요. 5초까지 보이고, 그 뒤는 속으로 세기. 한 번만 누를 수 있어요 (게임 시간 15초)
+  const HIDE = 5, TOT = c.D || 15; let st = 1, t0 = performance.now(), pz = 0, pzAt = 0;
+  TB.shell(c, `시계는 <b style="color:#ffd23f">5초까지만</b> 보여요 · 속으로 세다가 <b style="color:#ffd23f">딱 10.00초</b>에 멈춰! (기회 한 번)`,
+    `<div style="position:relative;width:min(62vw,240px);aspect-ratio:1"><svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#1f1b2c" stroke="#3a3550" stroke-width="6"/><circle id="ring" cx="50" cy="50" r="44" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5" transform="rotate(-90 50 50)"/><line x1="50" y1="2" x2="50" y2="12" stroke="#2fd18b" stroke-width="3" transform="rotate(${10 / 15 * 360} 50 50)"/></svg>
        <div class="gs-big" id="t" style="position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(40px,13vw,64px)">0.00</div></div>
      <button class="pri" id="b" style="min-height:110px;width:min(84vw,340px);font:400 40px 'Black Han Sans'">멈춰!</button>`);
-  const el = () => (performance.now() - t0 - pz) / 1000, ring = v => c.$('#ring').setAttribute('stroke-dashoffset', 276.5 * (1 - Math.min(1, v / 10)));
+  const el = () => (performance.now() - t0 - pz) / 1000, ring = v => c.$('#ring').setAttribute('stroke-dashoffset', 276.5 * (1 - Math.min(1, v / 15)));
   c.fb('시계가 가고 있어요! 5초 뒤엔 사라져요', '');
   c.every(() => { if (c.paused()) { if (!pzAt) pzAt = performance.now(); return; } if (pzAt) { pz += performance.now() - pzAt; pzAt = 0; } if (st !== 1) return; const v = el(), sh = v < HIDE;
     c.$('#t').textContent = sh ? v.toFixed(2) : '?.??'; ring(sh ? v : 0); if (!sh && !c.$('#t').dataset.h) { c.$('#t').dataset.h = 1; c.fb('🙈 이제 속으로 세요!', 'gold'); } }, 30);
-  const stop = v => { st = 2; const d = Math.abs(v - 7); c.$('#t').textContent = v.toFixed(2); ring(v); c.$('#b').textContent = '끝!';
-    c.fb(d < .1 ? `🎯 완벽해요! 오차 ${d.toFixed(2)}초` : d < .5 ? `아깝다! ${v < 7 ? '조금 빨랐어요' : '조금 늦었어요'} (오차 ${d.toFixed(2)})` : v < 7 ? `너무 빨라요 (오차 ${d.toFixed(2)})` : `너무 늦었어요 (오차 ${d.toFixed(2)})`, d < .1 ? 'gold' : d < .5 ? 'good' : 'bad');
+  const stop = v => { st = 2; const d = Math.abs(v - 10); c.$('#t').textContent = v.toFixed(2); ring(v); c.$('#b').textContent = '끝!';
+    c.fb(d < .1 ? `🎯 완벽해요! 오차 ${d.toFixed(2)}초` : d < .5 ? `아깝다! ${v < 10 ? '조금 빨랐어요' : '조금 늦었어요'} (오차 ${d.toFixed(2)})` : v < 10 ? `너무 빨라요 (오차 ${d.toFixed(2)})` : `너무 늦었어요 (오차 ${d.toFixed(2)})`, d < .1 ? 'gold' : d < .5 ? 'good' : 'bad');
     c.done(Math.max(0, Math.round(10000 - d * 1000)), `${v.toFixed(2)}초 (오차 ${d.toFixed(2)})`); };
   c.$('#b').onpointerdown = e => { e.preventDefault(); if (st !== 1 || c.paused()) return; stop(el()); };
   c.time(TOT, () => { if (st === 1) { st = 2; c.$('#t').textContent = '시간 끝'; c.fb('못 눌렀어요!', 'bad'); c.done(0, '못 누름'); } });
