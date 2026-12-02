@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021119">
+<link rel="stylesheet" href="style.css?v=202612021133">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -104,10 +104,10 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612021119"></script>
-<script src="games.js?v=202612021119"></script>
-<script src="bgm.js?v=202612021119"></script>
-<script src="api.js?v=202612021119"></script>
+<script src="config.js?v=202612021133"></script>
+<script src="games.js?v=202612021133"></script>
+<script src="bgm.js?v=202612021133"></script>
+<script src="api.js?v=202612021133"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -510,7 +510,9 @@ function result(st, s) {
   const g = TB.byId(s.game);
   if (g.team && star && star.units && S.teams.length === 1) { const U = [...star.units].sort((p, q) => (q.n || 0) - (p.n || 0)); $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(36px,4vw,60px)">${E(g.n)} 결과</div><div style="max-width:900px;margin:0 auto"><table class="rk"><tbody>${U.map((u, i) => `<tr><td class="big1" style="color:${i === 0 ? 'var(--yel)' : '#fff'}">${i + 1}위</td><td class="big1" style="color:${E(u.color)}">${E(u.name)}</td><td class="n">★ ${u.n || 0}개</td></tr>`).join('')}</tbody></table></div>`; fx.burst(1); return; }
   if (S.teams.length === 1) { $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(36px,4vw,60px)">${E(g.n)} 결과</div><div style="max-width:900px;margin:0 auto"><h2 style="margin-bottom:10px">개인 TOP 10 <span style="font-size:.6em;color:#a59fba">이번 게임 점수 → 누적 점수</span></h2><table class="rk"><tbody>${(S.result.top || []).map(p => `<tr><td class="big1" style="color:${p.rk === 1 ? 'var(--yel)' : '#fff'}">${p.rk}위</td><td class="big1">${E(p.name)}</td><td class="n">${E(p.label)}</td><td class="n" style="color:var(--green)">+${p.pts || 0}점</td><td class="n" style="color:var(--yel)">누적 ${p.total || 0}</td></tr>`).join('') || '<tr><td>기록이 없어요</td></tr>'}</tbody></table></div>`; if ((S.result.top || [])[0]) fx.burst(1); return; }
-  $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(36px,4vw,60px)">${E(g.n)} 결과</div><div class="res"><div><h2 style="margin-bottom:10px">모둠 순위</h2><table class="rk"><tbody>${S.result.teams.map(r => `<tr><td class="big1" style="color:${r.rank === 1 ? 'var(--yel)' : '#fff'}">${r.rank}위</td><td class="big1" style="color:${E(team(r.idx).color)}">${E(team(r.idx).name)}</td><td class="n">${s.mode === 'team' ? r.value + '개' : (s.agg === 'sum' ? '합계 ' : s.agg === 'max' ? '최고 ' : '평균 ') + r.value}</td><td class="n" style="color:var(--green)">+${r.points}점${r.bonus ? `<br><small style="color:#ff7a1a;font-size:.6em">🔥 압도 보너스 +${r.bonus}</small>` : ''}</td><td class="n" style="color:var(--yel)">누적 ${+(S.totals[r.idx] || 0)}</td></tr>`).join('')}</tbody></table></div><div><h2 style="margin-bottom:10px">개인 TOP 10</h2><table class="rk"><tbody>${(S.result.top || []).map(p => `<tr><td>${p.rk}</td><td><i class="dot" style="background:${E(team(p.team).color)}"></i> ${E(p.name)}</td><td class="n">${E(p.label)}</td></tr>`).join('') || '<tr><td>모둠 협동 게임이에요</td></tr>'}</tbody></table></div></div>`;
+  const R0 = S.result, b0 = R0.best, d0 = R0.dayBest, newRec = b0 && d0 && d0.sid === s.id && (R0.plays || 0) > 1;
+  const bestHtml = b0 ? `<div style="display:flex;gap:2vw;justify-content:center;flex-wrap:wrap;margin:.4vh 0 1.2vh;font:800 clamp(20px,1.8vw,32px) 'Gothic A1'"><span style="background:#ffd23f22;border:2px solid #ffd23f;border-radius:999px;padding:.3em 1em">🏆 이번 판 최고 기록 <b style="color:var(--yel)">${E(b0.name)}</b> · ${E(b0.label)}</span>${newRec ? `<span style="background:#ff4fa333;border:2px solid #ff4fa3;border-radius:999px;padding:.3em 1em">🎉 오늘 최고 기록 갱신!</span>` : d0 && (R0.plays || 0) > 1 ? `<span style="background:#ffffff12;border:2px solid #ffffff33;border-radius:999px;padding:.3em 1em">📌 오늘 최고 ${E(d0.name)} · ${E(d0.label)}</span>` : ''}</div>` : '';
+  $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(36px,4vw,60px)">${E(g.n)} 결과</div>${bestHtml}<div class="res"><div><h2 style="margin-bottom:10px">모둠 순위</h2><table class="rk"><tbody>${S.result.teams.map(r => `<tr><td class="big1" style="color:${r.rank === 1 ? 'var(--yel)' : '#fff'}">${r.rank}위</td><td class="big1" style="color:${E(team(r.idx).color)}">${E(team(r.idx).name)}</td><td class="n">${s.mode === 'team' ? r.value + '개' : (s.agg === 'sum' ? '합계 ' : s.agg === 'max' ? '최고 ' : '평균 ') + r.value}</td><td class="n" style="color:var(--green)">+${r.points}점${r.bonus ? `<br><small style="color:#ff7a1a;font-size:.6em">🔥 압도 보너스 +${r.bonus}</small>` : ''}</td><td class="n" style="color:var(--yel)">누적 ${+(S.totals[r.idx] || 0)}</td></tr>`).join('')}</tbody></table></div><div><h2 style="margin-bottom:10px">개인 TOP 10</h2><table class="rk"><tbody>${(S.result.top || []).map(p => `<tr><td>${p.rk}</td><td><i class="dot" style="background:${E(team(p.team).color)}"></i> ${E(p.name)}</td><td class="n">${E(p.label)}</td></tr>`).join('') || '<tr><td>모둠 협동 게임이에요</td></tr>'}</tbody></table></div></div>`;
   if (S.result.teams[0]) fx.burst(1);
 }
 function endView() {

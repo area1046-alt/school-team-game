@@ -6,7 +6,7 @@
 <title>참가하기 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021119">
+<link rel="stylesheet" href="style.css?v=202612021133">
 <style>
 .howto{background:#ffffff0d;border-radius:14px;padding:12px 14px;line-height:1.6;font-weight:700;max-width:30em;margin:0 auto 6px;text-align:center}
 body.calm *{animation:none!important;transition:none!important}
@@ -86,9 +86,9 @@ body{min-height:100dvh;display:flex;flex-direction:column}
 <div class="pz" id="pz" hidden>잠시 멈춤<br><span style="font:600 16px 'Gothic A1';color:#fff">선생님이 다시 시작할 때까지 기다려 주세요</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612021119"></script>
-<script src="games.js?v=202612021119"></script>
-<script src="api.js?v=202612021119"></script>
+<script src="config.js?v=202612021133"></script>
+<script src="games.js?v=202612021133"></script>
+<script src="api.js?v=202612021133"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc, LS = API.LS;
@@ -403,9 +403,11 @@ async function showRes(s) {
   const g = TB.byId(s.game), h = myHist.find(x => x.sid === s.id), tr = S.result.teams.find(t => t.idx === me.team), tm = S.teams.find(t => t.idx === me.team);
   $('#rg').textContent = (g ? g.n : '') + ' 결과';
   $('#rl').textContent = h ? h.label : (g && g.team ? '팀 기록' : '기록 없음');
-  const okR = h && (h.rs === 'ok' || h.rs === 'approved'), pts = okR ? Math.max(0, h.cnt - h.rk + 1) : 0;
+  const okR = h && (h.rs === 'ok' || h.rs === 'approved'), pts = okR ? (s.game === 'luck' ? h.score : Math.max(0, h.cnt - h.rk + 1)) : 0;
   $('#rr').textContent = !h ? '' : h.rs === 'void' ? '이 기록은 선생님이 뺐어요' : h.rs === 'hold' ? '선생님 확인 중인 기록이에요' : `개인 ${h.rk}위 / ${h.cnt}명`;
   $('#rt').textContent = S.teams.length === 1 ? (okR ? `이번 게임 +${pts}점 · 내 누적 ${me.total || 0}점` : `내 누적 ${me.total || 0}점`) : tr ? `${tm ? tm.name : '우리 모둠'} ${tr.rank}위 (+${tr.points}점) · 모둠 누적 ${+(S.totals[me.team] || 0)}점` : '';
+  { const R0 = S.result || {}, b0 = R0.best, d0 = R0.dayBest; let el = $('#rbest'); if (!el) { el = document.createElement('p'); el.id = 'rbest'; el.className = 'msg'; el.style.cssText = 'font-size:16px;line-height:1.6;background:#ffd23f14;border:1px solid #ffd23f55;border-radius:14px;padding:8px 14px'; $('#rt').after(el); }
+    el.hidden = !b0; if (b0) el.innerHTML = `🏆 이번 판 최고 기록: <b style="color:#ffd23f">${E(b0.name)}</b> · ${E(b0.label)}` + (d0 && (R0.plays || 0) > 1 ? (d0.sid === s.id ? '<br>🎉 오늘 최고 기록 갱신!' : `<br>📌 오늘 최고: ${E(d0.name)} · ${E(d0.label)}`) : ''); }
   show('s-res');
 }
 start();
