@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612020945">
+<link rel="stylesheet" href="style.css?v=202612021020">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,10 +157,10 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612020945"></script>
-<script src="games.js?v=202612020945"></script>
-<script src="scripts.js?v=202612020945"></script>
-<script src="api.js?v=202612020945"></script>
+<script src="config.js?v=202612021020"></script>
+<script src="games.js?v=202612021020"></script>
+<script src="scripts.js?v=202612021020"></script>
+<script src="api.js?v=202612021020"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -453,6 +453,7 @@ function drawConn() { const d = $('#cdot'), t = $('#ctx'), u = $('#cupd'); if (!
   else { d.style.background = 'var(--green)'; t.textContent = '✔ 실시간 연결됨'; t.title = ''; }
   u.textContent = age == null ? '' : age < 3 ? '· 방금 갱신' : `· ${age}초 전 갱신`; }
 setInterval(drawConn, 1000);
+const ALLDONE = {};
 async function refresh() {
   if (!EV) return;
   try { ST = await API.state(EV.code); LASTOK = Date.now(); } catch (e) { drawConn(); return; }
@@ -461,6 +462,12 @@ async function refresh() {
   if (s && s.id !== liveSid) { live = {}; tilts = {}; liveSid = s.id; }
   // 시간이 끝나면 서버에 종료 알리기
   if (s && s.status === 'playing' && API.now() > s.end + 1200 && !autoClosed[s.id]) { autoClosed[s.id] = 1; try { await API.rpc('stg_close', { p_session: s.id }); ping(); ST = await API.state(EV.code); } catch (e) {} }
+  // 모두 끝나면 자동 종료: ① 참가한 학생 모두 기록을 냈거나 ② 기록을 낸 학생이 있고, 아직 게임 중인 학생이 4초 넘게 아무도 없을 때 (팀 게임은 제외)
+  if (s && s.status === 'playing' && !autoClosed[s.id] && !TB.byId(s.game).team && API.now() > s.start + 3000) {
+    const sub = s.submitted || 0, tot = ST.players || 0, now = Date.now(), still = Object.values(live).filter(v => !v.fin && v.at && now - v.at < 5000).length;
+    if (sub > 0 && still === 0) ALLDONE[s.id] = ALLDONE[s.id] || now; else delete ALLDONE[s.id];
+    if ((tot > 0 && sub >= tot) || (ALLDONE[s.id] && now - ALLDONE[s.id] > 4000)) { autoClosed[s.id] = 1; try { await API.rpc('stg_close', { p_session: s.id }); ping(); ST = await API.state(EV.code); API.toast('모두 끝나서 게임을 자동으로 종료했어요'); } catch (e) { delete autoClosed[s.id]; } }
+  }
   syncStep(); renderAll();
 }
 setInterval(() => { if (EV && !$('#v-con').hidden) refresh(); }, 2000);
