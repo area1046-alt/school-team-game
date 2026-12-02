@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021358">
+<link rel="stylesheet" href="style.css?v=202612021400">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -118,7 +118,7 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
     <!-- 왼쪽 -->
     <div class="left">
       <div class="tabs" id="tabs">
-        <button data-t="games" class="on">게임 28</button><button data-t="prog">🎤 자동 진행</button><button data-t="board">점수판</button><button data-t="draw">경품 추첨</button><button data-t="cer">시상식</button><button data-t="set">행사 설정</button>
+        <button data-t="games" class="on" id="tabg">게임</button><button data-t="prog">🎤 자동 진행</button><button data-t="board">점수판</button><button data-t="draw">경품 추첨</button><button data-t="cer">시상식</button><button data-t="set">행사 설정</button>
       </div>
       <div id="t-games"><div class="row" style="margin-bottom:10px"><input class="t" id="gq" type="search" placeholder="🔍 게임 이름 검색" aria-label="게임 이름 검색" style="width:150px;display:inline-block"><select id="cf" style="width:auto" aria-label="게임 종류"><option value="">전체 유형</option></select><select id="cf2" style="width:auto" aria-label="게임 시간"><option value="">시간 전체</option><option value="s">짧게 (20초 이하)</option><option value="m">보통 (21~59초)</option><option value="l">길게 (60초 이상)</option></select><select id="alv" style="width:auto"><option value="">난이도 한번에 바꾸기</option><option value="1">모든 게임 쉬움</option><option value="2">모든 게임 보통</option><option value="3">모든 게임 어려움</option></select><span class="sm2">카드를 누르면 가운데에서 진행할 수 있어요</span></div><div class="ggrid" id="gg"></div></div>
       <div id="t-prog" hidden></div>
@@ -157,11 +157,11 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612021358"></script>
-<script src="games.js?v=202612021358"></script>
-<script src="scripts.js?v=202612021358"></script>
-<script src="api.js?v=202612021358"></script>
-<script src="fit.js?v=202612021358"></script>
+<script src="config.js?v=202612021400"></script>
+<script src="games.js?v=202612021400"></script>
+<script src="scripts.js?v=202612021400"></script>
+<script src="api.js?v=202612021400"></script>
+<script src="fit.js?v=202612021400"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -582,7 +582,7 @@ const GNEED = TB.NEED || { shake: { p: '📳 흔들기', alt: '버튼 연타로 
 const gMeta = g => { const n = GNEED[g.id] || {}; return [g.team ? '👥 모둠 협동' : '👤 개인 기록', `⏱ ${g.dur}초`, n.p ? `${n.p} (${n.alt})` : '👆 터치만', n.tv ? '📺 전광판 필수' : ''].filter(Boolean); };
 function fillCats() { const cats = [...new Set(TB.G.map(g => g.cat))]; $('#cf').innerHTML = '<option value="">전체 유형</option><option value="__team">모둠 협동만</option><option value="__sensor">센서·마이크 쓰는 게임</option><option value="__touch">터치만 쓰는 게임</option>' + cats.map(c => `<option>${E(c)}</option>`).join(''); }
 $('#cf').onchange = renderGames; $('#cf2').onchange = renderGames; $('#gq').oninput = renderGames;
-function renderGames() { try { renderGames0(); } catch (e) { console.error(e); $('#gg').innerHTML = '<p class="sm2" style="grid-column:1/-1">게임 목록을 그리지 못했어요. <b>Ctrl + F5</b>로 새로고침해 주세요.</p>'; } }
+function renderGames() { const tg = $('#tabg'); if (tg) tg.textContent = `게임 ${TB.G.length}`; try { renderGames0(); } catch (e) { console.error(e); $('#gg').innerHTML = '<p class="sm2" style="grid-column:1/-1">게임 목록을 그리지 못했어요. <b>Ctrl + F5</b>로 새로고침해 주세요.</p>'; } }
 function renderGames0() {
   const f = $('#cf').value, f2 = $('#cf2').value, q = ($('#gq').value || '').trim(), doneIds = new Set((EV && EV._played) || []);
   const ok = g => (!q || g.n.includes(q)) && (!f || (f === '__team' ? g.team : f === '__sensor' ? !!(GNEED[g.id] || {}).p : f === '__touch' ? !(GNEED[g.id] || {}).p : g.cat === f)) && (!f2 || (f2 === 's' ? g.dur <= 20 : f2 === 'm' ? g.dur > 20 && g.dur < 60 : g.dur >= 60));
