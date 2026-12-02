@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021400">
+<link rel="stylesheet" href="style.css?v=202612021403">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,11 +157,11 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612021400"></script>
-<script src="games.js?v=202612021400"></script>
-<script src="scripts.js?v=202612021400"></script>
-<script src="api.js?v=202612021400"></script>
-<script src="fit.js?v=202612021400"></script>
+<script src="config.js?v=202612021403"></script>
+<script src="games.js?v=202612021403"></script>
+<script src="scripts.js?v=202612021403"></script>
+<script src="api.js?v=202612021403"></script>
+<script src="fit.js?v=202612021403"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -405,16 +405,16 @@ async function fbListModal() {
     const ids = [...TB.G.map(g => g.id), ...Object.keys(by).filter(k => !TB.byId(k))].filter(id => by[id]);
     const cnt = k => L.filter(r => st(r) === k).length;
     return `<div class="row" style="gap:6px;margin-bottom:8px">${[['all', `전체 ${L.length}`], ...Object.entries(FBST).map(([k, [n]]) => [k, `${n} ${cnt(k)}`])].map(([k, t]) => `<button class="sm ${fstat === k ? 'pri' : 'ghost'}" data-fs="${k}">${t}</button>`).join('')}</div>
-    <div style="max-height:56vh;overflow:auto">${ids.map(id => { const a = by[id], tc = {}; a.forEach(r => (r.tags || []).forEach(t => tc[t] = (tc[t] || 0) + 1)); return `<details style="border-bottom:1px solid #ffffff14;padding:8px 0" open><summary style="cursor:pointer"><b>${E(fbGame(id))}</b> <span class="sm2">${a.length}개 · 평균 <span style="color:var(--yel)">★${avg(a)}</span>${Object.keys(tc).length ? ' · ' + Object.entries(tc).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t, n]) => E(t) + ' ' + n).join(', ') : ''}</span></summary>${a.map(r => { const [sn, sc] = FBST[st(r)]; return `<div style="padding:6px 0 6px 8px;display:flex;gap:8px;align-items:flex-start">${adm ? `<input type="checkbox" data-sel="${r.id}" ${sel.has(r.id) ? 'checked' : ''} aria-label="이 피드백 선택" style="width:22px;height:22px;margin-top:2px;flex:none">` : ''}<div style="flex:1"><span style="display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:800;background:${sc};color:#fff">${sn}</span> <span style="color:var(--yel)">${'★'.repeat(r.rating || 0)}</span> <span class="sm2">${adm ? E(r.name || r.email || '') + (r.school ? ' · ' + E(r.school) : '') + ' · ' : ''}${r.event_title ? E(r.event_title) + ' · ' : ''}${new Date(r.created_at).toLocaleString('ko-KR')}</span>${r.pr_url ? ` · <a href="${E(r.pr_url)}" target="_blank" rel="noopener">PR 보기 ↗</a>` : ''}<br><span class="sm2">${(r.tags || []).map(E).join(' · ')}</span>${r.body ? `<div style="white-space:pre-wrap">${E(r.body)}</div>` : ''}${adm ? `<div class="row" style="gap:4px;margin-top:4px">${Object.entries(FBST).filter(([k]) => k !== st(r)).map(([k, [n]]) => `<button class="sm ghost" data-st="${k}" data-id="${r.id}" style="min-height:28px;font-size:12px">${n}(으)로</button>`).join('')}</div>` : ''}</div></div>`; }).join('')}</details>`; }).join('') || '<p class="sm2">이 상태의 피드백이 없어요.</p>'}</div>`;
+    <div style="max-height:56vh;overflow:auto">${ids.map(id => { const a = by[id], tc = {}; a.forEach(r => (r.tags || []).forEach(t => tc[t] = (tc[t] || 0) + 1)); return `<details style="border-bottom:1px solid #ffffff14;padding:8px 0" open><summary style="cursor:pointer"><b>${E(fbGame(id))}</b> <span class="sm2">${a.length}개 · 평균 <span style="color:var(--yel)">★${avg(a)}</span>${Object.keys(tc).length ? ' · ' + Object.entries(tc).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t, n]) => E(t) + ' ' + n).join(', ') : ''}</span></summary>${a.map(r => { const [sn, sc] = FBST[st(r)]; return `<div style="padding:6px 0 6px 8px;display:flex;gap:8px;align-items:flex-start">${adm ? `<input type="checkbox" data-sel="${r.id}" ${sel.has(r.id) ? 'checked' : ''} aria-label="이 피드백 선택" style="width:22px;height:22px;margin-top:2px;flex:none">` : ''}<div style="flex:1"><span style="display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:800;background:${sc};color:#fff">${sn}</span> <span style="color:var(--yel)">${'★'.repeat(r.rating || 0)}</span> <span class="sm2">${adm ? E(r.name || r.email || '') + (r.school ? ' · ' + E(r.school) : '') + ' · ' : ''}${r.event_title ? E(r.event_title) + ' · ' : ''}${new Date(r.created_at).toLocaleString('ko-KR')}</span>${r.pr_url ? ` · <a href="${E(r.pr_url)}" target="_blank" rel="noopener">PR 보기 ↗</a>` : ''}<br><span class="sm2">${(r.tags || []).map(E).join(' · ')}</span>${r.body ? `<div style="white-space:pre-wrap">${E(r.body)}</div>` : ''}${adm || r.mine ? `<div class="row" style="gap:6px;margin-top:6px"><label style="display:inline-flex;align-items:center;gap:6px;font-weight:800;cursor:pointer;padding:4px 10px;border-radius:10px;border:2px solid ${st(r) === 'done' ? '#2fd18b' : 'var(--line)'};background:${st(r) === 'done' ? '#2fd18b22' : 'transparent'}"><input type="checkbox" data-done="${r.id}" ${st(r) === 'done' ? 'checked' : ''} style="width:20px;height:20px">처리 완료</label>${st(r) !== 'doing' ? `<button class="sm ghost" data-st="doing" data-id="${r.id}" style="min-height:30px;font-size:12px">반영 중으로</button>` : ''}${st(r) !== 'todo' ? `<button class="sm ghost" data-st="todo" data-id="${r.id}" style="min-height:30px;font-size:12px">미처리로</button>` : ''}</div>` : ''}</div></div>`; }).join('')}</details>`; }).join('') || '<p class="sm2">이 상태의 피드백이 없어요.</p>'}</div>`;
   };
   const head = () => `<div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>💬 게임 피드백 ${adm ? '(전체 선생님)' : '(내가 남긴 것)'}</h3><div class="row" style="gap:6px"><button class="ghost sm" id="fcsv">CSV 내려받기</button><button class="ghost sm" id="fcl">닫기</button></div></div>
   <input class="t" id="fq" type="search" placeholder="🔍 게임·선생님·학교·내용으로 찾기" aria-label="피드백 검색" style="margin-bottom:8px">
-  ${adm ? `<div class="row" style="gap:6px;margin-bottom:8px"><button class="pri sm" id="fai" disabled>🤖 Claude로 반영 요청 (<span id="fsn">0</span>건)</button><button class="ghost sm" id="fcp" disabled>📋 작업 요청문 복사</button><button class="ghost sm" id="fall">보이는 미처리 모두 선택</button><span class="sm2">새 피드백은 20초마다 자동으로 나타나요</span></div>` : `<p class="sm2" style="margin-bottom:8px">진행 화면에서 게임을 고른 뒤 <b>📝 이 게임 피드백</b>으로 남길 수 있어요.</p>`}
+  ${adm ? `<div class="row" style="gap:6px;margin-bottom:8px"><button class="pri sm" id="fai" disabled>🤖 Claude로 반영 요청 (<span id="fsn">0</span>건)</button><button class="ghost sm" id="fcp" disabled>📋 작업 요청문 복사</button><button class="ghost sm" id="fall">보이는 미처리 모두 선택</button><button class="grn sm" id="fdone" disabled>✅ 선택한 것 처리 완료</button><span class="sm2">새 피드백은 20초마다 자동으로 나타나요</span></div>` : `<p class="sm2" style="margin-bottom:8px">진행 화면에서 게임을 고른 뒤 <b>📝 이 게임 피드백</b>으로 남길 수 있어요.</p>`}
   <div id="fbody"></div>`;
   modal(head(), m => {
     const draw = () => { const q = m.querySelector('#fq').value.trim(); m.querySelector('#fbody').innerHTML = body(); if (q) filt(q); syncSel(); };
     const filt = q => m.querySelectorAll('#fbody details').forEach(d => { const show = !q || d.innerText.includes(q); d.hidden = !show; });
-    const syncSel = () => { if (!adm) return; m.querySelector('#fsn').textContent = sel.size; m.querySelector('#fai').disabled = !sel.size; m.querySelector('#fcp').disabled = !sel.size; };
+    const syncSel = () => { if (!adm) return; m.querySelector('#fsn').textContent = sel.size; m.querySelector('#fai').disabled = !sel.size; m.querySelector('#fcp').disabled = !sel.size; m.querySelector('#fdone').disabled = !sel.size; };
     draw();
     // 새 피드백이 바로 보이게 20초마다 다시 불러와요 (창이 열려 있을 때만)
     timer = setInterval(async () => { if ($('#md').hidden || !m.isConnected || !m.querySelector('#fbody')) { clearInterval(timer); return; } const n0 = L.length; if (await load() && L.length !== n0) { draw(); API.toast('새 피드백이 들어왔어요'); } }, 20000);
@@ -423,7 +423,9 @@ async function fbListModal() {
     const fb = m.querySelector('#fbody');
     fb.onclick = async e => { const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.fs) { fstat = b.dataset.fs; draw(); }
-      if (b.dataset.st) { try { await API.rpc('stg_feedback_set_status', { p_ids: [+b.dataset.id], p_status: b.dataset.st }); const r = L.find(x => x.id === +b.dataset.id); if (r) r.status = b.dataset.st; draw(); } catch (er) { API.toast(API.err(er)); } } };
+      if (b.dataset.st) setSt([+b.dataset.id], b.dataset.st); };
+    const setSt = async (ids, v) => { try { await API.rpc('stg_feedback_set_status', { p_ids: ids, p_status: v }); ids.forEach(id => { const r = L.find(x => x.id === id); if (r) r.status = v; }); draw(); API.toast(v === 'done' ? `${ids.length}건을 처리 완료로 바꿨어요` : v === 'todo' ? '미처리로 되돌렸어요' : '반영 중으로 바꿨어요'); } catch (er) { API.toast(API.err(er)); draw(); } };
+    fb.addEventListener('change', e => { const d = e.target.closest('[data-done]'); if (d) setSt([+d.dataset.done], d.checked ? 'done' : 'todo'); });
     fb.onchange = e => { const c = e.target.closest('[data-sel]'); if (!c) return; const id = +c.dataset.sel; c.checked ? sel.add(id) : sel.delete(id); syncSel(); };
     m.querySelector('#fcsv').onclick = () => { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; const rows = [['게임', '상태', '별점', '태그', '의견', '작성자', '학교', '행사', '시각'], ...L.map(r => [fbGame(r.game_id), FBST[st(r)][0], r.rating || '', (r.tags || []).join(' / '), r.body, r.name || r.email || '', r.school || '', r.event_title || '', new Date(r.created_at).toLocaleString('ko-KR')])]; download('게임피드백.csv', rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv'); };
     if (!adm) return;
@@ -431,6 +433,7 @@ async function fbListModal() {
     const picked = () => L.filter(r => sel.has(r.id));
     m.querySelector('#fcp').onclick = () => { navigator.clipboard.writeText(fbReqText(picked())).then(() => API.toast('작업 요청문을 복사했어요. Claude에 붙여 넣으세요'), () => API.toast('복사하지 못했어요')); };
     m.querySelector('#fai').onclick = () => { clearInterval(timer); fbClaude(picked()); };
+    m.querySelector('#fdone').onclick = async () => { const ids = [...sel]; if (!ids.length) return; await setSt(ids, 'done'); sel.clear(); draw(); };
   });
 }
 /* Claude 반영 요청: ① 설정 확인 → ② 계획 받기 → ③ 확인 창(원문·계획·파일·배포 방식) → [반영]일 때만 ④ 임시 브랜치에 고치고 PR */
