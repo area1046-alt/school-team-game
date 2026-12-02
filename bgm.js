@@ -67,8 +67,12 @@
   const f = m => 440 * Math.pow(2, (m - 69) / 12);
   let ac = null, master = null, bus = null, timer = null, cur = null, on = false;
   /* 곡 하나 연주기: 도입 4마디 → 본 악절 → 변주 → (반복할 때마다 조금씩 바뀜) */
-  const makeTrack = (id, sd) => {
-    const T = TRACKS[id] || TRACKS.fun, sc = SC[T.sc], spb = 60 / T.bpm / 4, prog = T.prog, L = prog.length, vol = T.vol || 1;
+  /* 긴장 모드 (게임 진행 중): 밝은 음계를 어두운 음계로 바꾸고, 낮은 맥박 베이스와 잘게 쪼갠 하이햇을 더해요.
+     남은 시간이 10초 아래면 (urgent) 빨라지고 경고음처럼 높은 음이 깔려요 */
+  const DARK = { maj: 'min', lyd: 'dor', mix: 'phr', pent: 'mpent', dor: 'hmin', min: 'hmin', whole: 'whole', hmin: 'hmin', phr: 'phr', mpent: 'mpent' };
+  let urgent = false;
+  const makeTrack = (id, sd, tense) => {
+    const T0 = TRACKS[id] || TRACKS.fun, T = tense ? { ...T0, sc: DARK[T0.sc] || T0.sc, bpm: Math.max(T0.bpm, 96) } : T0, sc = SC[T.sc], prog = T.prog, L = prog.length, vol = T.vol || 1; let spb = 60 / T.bpm / 4;
     let s = 0; for (const ch of id) s = (s * 31 + ch.charCodeAt(0)) >>> 0; s ^= (sd || 1) * 2654435761 >>> 0;
     const rnd = n => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s % n; };
     const deg = (d, oct = 0) => { const n = sc.length, k = ((d % n) + n) % n, o = Math.floor(d / n); return T.root + sc[k] + 12 * (o + oct); };
@@ -102,6 +106,12 @@
         if (T.pad === 'arp' && st % 2 === 0) osc('triangle', f(ch[(st / 2 + (sec === 'B' ? 1 : 0)) % 3] + (st >= 8 ? 12 : 0)), t, spb * 1.4, .035 * vol, g, 2600);
         // 멜로디 (도입에서는 쉼)
         if (!intro && T.lead !== 'none') { const P = sec === 'B' ? B : A, nn = P[b] && P[b][st]; if (nn) { if (pan && T.pan) pan.pan.setValueAtTime(nn.n % 2 ? -.6 : .6, t); lead(deg(nn.n), t, spb * Math.max(1, nn.len) * .95); } }
+        if (tense && !intro) { // 긴장 층: 근음 낮은 맥박 + 16분 하이햇 (+ 급할 때 경고음)
+          if (st % 2 === 0) osc('sawtooth', f(ch[0] - 36), t, spb * 1.2, (urgent ? .09 : .06) * vol, g, 420);
+          if (T.lead !== 'none' || urgent) noise(t, .025, (st % 4 === 2 ? .05 : .025) * vol, 9000);
+          if (urgent && st % 4 === 0) osc('square', f(ch[0] + 24 + (st % 8 ? 1 : 0)), t, spb * .9, .025 * vol, g, 2400);
+        }
+        spb = 60 / (T.bpm * (tense && urgent ? 1.12 : 1)) / 4;
         nt += spb; st++; if (st >= 16) { st = 0; bar++; if (cyc === 0 && bar === 4) bar = 0, cyc = 1; else if (bar % (L * 2) === 0) { cyc++; const k = rnd(L); A[k] = phrase(1)[k]; } } // 반복할 때마다 한 마디씩 바뀌어요
       }
     };
@@ -114,7 +124,8 @@
     enable() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (!master) { master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination); bus = ac.createGain(); bus.gain.value = 1; bus.connect(master); } on = true; } catch (e) { on = false; } },
     disable() { on = false; this.stop(.3); },
     /* id: 게임 ID 또는 fun·party. 같은 곡이면 이어서 연주, 다른 곡이면 짧게 겹쳐 바뀌어요 */
-    play(id, sd) { if (!on || !ac) return; if (!TRACKS[id]) id = 'fun'; const k = id + ':' + (sd || 0); if (cur && cur.key === k) return; if (cur) cur.stop(.7); cur = makeTrack(id, sd); cur.key = k; cur.start(); },
+    play(id, sd, tense) { if (!on || !ac) return; if (!TRACKS[id]) id = 'fun'; const k = id + ':' + (sd || 0) + ':' + (tense ? 1 : 0); if (cur && cur.key === k) return; if (cur) cur.stop(.7); cur = makeTrack(id, sd, tense); cur.key = k; cur.start(); },
+    setUrgent(v) { urgent = !!v; },
     stop(fade) { if (cur) { cur.stop(fade == null ? .6 : fade); cur = null; } },
     jingle() { if (!on || !ac) return; const t = ac.currentTime + .05, o = (type, m, tt, d, v) => { const x = ac.createOscillator(), e = ac.createGain(); x.type = type; x.frequency.value = f(m); e.gain.setValueAtTime(v, tt); e.gain.exponentialRampToValueAtTime(.0001, tt + d); x.connect(e).connect(bus); x.start(tt); x.stop(tt + d + .03); }; [72, 76, 79, 84].forEach((m, i) => o('square', m, t + i * .12, .25, .08)); o('square', 88, t + .5, .6, .08); },
     setVolume(v) { if (master) master.gain.value = v; }
