@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612020848">
+<link rel="stylesheet" href="style.css?v=202612020904">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -98,10 +98,10 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612020848"></script>
-<script src="games.js?v=202612020848"></script>
-<script src="bgm.js?v=202612020848"></script>
-<script src="api.js?v=202612020848"></script>
+<script src="config.js?v=202612020904"></script>
+<script src="games.js?v=202612020904"></script>
+<script src="bgm.js?v=202612020904"></script>
+<script src="api.js?v=202612020904"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -140,19 +140,20 @@ function raceDraw(rows, o) {
   });
 }
 /* 우리반 달리기: 폰이 보낸 위치·속도와 서버 시계로 모두의 위치를 계산해 그려요 */
-const RUNV = { raf: 0, pos: {}, yp: {}, cam: { max: 60 }, seed: 0, rc: null, rk: 0 };
+const RUNV = { raf: 0, pos: {}, yp: {}, cam: { pack: 30 }, seed: 0, rc: null, rk: 0 };
 function runLoop() {
   cancelAnimationFrame(RUNV.raf);
   const lp = () => {
     const cv = $('#rcv'); if (!cv || !S || !S.session) return; const s = S.session;
-    if (RUNV.seed !== s.seed || !RUNV.rc) { RUNV.seed = s.seed; RUNV.rc = TB.runCourse(s.seed || 1); RUNV.pos = {}; RUNV.cam = { max: 90 }; }
+    if (RUNV.seed !== s.seed || !RUNV.rc) { RUNV.seed = s.seed; RUNV.rc = TB.runCourse(s.seed || 1); RUNV.pos = {}; RUNV.cam = { pack: 30 }; }
     const FIN = RUNV.rc.fin, sn = API.now(), t = (sn - s.start) / 1000;
     const keys = Object.keys(live).filter(k => live[k].n).sort();
     const P = keys.map(k => { const v = live[k], done = v.s >= 1000 || v.fin, q = v.f ? TB.runPos(v.f, sn) : { d: Math.min(FIN, v.s) };
       const tg = done ? FIN : Math.min(FIN, q.d), cur = RUNV.pos[k] == null ? tg : RUNV.pos[k], df = tg - cur, np = Math.abs(df) > 12 ? tg : cur + df * (Math.abs(df) > 2 ? .3 : .15); RUNV.pos[k] = np;
       return { k, name: v.n, color: S.teams.length === 1 ? hcol(v.n) : team(v.t).color, d: np, air: done ? 0 : q.air, stun: !done && q.stun, combo: done ? 0 : q.cb, run: !done && q.run, roll: !done && q.roll, fly: !done && q.fly, sw: !done && q.sw && !q.air, ex: !done && q.ex, it: done ? '' : q.it, y: (RUNV.yp[k] = (RUNV.yp[k] || 0) + ((q.y || 0) - (RUNV.yp[k] || 0)) * .2), ef: done ? '' : q.ef, done, sc: v.s }; });
     const fins = P.filter(p => p.done).sort((a, b) => b.sc - a.sc); fins.forEach((p, i) => p.rank = i + 1);
-    TB.runMap(cv, RUNV.rc, P, t, RUNV.ord); // 코스 전체 지도 위에 진행 거리대로
+    { const keysAll = keys; P.forEach(p => { const i = keysAll.indexOf(p.k); p.slot = ((i % 5) - 2) / 2; p.rank = RUNV.ord && RUNV.ord[p.k] != null ? RUNV.ord[p.k] + 1 : 0; }); } // 사람마다 길 위 자리(5줄) · 순위
+    TB.runDraw(cv, RUNV.rc, P, t, RUNV.cam); // 주자 무리를 크게 (오른쪽 위에 전체 코스 미니맵)
     P.forEach(p => { const v = live[p.k]; p.rd = v && v.f ? TB.runPos(v.f, sn).d : p.d; });
     if (performance.now() - RUNV.rk > 400) { RUNV.rk = performance.now(); const el = $('#rrk'); if (el) { RUNV.ord = RUNV.ord || {}; const L = [...fins, ...P.filter(p => !p.done).sort((a, b) => { const da = Math.round(b.rd) - Math.round(a.rd); return da || (RUNV.ord[a.k] ?? 99) - (RUNV.ord[b.k] ?? 99); })]; L.forEach((p, i) => RUNV.ord[p.k] = i); el.innerHTML = `<b style="font:400 24px 'Black Han Sans';color:var(--yel)">🏃 실시간 순위</b><div class="sm2" style="margin:4px 0 8px">골인 ${fins.length} / ${P.length}명</div>` + L.slice(0, 12).map((p, i) => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff14;font:400 ${i < 3 ? 22 : 18}px 'Black Han Sans'"><span style="width:2.2em;color:${i < 3 ? 'var(--yel)' : '#fff'}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><i class="dot" style="background:${E(p.color)}"></i><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(p.name)}</span><span class="sm2">${p.done ? '🏁' : (p.combo >= 2 ? '⚡' + p.combo + ' ' : '') + Math.floor(p.d) + 'm'}</span></div>`).join('') + (L.length > 12 ? `<div class="sm2" style="margin-top:6px">외 ${L.length - 12}명</div>` : '') + (P.length ? '' : '<p class="msg">폰 연결을 기다리는 중…</p>'); } }
     RUNV.raf = requestAnimationFrame(lp);
