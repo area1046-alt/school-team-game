@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021045">
+<link rel="stylesheet" href="style.css?v=202612021047">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,10 +157,10 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612021045"></script>
-<script src="games.js?v=202612021045"></script>
-<script src="scripts.js?v=202612021045"></script>
-<script src="api.js?v=202612021045"></script>
+<script src="config.js?v=202612021047"></script>
+<script src="games.js?v=202612021047"></script>
+<script src="scripts.js?v=202612021047"></script>
+<script src="api.js?v=202612021047"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -572,11 +572,13 @@ function reviewModal(s, fl) {
   modal(`<h3>✅ ${E(g0 ? g0.n : '')} 결과 확정</h3>
     <div class="row" style="gap:8px;margin:8px 0 10px;flex-wrap:wrap"><span class="chip">기록 낸 학생 <b>${sub}</b>명</span><span class="chip">아직 안 낸 학생 <b>${Math.max(0, tot - sub)}</b>명</span><span class="chip ${fl.length ? 'warn' : ''}">확인 필요 <b>${fl.length}</b>개</span></div>
     <p class="sm2" style="margin:0 0 10px">확정하면 이 게임 점수가 모둠 점수판에 더해지고 전광판에 결과가 나와요. 확정 뒤에도 [↩ 이번 게임 결과 취소]로 되돌릴 수 있어요.</p>
-    ${fl.length ? `<h4 style="margin:6px 0">⚠ 확인이 필요한 기록</h4><p class="sm2" style="margin:0 0 8px">점수 조작이 의심되는 기록이에요. 직접 본 플레이와 맞으면 <b>인정</b>, 아니면 <b>빼기</b>를 고르세요. 뺀 기록은 점수와 순위에 들어가지 않아요.</p>` : '<p class="sm2">의심되는 기록은 없어요 👍</p>'}
+    ${fl.length ? `<h4 style="margin:6px 0">⚠ 확인이 필요한 기록</h4><p class="sm2" style="margin:0 0 8px">점수 조작이 의심되는 기록이에요. 직접 본 플레이와 맞으면 <b>인정</b>, 아니면 <b>빼기</b>를 고르세요. 뺀 기록은 점수와 순위에 들어가지 않아요.</p><div class="row" style="gap:8px;margin:0 0 8px;flex-wrap:wrap"><button class="pri" id="rvall" type="button">✅ 모두 인정</button><button class="ghost" id="rvnone" type="button">🚫 모두 빼기</button></div>` : '<p class="sm2">의심되는 기록은 없어요 👍</p>'}
     <div style="max-height:50vh;overflow:auto">${fl.map(f => `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff14"><div style="flex:1"><b>${E(f.name)}</b> <span class="sm2">${E(tn(f.team))}</span><br><span style="color:var(--yel);font-weight:800">${f.score}</span> <span class="sm2">· ${E(f.why)}</span></div>
       <label style="white-space:nowrap"><input type="radio" name="rv${f.id}" value="approved"> 인정</label><label style="white-space:nowrap"><input type="radio" name="rv${f.id}" value="void" checked> 빼기</label></div>`).join('')}</div>
     <div class="row" style="margin-top:14px"><button class="pri" id="rvok">✅ 이번 게임 결과 확정</button><button class="ghost" id="rvno">취소 (아직 확정 안 함)</button></div>`, m => {
     m.querySelector('#rvno').onclick = closeModal;
+    const setAll = v => { m.querySelectorAll(`input[type=radio][value="${v}"]`).forEach(r => { r.checked = true; }); API.toast(v === 'approved' ? `확인 필요 ${fl.length}개를 모두 인정으로 골랐어요` : `확인 필요 ${fl.length}개를 모두 빼기로 골랐어요`); };
+    const ra = m.querySelector('#rvall'), rn = m.querySelector('#rvnone'); if (ra) ra.onclick = () => setAll('approved'); if (rn) rn.onclick = () => setAll('void');
     m.querySelector('#rvok').onclick = () => locked('결과를 확정하는 중…', async () => { const ok = m.querySelector('#rvok'); ok.disabled = true; ok.textContent = '⏳ 확정하는 중…'; try { for (const f of fl) { const v = (m.querySelector(`input[name="rv${f.id}"]:checked`) || {}).value || 'void'; await API.rpc('stg_review_set', { p_id: f.id, p_status: v }); }
       await API.rpc('stg_confirm', { p_session: s.id, p_team_raw: null }); closeModal(); sp = 6; saveRun(); ping(); await refresh(); API.toast('결과를 확정했어요. 전광판에 결과가 나와요'); } catch (e) { ok.disabled = false; ok.textContent = '✅ 이번 게임 결과 확정'; API.toast(API.err(e)); } });
   });
