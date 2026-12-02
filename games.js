@@ -454,7 +454,7 @@ TB.G = [
     const iv = Math.max(70, [700, 580, 470][c.lv - 1] * Math.pow(.84, lvl - 1)); if (fallAcc >= iv) { fallAcc = 0; down(); draw(); } }, 30);
   c.time(90, () => c.done(s, `${s}점 (${lines}줄)`));
 } },
-{ id: 'bomb', n: '폭탄 해체', u: '점', cat: '두뇌', icon: 'bomb', kind: 'brain', est: 3, dur: 45, d: '가짜 장치에 붙은 **작은 모듈을 하나씩 풀어** 장치를 멈춰요. **전선 끊기·순서 누르기·모양 찾기·스위치 맞추기** 모듈이 섞여 나와요. 모듈 위에 쓰인 **지시만 보면 풀 수 있어요**. 모듈 하나에 3점, 빨리 풀면 +1~2. 틀리면 실수 램프가 켜지고 -1점, **실수 3번이면 장치가 펑**(-3점)! 하고 새 장치로 넘어가요. 장치를 다 풀면 보너스 +5!', run(c) {
+{ id: 'bomb', n: '폭탄 해체', u: '점', cat: '두뇌', icon: 'bomb', kind: 'brain', est: 3, dur: 45, d: '장치에 붙은 **모듈을 하나씩 풀어** 멈춰요. 모듈마다 **위에 쓰인 지시대로** 전선 끊기·순서 누르기·모양 찾기·스위치를 해요. 풀면 **+3점**(빠르면 더), 틀리면 -1점, **실수 3번이면 펑!**(-3점)', run(c) {
   const TOT = c.D || 45, nMod = [3, 4, 5][c.lv - 1];
   const WC = [['빨간', '#ff4b3e'], ['파란', '#3d8bff'], ['노란', '#ffcc00'], ['초록', '#2fd18b'], ['흰', '#f2f2f2']];
   const PT = [['실선', ''], ['긴 점선', '14 8'], ['짧은 점선', '2 9'], ['두 줄', 'D']], SHP = ['●', '▲', '■', '◆', '★'];
@@ -493,7 +493,7 @@ TB.G = [
   <div class="prg" id="pr"></div><div class="mod" id="md"></div><div class="gs-fb" id="gsfb" aria-live="polite" style="min-height:1.4em">&nbsp;</div></div>`;
   let ft = 0; const fb = (t, tone) => { const e = c.$('#gsfb'); e.textContent = t; e.className = 'gs-fb ' + (tone || '') + ' pop'; clearTimeout(ft); ft = setTimeout(() => e.classList.remove('pop'), 360); };
   const md = c.$('#md'), buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
-  const eff = () => Math.min(3, c.lv + Math.floor(dev / 2) - (dev === 0 && c.lv > 1 ? 1 : 0));
+  const eff = () => Math.min(c.lv, 1 + Math.floor(dev / 2)); // 쉬운 지시부터 시작해서, 고른 난이도까지만 올라가요
   const lamps = () => c.ar.querySelectorAll('.lmp i').forEach((e, i) => e.classList.toggle('on', i < strikes));
   const prog = () => { c.$('#pr').innerHTML = mods.map((_, i) => `<i class="${i < mi ? 'ok' : i === mi ? 'now' : ''}"></i>`).join(''); };
   const scr = () => { c.score(s, s + '점'); c.$('#sc').textContent = s + '점'; };
@@ -503,7 +503,7 @@ TB.G = [
       for (let tr = 0; tr < 60; tr++) {
         const n = L === 1 ? 4 : 5, col = c.shuf([0, 1, 2, 3, 4]).slice(0, n), pat = [...Array(n)].map(() => c.ri(4)), pm = c.shuf([...Array(n)].map((_, i) => i));
         const W = col.map((k, i) => ({ i, k, p: pat[i], to: pm[i] })), nm = w => `${w.i + 1}번(${WC[w.k][0]})`;
-        const kind = L === 1 ? c.pick(['col', 'pat']) : L === 2 ? c.pick(['port', 'colpat']) : c.pick(['cross', 'port', 'cross']);
+        const kind = L === 1 ? 'col' : L === 2 ? c.pick(['col', 'pat']) : c.pick(['pat', 'port']);
         let ans = -1, text = '';
         if (kind === 'col') { const w = c.pick(W); ans = w.i; text = `<b>${WC[w.k][0]} 선</b>을 끊어요`; }
         else if (kind === 'pat') { const cnt = [0, 1, 2, 3].filter(p => W.filter(w => w.p === p).length === 1); if (!cnt.length) continue; const p = c.pick(cnt); ans = W.find(w => w.p === p).i; text = `무늬가 <b>${PT[p][0]}</b>인 선을 끊어요`; }
@@ -517,7 +517,7 @@ TB.G = [
     },
     order(L) { // 순서 누르기
       for (let tr = 0; tr < 60; tr++) {
-        const v = c.shuf([...Array(L === 1 ? 9 : 30)].map((_, i) => i + 1)).slice(0, 4), kind = L === 1 ? 'up' : L === 2 ? c.pick(['up', 'down']) : c.pick(['down', 'even']);
+        const v = c.shuf([...Array(L === 1 ? 9 : 30)].map((_, i) => i + 1)).slice(0, 4), kind = L === 1 ? 'up' : L === 2 ? c.pick(['up', 'down']) : 'down';
         let seq; if (kind === 'up') seq = [...v].sort((a, b) => a - b); else if (kind === 'down') seq = [...v].sort((a, b) => b - a); else { const e = v.filter(x => x % 2 === 0).sort((a, b) => a - b), o = v.filter(x => x % 2).sort((a, b) => a - b); if (!e.length || !o.length) continue; seq = [...e, ...o]; }
         if (new Set(v).size !== 4) continue;
         return { type: 'order', v, seq, text: kind === 'up' ? '<b>작은 수부터</b> 차례로 눌러요' : kind === 'down' ? '<b>큰 수부터</b> 차례로 눌러요' : '<b>짝수</b>를 작은 순으로 누른 뒤 <b>홀수</b>를 작은 순으로 눌러요' };
@@ -531,7 +531,7 @@ TB.G = [
         const R1 = rot(g), R2 = rot(R1), R3 = rot(R2), M = mir(g); let want, opts, text;
         if (L === 1) { const d = [...g]; const a = c.ri(9); d[a] = 1 - d[a]; const d2 = [...g]; const b = (a + 1 + c.ri(8)) % 9; d2[b] = 1 - d2[b]; const d3 = [...g]; const e = (b + 1 + c.ri(8)) % 9; d3[e] = 1 - d3[e]; want = g; opts = [g, d, d2, d3]; text = '위 모양과 <b>똑같은 것</b>을 골라요'; }
         else if (L === 2) { want = R1; opts = [R1, g, R3, M]; text = '위 모양을 <b>시계 방향으로 한 번(90°) 돌린 것</b>을 골라요'; }
-        else { const k = c.ri(2); want = k ? M : R2; opts = [M, R2, R1, R3]; text = k ? '위 모양을 <b>좌우로 뒤집은 것</b>을 골라요' : '위 모양을 <b>거꾸로(180°) 돌린 것</b>을 골라요'; }
+        else { want = R2; opts = [R2, g, R1, R3]; text = '위 모양을 <b>거꾸로(180°) 돌린 것</b>을 골라요'; }
         if (new Set(opts.map(key)).size !== 4) continue; // 보기 네 개가 모두 달라야 정답이 하나
         const sh = c.shuf(opts); return { type: 'shape', g, opts: sh, ans: sh.findIndex(o => key(o) === key(want)), text };
       }
@@ -539,7 +539,7 @@ TB.G = [
     },
     sw(L) { // 스위치 맞추기
       const n = L === 3 ? 5 : 4; let lit; do { lit = [...Array(n)].map(() => c.ri(2)); } while (lit.every(v => v) || lit.every(v => !v));
-      const kind = L === 1 ? 'same' : L === 2 ? c.pick(['same', 'inv']) : c.pick(['inv', 'mir']);
+      const kind = L === 3 ? c.pick(['same', 'inv']) : 'same';
       const want = kind === 'same' ? lit : kind === 'inv' ? lit.map(v => 1 - v) : [...lit].reverse();
       if (want.every(v => !v)) return MAKE.sw(L);
       return { type: 'sw', lit, want, st: lit.map(() => 0), text: kind === 'same' ? '파란 램프가 <b>켜진 자리</b>의 스위치만 올리고 확인!' : kind === 'inv' ? '램프가 <b>꺼진 자리</b>의 스위치만 올리고 확인!' : '램프 줄을 <b>좌우로 뒤집은 자리</b>의 스위치만 올리고 확인!' };
@@ -947,19 +947,22 @@ TB.G = [
     if (acc > Math.max(.13, [.55, .45, .38][c.lv - 1] * Math.pow(.85, stg))) { acc = 0; spawn(); if (stg >= 2 && c.r() < .3 + stg * .08) spawn(); } }, 40);
   c.time(25, () => c.done(s, `${s}점 (정답 ${ok}·오답 ${bad})`));
 } },
-{ id: 'gugu', n: '구구단 릴레이', cat: '두뇌', icon: 'brain', kind: 'all', est: 3, dur: 30, d: '구구단 문제가 순서대로 나와요. **맞히면 다음 문제로!** (**2단부터 9단까지** 이어달리기)', run(c) {
-  let s = 0, w = 0, dan = 2, b = 1, st = 0; const t0 = performance.now(), PAL = ['#ff5a5f', '#3d8bff', '#ffb020', '#2fd18b', '#b36bff', '#ff4fa3', '#25c7e8', '#ff7a1a'];
-  TB.shell(c, `2단부터 9단까지 <b style="color:#ffd23f">이어달리기</b> · 맞혀야 다음 문제로 넘어가요`,
+{ id: 'gugu', n: '구구단 릴레이', cat: '두뇌', icon: 'brain', kind: 'all', est: 3, dur: 30, d: '구구단 문제가 순서대로 나와요. **맞히면 +1, 틀리면 -1**(잠깐 멈춤). 맞혀야 다음 문제로! (**2단부터 9단까지** 이어달리기) 끝나면 **정답률 보너스**: 많이 맞히고 정확할수록 더 받아요', run(c) {
+  let s = 0, w = 0, dan = 2, b = 1, st = 0, lockT = 0;
+  // 정답률 보너스: 맞힌 수에 비례 (1~2문제만 맞힌 높은 정답률은 보너스 거의 없음)
+  const bonus = () => { const a = s / Math.max(1, s + w), r = a >= .95 ? .3 : a >= .85 ? .2 : a >= .7 ? .1 : 0; return s >= 5 ? Math.round(s * r) : 0; };
+  const fin = extra => { const a = Math.round(s / Math.max(1, s + w) * 100), bn = bonus(), tot = s - w + bn + (extra || 0); c.done(tot, `${s}맞힘 ${w}틀림 · 정답률 ${a}%${bn ? ` (보너스 +${bn})` : ''}${extra ? ' · 완주' : ''}`); }; const t0 = performance.now(), PAL = ['#ff5a5f', '#3d8bff', '#ffb020', '#2fd18b', '#b36bff', '#ff4fa3', '#25c7e8', '#ff7a1a'];
+  TB.shell(c, `<b style="color:#2fd18b">맞히면 +1</b> · <b style="color:#ff5a5f">틀리면 -1</b>(잠깐 멈춤) · 정확할수록 보너스`,
     `<div style="display:flex;gap:4px;width:100%;justify-content:center" id="track">${[2, 3, 4, 5, 6, 7, 8, 9].map(d => `<span data-d="${d}" style="flex:1;max-width:44px;text-align:center;padding:5px 0;border-radius:8px;font:400 15px 'Black Han Sans';background:#262233;color:#a59fba">${d}</span>`).join('')}</div>
      <div class="gs-meter" aria-hidden="true"><i id="pg" style="width:0"></i></div>
      <div class="bt" id="q" style="font-size:clamp(44px,13vw,72px)"></div><div class="opts" id="o" style="width:100%"></div>`);
   const trk = () => c.ar.querySelectorAll('#track span').forEach(e => { const d = +e.dataset.d; e.style.background = d < dan ? '#2fd18b' : d === dan ? '#ffd23f' : '#262233'; e.style.color = d <= dan ? '#16141d' : '#a59fba'; });
   const q = () => { const r = dan * b, set = new Set([r]); while (set.size < 4) { const x = r + (c.ri(2) ? 1 : -1) * (1 + c.ri(c.lv === 3 ? 3 : 9)); if (x > 0) set.add(x); } trk(); c.$('#pg').style.width = ((b - 1) / 9 * 100) + '%'; c.$('#q').textContent = `${dan} × ${b}`; const pal = c.shuf(PAL); c.$('#o').innerHTML = c.shuf([...set]).map((v, i) => `<button data-v="${v}" style="min-height:92px;background:${pal[i]};color:#fff;font:400 38px 'Black Han Sans';box-shadow:0 5px 0 #0004;text-shadow:0 2px 0 #0003">${v}</button>`).join(''); c.$('#o').dataset.r = r; };
-  c.$('#o').onpointerdown = e => { const x = e.target.closest('button'); if (!x || c.paused()) return;
+  c.$('#o').onpointerdown = e => { const x = e.target.closest('button'); if (!x || c.paused() || performance.now() < lockT) return;
     if (x.dataset.v === c.$('#o').dataset.r) { s++; st++; b++; TB.tone(700 + dan * 40, .05); if (b > 9) { b = 1; dan++; if (dan <= 9) c.fb(`🎉 ${dan - 1}단 통과! 이제 ${dan}단`, 'gold'); } else c.fb(st >= 5 && st % 5 === 0 ? `🔥 ${st}연속 정답!` : '정답!', st % 5 === 0 ? 'gold' : 'good');
-      if (dan > 9) { const t = (performance.now() - t0) / 1000; c.done(s + Math.max(0, 60 - t), `전 구간 완주 ${t.toFixed(1)}초`); return; } c.score(s, s + '문제'); q(); }
-    else { w++; st = 0; x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); x.style.opacity = '.35'; c.fb('다시 골라 보세요', 'bad'); } };
-  q(); c.time(30, () => c.done(s, `${s}문제 (정답률 ${Math.round(s / Math.max(1, s + w) * 100)}%)`));
+      if (dan > 9) { const t = (performance.now() - t0) / 1000; fin(Math.round(Math.max(0, 60 - t))); return; } c.score(s - w, `${s - w}점`); q(); }
+    else { w++; st = 0; lockT = performance.now() + 700; x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); x.style.opacity = '.35'; c.$('#o').style.opacity = '.55'; c.after(() => { c.$('#o').style.opacity = ''; }, 700); TB.vib(80); TB.tone(180, .15); c.fb('땡! -1 · 0.7초 멈춤', 'bad'); c.score(s - w, `${s - w}점`); } };
+  q(); c.time(30, () => fin(0));
 } },
 { id: 'num', n: '숫자 사냥', cat: '순발력', icon: 'grid', kind: 'speed', est: 3, dur: 60, d: '**1부터 순서대로** 최대한 빠르게 누르기! 틀린 숫자를 누르면 **+1초 벌칙**', run(c) {
   let nx = 1, pen = 0; const t0 = performance.now(), N = [9, 16, 25][c.lv - 1], cols = Math.sqrt(N);

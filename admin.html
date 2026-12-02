@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021101">
+<link rel="stylesheet" href="style.css?v=202612021105">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,10 +157,10 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612021101"></script>
-<script src="games.js?v=202612021101"></script>
-<script src="scripts.js?v=202612021101"></script>
-<script src="api.js?v=202612021101"></script>
+<script src="config.js?v=202612021105"></script>
+<script src="games.js?v=202612021105"></script>
+<script src="scripts.js?v=202612021105"></script>
+<script src="api.js?v=202612021105"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -692,7 +692,7 @@ function renderLive() {
   drawSpyCtl();
   const el = $('#gl'); if (!el || !ST) return; const s = ST.session; const g = s && TB.byId(s.game);
   const gst = $('#gst'); if (gst && s && s.status === 'playing') { const left = Math.max(0, (s.end - API.now()) / 1000); gst.textContent = (API.now() < s.start ? '카운트다운' : '진행 중') + ' · ' + left.toFixed(0) + '초'; }
-  if (!s || (s.status !== 'playing' && s.status !== 'paused')) { if (s && s.status === 'confirmed' && ST.result) el.innerHTML = '<b>결과</b>' + (ST.teams.length === 1 ? (ST.result.top || []).map(p => `<div class="sm2">${p.rk}위 ${E(p.name)} · ${E(p.label)} · <b style="color:var(--green)">+${p.pts || 0}점</b> (누적 ${p.total || 0})</div>`).join('') : ST.result.teams.map(r => `<div class="sm2">${r.rank}위 ${E(team(r.idx).name)} · ${r.value} · <b style="color:var(--green)">+${r.points}점</b> (누적 ${+(ST.totals[r.idx] || 0)})</div>`).join('')); else el.innerHTML = ''; return; }
+  if (!s || (s.status !== 'playing' && s.status !== 'paused')) { if (s && s.status === 'confirmed' && ST.result) el.innerHTML = '<b>결과</b>' + (ST.teams.length === 1 ? (ST.result.top || []).map(p => `<div class="sm2">${p.rk}위 ${E(p.name)} · ${E(p.label)} · <b style="color:var(--green)">+${p.pts || 0}점</b> (누적 ${p.total || 0})</div>`).join('') : ST.result.teams.map(r => `<div class="sm2">${r.rank}위 ${E(team(r.idx).name)} · ${r.value} · <b style="color:var(--green)">+${r.points}점</b>${r.bonus ? ` <span style="color:#ff7a1a">(압도 보너스 +${r.bonus} 포함)</span>` : ''} (누적 ${+(ST.totals[r.idx] || 0)})</div>`).join('')); else el.innerHTML = ''; return; }
   if (g.team) { if (!el.querySelector('#arena')) el.innerHTML = '<div class="livebox"><h4>📡 실시간 진행 · 모둠 경기장</h4><canvas id="arena"></canvas><p class="sm2" style="margin-top:6px">모둠원이 폰을 기울이면 공이 움직여요. <b>이 화면이 공을 계산해서 전광판으로 보내요 — 게임 중에는 이 창을 닫지 마세요.</b></p><div id="idle" style="margin-top:6px"></div></div>'; return; }
   const agg = {}; for (const k in live) { const v = live[k]; (agg[v.t] = agg[v.t] || []).push(v.s); }
   const rows = ST.teams.map(t => { const a = agg[t.idx] || []; return { t, v: a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, n: a.length }; }).sort((a, b) => b.v - a.v), mx = Math.max(1, ...rows.map(r => r.v));
