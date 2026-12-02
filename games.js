@@ -1,4 +1,4 @@
-/* SCHOOL TEAM GAME — 게임 28종 + 공통 엔진 (진행자·전광판·참가자 화면 공용) */
+/* SCHOOL TEAM GAME — 게임 목록(TB.G) + 공통 엔진 (진행자·전광판·참가자 화면 공용) */
 const TB = {};
 TB.rng = s => { let a = s >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 TB.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -173,7 +173,7 @@ TB.ICON = {
 };
 TB.icon = (k, col) => `<svg viewBox="0 0 24 24" width="28" height="28" fill="${col}" stroke="${col}" aria-hidden="true">${TB.ICON[k] || TB.ICON.tap}</svg>`;
 
-/* 28종. cat=유형, kind=자동 편성용 성격(warm 몸풀기, speed 순발력, brain 두뇌, team 협동, all 전체참여, tense 긴장감), est=예상 분(설명 포함), lv=난이도 사용 여부 */
+/* 게임 목록 (개수는 TB.G.length). cat=유형, kind=자동 편성용 성격(warm 몸풀기, speed 순발력, brain 두뇌, team 협동, all 전체참여, tense 긴장감), est=예상 분(설명 포함), lv=난이도 사용 여부 */
 TB.G = [
 { id: 'tap', n: '연타왕', cat: '순발력', icon: 'tap', kind: 'warm', est: 3, dur: 10, d: '**화면 아무 곳이나** 최대한 **많이 터치**하기! 손가락 여러 개도 OK', run(c) {
   let n = 0, fever = 0; const hits = [], dur = c.D || 10;

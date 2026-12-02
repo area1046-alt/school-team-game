@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021151">
+<link rel="stylesheet" href="style.css?v=202612021358">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -24,7 +24,7 @@ body.busy #gp .ctrls button,body.busy #endb,body.busy #rstb{opacity:.55;pointer-
 .console{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:16px;align-items:start}
 .livebar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(90deg,#ff5a5f22,#ffd23f14);border:2px solid #ff5a5f66;border-radius:14px;padding:10px 14px;margin-bottom:12px}.livebar .tl{font:400 34px 'Black Han Sans';color:var(--yel);min-width:4.5ch}.livebar .nm{font:400 22px 'Black Han Sans'}.livebar .lbk{font-size:14px;color:#cfc9e6}.livebar .lbk b{font:400 22px 'Black Han Sans';color:#fff;margin:0 2px}.livebar.done{border-color:#ffd23f88;background:#ffd23f14}
 .livebox{margin-top:14px;background:var(--bg2);border-radius:14px;padding:12px 14px}.livebox h4{margin:0 0 8px;font:400 18px 'Black Han Sans';color:var(--yel)}.lgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}@media(max-width:900px){.lgrid{grid-template-columns:1fr}}
-.ltop{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff10;font-size:15px}.ltop b{width:1.6em;font:400 17px 'Black Han Sans'}.ltop .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}.ltop .sc{font:400 18px 'Black Han Sans';color:var(--yel)}
+.ltop{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff10;font-size:15px}.ltop b{width:1.6em;font:400 17px 'Black Han Sans'}.ltop .nm{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25;font-weight:800}.ltop .sc{font:400 18px 'Black Han Sans';color:var(--yel)}
 .gthumbs{display:flex;gap:10px;margin-top:12px;overflow-x:auto}.gthumb{width:96px;flex:none;text-align:center;font-size:12px}.gthumb .im{width:96px;height:170px;border-radius:10px;border:2px solid var(--tc,#5b5675);background:#0b0a1a center/cover no-repeat;display:grid;place-items:center;color:var(--mut);font-size:11px}
 @media(max-width:1250px){.console{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.right{grid-column:1/-1}}
 @media(max-width:800px){.console{grid-template-columns:1fr}}
@@ -39,7 +39,7 @@ body.busy #gp .ctrls button,body.busy #endb,body.busy #rstb{opacity:.55;pointer-
 .stat{font:400 18px "Black Han Sans";padding:6px 12px;border-radius:10px;background:var(--bg2);display:inline-block}
 .stat.play{background:var(--green);color:#0e2a1d}.stat.pause{background:var(--yel);color:#1a1626}.stat.closed{background:var(--red)}
 .ctrls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.ctrls button{min-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(13px,1.05vw,17px);padding-left:8px;padding-right:8px}
+.ctrls button{min-height:52px;white-space:normal;line-height:1.2;font-size:clamp(13px,1.05vw,17px);padding-left:8px;padding-right:8px}
 .kbd{font:700 11px monospace;opacity:.7;margin-left:4px}
 .script{font:700 var(--fs,26px)/1.55 "Gothic A1";background:var(--bg2);border-radius:14px;padding:18px;min-height:180px;white-space:pre-wrap;border-left:6px solid var(--yel)}
 .next{font-size:15px;color:var(--mut);background:var(--bg2);border-radius:12px;padding:10px 12px;margin-top:10px}
@@ -112,7 +112,7 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 <section id="v-con" hidden>
   <div class="hdr">
     <div class="row"><a href="index.html" class="ghost sm" style="text-decoration:none;font-weight:800;color:var(--yel)" title="처음 화면으로">🏠 우리반 오락실</a><button class="ghost sm" id="back">← 행사 목록</button><b id="et"></b><span class="code" id="ec"></span></div>
-    <div class="row"><button class="sm" id="hpc" title="들어온 학생 명단 보기" style="background:#2ee6a6;color:#10241c;font-weight:800">👥 <span id="hpcn">0</span>명 들어옴</button><button class="sm" id="qrb">참가 QR</button><a class="sm" id="dlink" target="_blank" rel="noopener"><button class="sm pri" type="button">전광판 열기 ↗</button></a><button class="sm ghost" id="fbl2">💬 피드백 모아 보기</button><span class="sm2" id="conn" role="status" aria-live="polite"><i class="dot" id="cdot" style="background:#888"></i> <span id="ctx">연결 중</span> <span id="cupd" style="opacity:.7"></span></span><span class="danger-zone" role="group" aria-label="되돌리기 어려운 동작"><span class="sm2">⚠</span><button class="sm" id="endb" style="background:#ff5a5f;color:#fff">🏁 행사 종료</button><button class="sm ghost" id="rstb">🔄 리셋</button></span><span class="sm2">Space 다음 · Esc 일시정지 · R 재시작 · F 전체화면 · ←→ 멘트</span></div>
+    <div class="row"><button class="sm" id="hpc" title="들어온 학생 명단 보기" style="background:#2ee6a6;color:#10241c;font-weight:800">👥 <span id="hpcn">0</span>명 들어옴</button><button class="sm" id="qrb">참가 QR</button><a class="sm" id="dlink" target="_blank" rel="noopener"><button class="sm pri" type="button">전광판 열기 ↗</button></a><button class="sm ghost" id="tvnew" type="button" title="전광판 링크를 새로 만들어요. 예전 전광판 링크는 학생 화면 갤러리를 더 이상 받지 못해요">🔑 전광판 링크 새로</button><button class="sm ghost" id="fbl2">💬 피드백 모아 보기</button><span class="sm2" id="conn" role="status" aria-live="polite"><i class="dot" id="cdot" style="background:#888"></i> <span id="ctx">연결 중</span> <span id="cupd" style="opacity:.7"></span></span><span class="danger-zone" role="group" aria-label="되돌리기 어려운 동작"><span class="sm2">⚠</span><button class="sm" id="endb" style="background:#ff5a5f;color:#fff">🏁 행사 종료</button><button class="sm ghost" id="rstb">🔄 리셋</button></span><span class="sm2">Space 다음 · Esc 일시정지 · R 재시작 · F 전체화면 · ←→ 멘트</span></div>
   </div>
   <div class="console">
     <!-- 왼쪽 -->
@@ -157,10 +157,11 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612021151"></script>
-<script src="games.js?v=202612021151"></script>
-<script src="scripts.js?v=202612021151"></script>
-<script src="api.js?v=202612021151"></script>
+<script src="config.js?v=202612021358"></script>
+<script src="games.js?v=202612021358"></script>
+<script src="scripts.js?v=202612021358"></script>
+<script src="api.js?v=202612021358"></script>
+<script src="fit.js?v=202612021358"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -209,7 +210,7 @@ async function acct(body) {
   let r, j = {}; try { r = await fetch(TB_URL + '/functions/v1/stg-account', { method: 'POST', headers: h, body: JSON.stringify(body) }); j = await r.json().catch(() => ({})); } catch (e) { throw new Error('Failed to fetch'); }
   if (!r.ok || j.error) throw new Error(j.error || 'failed'); return j;
 }
-const ACC_ERR = { bad_id: '아이디는 영어 소문자·숫자·밑줄(_) 3~20자로 써 주세요', bad_pw: '비밀번호는 6자 이상으로 써 주세요', need_info: '이름과 학교를 적어 주세요', id_taken: '이미 쓰고 있는 아이디예요', bad_word: '바른 말로 적어 주세요', create_failed: '가입 중 문제가 생겼어요. 잠시 뒤 다시 해 주세요', not_admin: '관리자만 할 수 있어요', self: '내 계정은 여기서 바꿀 수 없어요', no_user: '계정을 찾을 수 없어요' };
+const ACC_ERR = { too_many: '가입 신청이 너무 많이 들어왔어요. 잠시 뒤(1시간 안) 다시 시도해 주세요', dup_pending: '같은 이름·학교로 이미 승인을 기다리는 신청이 있어요. 관리자 승인을 기다려 주세요', bad_id: '아이디는 영어 소문자·숫자·밑줄(_) 3~20자로 써 주세요', bad_pw: '비밀번호는 6자 이상으로 써 주세요', need_info: '이름과 학교를 적어 주세요', id_taken: '이미 쓰고 있는 아이디예요', bad_word: '바른 말로 적어 주세요', create_failed: '가입 중 문제가 생겼어요. 잠시 뒤 다시 해 주세요', not_admin: '관리자만 할 수 있어요', self: '내 계정은 여기서 바꿀 수 없어요', no_user: '계정을 찾을 수 없어요' };
 const accErr = e => ACC_ERR[e.message] || API.err(e);
 $('#lf').onsubmit = async e => { e.preventDefault(); $('#lm').textContent = '로그인 중…'; const { error } = await SB.auth.signInWithPassword({ email: toEmail($('#le').value), password: $('#lp').value }); if (error) { $('#lm').textContent = /Invalid login/.test(error.message) ? '아이디 또는 비밀번호가 맞지 않아요' : API.err(error); return; } boot(); };
 $('#su').onclick = () => { $('#lf').hidden = true; $('#sf').hidden = false; $('#sid').focus(); };
@@ -380,25 +381,107 @@ function fbModal(gid) {
     hist();
   });
 }
+/* ---------- 피드백 관리 ----------
+   상태: 미처리(todo) · 반영 중(doing) · 완료(done). 관리자는 여러 건을 골라 [🤖 Claude로 반영 요청]을 누를 수 있어요.
+   흐름: 서버(Edge Function stg-claude)가 Claude에게 먼저 '요약·반영 계획'만 받아 확인 창에 보여 주고,
+        [반영]을 눌러야만 임시 브랜치에 코드를 고치고 PR을 열어요 (운영 사이트에 바로 배포하지 않아요).
+   API 키·GitHub 토큰은 브라우저에 절대 두지 않고 서버 비밀값으로만 써요. 설정이 안 돼 있으면 '작업 요청문 복사'로 대신해요. */
+const FBST = { todo: ['미처리', '#ff7a1a'], doing: ['반영 중', '#3d8bff'], done: ['완료', '#2fd18b'] };
+const fbGame = id => (TB.byId(id) || { n: id }).n;
+const fbReqText = rows => `우리반 오락실(GitHub: area1046-alt/school-team-game) 게임 피드백을 반영해 줘.
+현재 코드를 먼저 읽고, 피드백마다 무엇을 어떻게 고칠지 먼저 계획을 보여 준 다음 고쳐 줘. 요청에 없는 게임 규칙이나 화면은 바꾸지 마.
+
+${rows.map((r, i) => `${i + 1}. [${fbGame(r.game_id)}] (${new Date(r.created_at).toLocaleString('ko-KR')})${(r.tags || []).length ? ' 태그: ' + r.tags.join(', ') : ''}${r.rating ? ' 별점 ' + r.rating : ''}
+   ${String(r.body || '(내용 없음)').replace(/\n/g, '\n   ')}`).join('\n')}`;
 async function fbListModal() {
-  let L = []; try { L = await API.rpc('stg_feedback_list'); } catch (e) { API.toast(API.err(e)); return; }
-  const adm = ME && ME.role === 'admin', by = {}; L.forEach(r => (by[r.game_id] = by[r.game_id] || []).push(r));
-  const ids = TB.G.map(g => g.id).filter(id => by[id]);
+  let L = [], sel = new Set(), fstat = 'all', timer = 0;
+  const adm = ME && ME.role === 'admin';
+  const load = async () => { try { L = await API.rpc('stg_feedback_items'); } catch (e) { API.toast(API.err(e)); return false; } return true; };
+  if (!await load()) return;
   const avg = a => { const v = a.filter(r => r.rating); return v.length ? (v.reduce((x, r) => x + r.rating, 0) / v.length).toFixed(1) : '-'; };
-  modal(`<div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>💬 게임 피드백 ${adm ? '(전체 선생님)' : '(내가 남긴 것)'}</h3><div class="row" style="gap:6px"><button class="ghost sm" id="fcsv">CSV 내려받기</button><button class="ghost sm" id="fcl">닫기</button></div></div>
+  const st = r => FBST[r.status] ? r.status : 'todo';
+  const body = () => {
+    const rows = L.filter(r => fstat === 'all' || st(r) === fstat), by = {}; rows.forEach(r => (by[r.game_id] = by[r.game_id] || []).push(r));
+    const ids = [...TB.G.map(g => g.id), ...Object.keys(by).filter(k => !TB.byId(k))].filter(id => by[id]);
+    const cnt = k => L.filter(r => st(r) === k).length;
+    return `<div class="row" style="gap:6px;margin-bottom:8px">${[['all', `전체 ${L.length}`], ...Object.entries(FBST).map(([k, [n]]) => [k, `${n} ${cnt(k)}`])].map(([k, t]) => `<button class="sm ${fstat === k ? 'pri' : 'ghost'}" data-fs="${k}">${t}</button>`).join('')}</div>
+    <div style="max-height:56vh;overflow:auto">${ids.map(id => { const a = by[id], tc = {}; a.forEach(r => (r.tags || []).forEach(t => tc[t] = (tc[t] || 0) + 1)); return `<details style="border-bottom:1px solid #ffffff14;padding:8px 0" open><summary style="cursor:pointer"><b>${E(fbGame(id))}</b> <span class="sm2">${a.length}개 · 평균 <span style="color:var(--yel)">★${avg(a)}</span>${Object.keys(tc).length ? ' · ' + Object.entries(tc).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t, n]) => E(t) + ' ' + n).join(', ') : ''}</span></summary>${a.map(r => { const [sn, sc] = FBST[st(r)]; return `<div style="padding:6px 0 6px 8px;display:flex;gap:8px;align-items:flex-start">${adm ? `<input type="checkbox" data-sel="${r.id}" ${sel.has(r.id) ? 'checked' : ''} aria-label="이 피드백 선택" style="width:22px;height:22px;margin-top:2px;flex:none">` : ''}<div style="flex:1"><span style="display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:800;background:${sc};color:#fff">${sn}</span> <span style="color:var(--yel)">${'★'.repeat(r.rating || 0)}</span> <span class="sm2">${adm ? E(r.name || r.email || '') + (r.school ? ' · ' + E(r.school) : '') + ' · ' : ''}${r.event_title ? E(r.event_title) + ' · ' : ''}${new Date(r.created_at).toLocaleString('ko-KR')}</span>${r.pr_url ? ` · <a href="${E(r.pr_url)}" target="_blank" rel="noopener">PR 보기 ↗</a>` : ''}<br><span class="sm2">${(r.tags || []).map(E).join(' · ')}</span>${r.body ? `<div style="white-space:pre-wrap">${E(r.body)}</div>` : ''}${adm ? `<div class="row" style="gap:4px;margin-top:4px">${Object.entries(FBST).filter(([k]) => k !== st(r)).map(([k, [n]]) => `<button class="sm ghost" data-st="${k}" data-id="${r.id}" style="min-height:28px;font-size:12px">${n}(으)로</button>`).join('')}</div>` : ''}</div></div>`; }).join('')}</details>`; }).join('') || '<p class="sm2">이 상태의 피드백이 없어요.</p>'}</div>`;
+  };
+  const head = () => `<div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>💬 게임 피드백 ${adm ? '(전체 선생님)' : '(내가 남긴 것)'}</h3><div class="row" style="gap:6px"><button class="ghost sm" id="fcsv">CSV 내려받기</button><button class="ghost sm" id="fcl">닫기</button></div></div>
   <input class="t" id="fq" type="search" placeholder="🔍 게임·선생님·학교·내용으로 찾기" aria-label="피드백 검색" style="margin-bottom:8px">
-  <p class="sm2" style="margin-bottom:8px">총 ${L.length}개 · 게임 ${ids.length}종. 진행 화면에서 게임을 고른 뒤 <b>📝 이 게임 피드백</b>으로 남길 수 있어요.</p>
-  <div style="max-height:66vh;overflow:auto">${ids.map(id => { const a = by[id], tc = {}; a.forEach(r => (r.tags || []).forEach(t => tc[t] = (tc[t] || 0) + 1)); return `<details style="border-bottom:1px solid #ffffff14;padding:8px 0" ${ids.length <= 3 ? 'open' : ''}><summary style="cursor:pointer"><b>${E(TB.byId(id).n)}</b> <span class="sm2">${a.length}개 · 평균 <span style="color:var(--yel)">★${avg(a)}</span> · ${Object.entries(tc).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([t, n]) => E(t) + ' ' + n).join(', ')}</span></summary>${a.map(r => `<div style="padding:6px 0 6px 12px"><span style="color:var(--yel)">${'★'.repeat(r.rating || 0)}</span> <span class="sm2">${adm ? E(r.name || r.email || '') + (r.school ? ' · ' + E(r.school) : '') + ' · ' : ''}${r.event_title ? E(r.event_title) + ' · ' : ''}${new Date(r.created_at).toLocaleString('ko-KR')}</span><br><span class="sm2">${(r.tags || []).map(E).join(' · ')}</span>${r.body ? `<div style="white-space:pre-wrap">${E(r.body)}</div>` : ''}</div>`).join('')}</details>`; }).join('') || '<p class="sm2">아직 피드백이 없어요.</p>'}</div>`, m => {
-    m.querySelector('#fcl').onclick = closeModal;
-    m.querySelector('#fq').oninput = e => { const q = e.target.value.trim(); let n = 0; m.querySelectorAll('details').forEach(d => { const show = !q || d.innerText.includes(q) || d.innerHTML.includes(q); d.hidden = !show; if (show) { n++; if (q) d.open = true; } }); };
-    m.querySelector('#fcsv').onclick = () => { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; const rows = [['게임', '별점', '태그', '의견', '작성자', '학교', '행사', '시각'], ...L.map(r => [TB.byId(r.game_id) ? TB.byId(r.game_id).n : r.game_id, r.rating || '', (r.tags || []).join(' / '), r.body, r.name || r.email || '', r.school || '', r.event_title || '', new Date(r.created_at).toLocaleString('ko-KR')])]; download('게임피드백.csv', '﻿' + rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv'); };
+  ${adm ? `<div class="row" style="gap:6px;margin-bottom:8px"><button class="pri sm" id="fai" disabled>🤖 Claude로 반영 요청 (<span id="fsn">0</span>건)</button><button class="ghost sm" id="fcp" disabled>📋 작업 요청문 복사</button><button class="ghost sm" id="fall">보이는 미처리 모두 선택</button><span class="sm2">새 피드백은 20초마다 자동으로 나타나요</span></div>` : `<p class="sm2" style="margin-bottom:8px">진행 화면에서 게임을 고른 뒤 <b>📝 이 게임 피드백</b>으로 남길 수 있어요.</p>`}
+  <div id="fbody"></div>`;
+  modal(head(), m => {
+    const draw = () => { const q = m.querySelector('#fq').value.trim(); m.querySelector('#fbody').innerHTML = body(); if (q) filt(q); syncSel(); };
+    const filt = q => m.querySelectorAll('#fbody details').forEach(d => { const show = !q || d.innerText.includes(q); d.hidden = !show; });
+    const syncSel = () => { if (!adm) return; m.querySelector('#fsn').textContent = sel.size; m.querySelector('#fai').disabled = !sel.size; m.querySelector('#fcp').disabled = !sel.size; };
+    draw();
+    // 새 피드백이 바로 보이게 20초마다 다시 불러와요 (창이 열려 있을 때만)
+    timer = setInterval(async () => { if ($('#md').hidden || !m.isConnected || !m.querySelector('#fbody')) { clearInterval(timer); return; } const n0 = L.length; if (await load() && L.length !== n0) { draw(); API.toast('새 피드백이 들어왔어요'); } }, 20000);
+    m.querySelector('#fcl').onclick = () => { clearInterval(timer); closeModal(); };
+    m.querySelector('#fq').oninput = e => filt(e.target.value.trim());
+    const fb = m.querySelector('#fbody');
+    fb.onclick = async e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.fs) { fstat = b.dataset.fs; draw(); }
+      if (b.dataset.st) { try { await API.rpc('stg_feedback_set_status', { p_ids: [+b.dataset.id], p_status: b.dataset.st }); const r = L.find(x => x.id === +b.dataset.id); if (r) r.status = b.dataset.st; draw(); } catch (er) { API.toast(API.err(er)); } } };
+    fb.onchange = e => { const c = e.target.closest('[data-sel]'); if (!c) return; const id = +c.dataset.sel; c.checked ? sel.add(id) : sel.delete(id); syncSel(); };
+    m.querySelector('#fcsv').onclick = () => { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; const rows = [['게임', '상태', '별점', '태그', '의견', '작성자', '학교', '행사', '시각'], ...L.map(r => [fbGame(r.game_id), FBST[st(r)][0], r.rating || '', (r.tags || []).join(' / '), r.body, r.name || r.email || '', r.school || '', r.event_title || '', new Date(r.created_at).toLocaleString('ko-KR')])]; download('게임피드백.csv', rows.map(r => r.map(q).join(',')).join('\n'), 'text/csv'); };
+    if (!adm) return;
+    m.querySelector('#fall').onclick = () => { m.querySelectorAll('#fbody details:not([hidden]) [data-sel]').forEach(c => { const r = L.find(x => x.id === +c.dataset.sel); if (r && st(r) === 'todo') { sel.add(r.id); c.checked = true; } }); syncSel(); };
+    const picked = () => L.filter(r => sel.has(r.id));
+    m.querySelector('#fcp').onclick = () => { navigator.clipboard.writeText(fbReqText(picked())).then(() => API.toast('작업 요청문을 복사했어요. Claude에 붙여 넣으세요'), () => API.toast('복사하지 못했어요')); };
+    m.querySelector('#fai').onclick = () => { clearInterval(timer); fbClaude(picked()); };
+  });
+}
+/* Claude 반영 요청: ① 설정 확인 → ② 계획 받기 → ③ 확인 창(원문·계획·파일·배포 방식) → [반영]일 때만 ④ 임시 브랜치에 고치고 PR */
+async function fbClaude(rows) {
+  if (!rows.length) return;
+  const call = async (action, extra) => { const { data: ss } = await SB.auth.getSession(); const r = await fetch(TB_URL + '/functions/v1/stg-claude', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: TB_KEY, Authorization: 'Bearer ' + (ss && ss.session ? ss.session.access_token : TB_KEY) }, body: JSON.stringify({ action, ...extra }) }); let j = {}; try { j = await r.json(); } catch (e) {} if (!r.ok || j.error) throw new Error(j.message || j.error || ('HTTP ' + r.status)); return j; };
+  const back = () => fbListModal();
+  let cfg = { ready: false }; try { cfg = await call('config'); } catch (e) { cfg = { ready: false, why: String(e.message || e) }; }
+  if (!cfg.ready) {
+    modal(`<h3>🤖 자동 반영은 아직 설정되지 않았어요</h3>
+    <p class="sm2" style="margin:8px 0">서버에 Claude API 키와 GitHub 권한이 아직 없어서, 지금은 <b>작업 요청문을 복사</b>해 Claude에 직접 붙여 넣는 방식으로 반영할 수 있어요.</p>
+    <textarea readonly id="frq" style="min-height:220px">${E(fbReqText(rows))}</textarea>
+    <div class="row" style="margin-top:10px"><button class="pri" id="fcp2">📋 요청문 복사</button><button class="ghost" id="fbk">← 피드백 목록</button></div>
+    <details style="margin-top:12px"><summary style="cursor:pointer"><b>자동 반영 켜는 방법 (관리자·서버 설정)</b></summary><ol class="sm2" style="line-height:1.7;padding-left:20px">
+    <li>Supabase 대시보드 → Edge Functions → <b>Secrets</b>에 <code>ANTHROPIC_API_KEY</code>(Claude API 키), <code>GITHUB_TOKEN</code>, <code>GITHUB_REPO</code>(예: area1046-alt/school-team-game)를 넣어요.</li>
+    <li>GitHub 토큰은 <b>Fine-grained token</b>으로, 이 저장소 하나만 · 권한은 <b>Contents: Read and write</b>, <b>Pull requests: Read and write</b>만 주세요.</li>
+    <li>넣은 뒤 이 창을 다시 열면 [Claude로 반영 요청]이 켜져요. 변경은 항상 임시 브랜치 + PR로만 만들어지고, 병합(배포)은 관리자가 GitHub에서 직접 해요.</li></ol>${cfg.why ? `<p class="sm2">서버 응답: ${E(cfg.why)}</p>` : ''}</details>`, m => {
+      m.querySelector('#fcp2').onclick = () => navigator.clipboard.writeText(m.querySelector('#frq').value).then(() => API.toast('복사했어요'), () => { m.querySelector('#frq').select(); });
+      m.querySelector('#fbk').onclick = back; });
+    return;
+  }
+  modal(`<h3>🤖 Claude가 피드백을 읽고 반영 계획을 세우는 중…</h3><p class="sm2" style="margin-top:8px">${rows.length}건 · 보통 20~60초 걸려요. 아직 코드는 하나도 바꾸지 않아요.</p>`);
+  let plan; try { plan = await call('plan', { ids: rows.map(r => r.id) }); } catch (e) { modal(`<h3>계획을 받지 못했어요</h3><p class="sm2">${E(e.message || e)}</p><div class="row" style="margin-top:10px"><button class="ghost" id="fbk">← 피드백 목록</button></div>`, m => m.querySelector('#fbk').onclick = back); return; }
+  const items = plan.items || [];
+  modal(`<h3>이 피드백을 다음과 같이 반영할 예정입니다</h3>
+  <div style="max-height:52vh;overflow:auto;margin:10px 0">${rows.map((r, i) => { const it = items.find(x => +x.id === r.id) || {}; return `<div class="card" style="margin-bottom:8px;padding:12px"><div class="sm2">피드백 ${i + 1} · ${E(fbGame(r.game_id))} · ${new Date(r.created_at).toLocaleString('ko-KR')}</div><div style="white-space:pre-wrap;border-left:3px solid var(--line);padding-left:8px;margin:6px 0">${E(r.body || '(내용 없음)')}</div><div><b>요약</b> ${E(it.summary || '-')}</div><div style="white-space:pre-wrap"><b>반영 계획</b> ${E(it.plan || '-')}</div></div>`; }).join('')}
+  <div class="card" style="padding:12px"><div><b>영향받을 화면</b> ${E((plan.screens || []).join(', ') || '-')}</div><div><b>바꿀 파일</b> ${E((plan.files || []).join(', ') || '-')}</div><div><b>배포 방식</b> ${E(plan.deploy || '임시 브랜치에 고친 뒤 PR(병합 요청)을 열어요. 운영 사이트는 관리자가 GitHub에서 병합해야 바뀌어요.')}</div>${plan.risk ? `<div><b>주의</b> ${E(plan.risk)}</div>` : ''}</div></div>
+  <p style="font-weight:800">이대로 반영할까요?</p>
+  <div class="row"><button class="pri" id="fgo">반영</button><button class="ghost" id="fno">취소</button></div>`, m => {
+    m.querySelector('#fno').onclick = back;
+    m.querySelector('#fgo').onclick = async () => {
+      modal(`<h3>🤖 임시 브랜치에서 코드를 고치는 중…</h3><p class="sm2" style="margin-top:8px">1~3분 걸릴 수 있어요. 창을 닫지 말아 주세요. 운영 사이트는 바뀌지 않아요.</p>`);
+      try { const r = await call('apply', { ids: rows.map(x => x.id), plan_id: plan.plan_id });
+        modal(`<h3>✅ PR을 만들었어요</h3><p style="margin:8px 0;white-space:pre-wrap">${E(r.summary || '')}</p>${r.checks ? `<p class="sm2">검사: ${E(r.checks)}</p>` : ''}<p><a href="${E(r.pr_url)}" target="_blank" rel="noopener">GitHub에서 변경 내용 보기 ↗</a> <span class="sm2">(브랜치 ${E(r.branch || '')})</span></p><p class="sm2">GitHub에서 확인하고 <b>Merge</b>를 누르면 사이트에 반영돼요. 피드백은 '반영 중'으로 바뀌었어요 — 병합 뒤 '완료'로 바꿔 주세요.</p><div class="row" style="margin-top:10px"><button class="ghost" id="fbk">← 피드백 목록</button></div>`, mm => mm.querySelector('#fbk').onclick = back);
+      } catch (e) { modal(`<h3>반영하지 못했어요</h3><p class="sm2">${E(e.message || e)}</p><p class="sm2">코드는 바뀌지 않았고, 피드백은 미처리로 남아 있어요.</p><div class="row" style="margin-top:10px"><button class="ghost" id="fbk">← 피드백 목록</button></div>`, mm => mm.querySelector('#fbk').onclick = back); }
+    };
   });
 }
 $('#fbl').onclick = fbListModal; $('#fbl2').onclick = fbListModal;
 $('#stf').onclick = staffModal;
+/* 랜덤 행사명: 코드 안 목록에서 조합해요 (외부 API 없음). 같은 이름이 나와도 행사는 만들 수 있어요 */
+const EVN = {
+  a: ['두근두근', '불꽃 튀는', '전설의', '우당탕탕', '왁자지껄', '한판 승부', '최강', '열정 가득', '오늘은 우리가 주인공', '시끌벅적', '반짝반짝', '기적의', '레전드', '웃음 폭발', '우정 가득', '심장 쫄깃'],
+  b: ['우리반', '교실', '학급', '반 대항', '모둠', '친구들'],
+  c: ['오락실', '대축제', '게임 대전', '올림픽', '챔피언십', '파티', '페스티벌', '한마당', '배틀', '리그', '대소동', '왕중왕전'],
+  d: ['', '', '', ' 시즌 2', ' 결승전', ' 송년 특집', ' 스페셜', ' 대작전', ' 2학기 편', ' 방학식 특집']
+};
+const randEventName = () => { const p = a => a[Math.floor(Math.random() * a.length)]; return `${p(EVN.a)} ${p(EVN.b)} ${p(EVN.c)}${p(EVN.d)}`.replace(/\s+/g, ' ').trim().slice(0, 60); };
 $('#nev').onclick = () => {
   let n = 4; const draw = (names) => `<h2 style="margin-bottom:10px">새 행사</h2>
-  <label class="f" for="nt">행사명</label><input class="t" id="nt" maxlength="60" value="학급 레크리에이션">
+  <label class="f" for="nt">행사명</label><div class="row" style="gap:8px;flex-wrap:nowrap"><input class="t" id="nt" maxlength="60" value="학급 레크리에이션" style="flex:1"><button class="sm ghost" id="nrand" type="button" title="재미있는 행사 이름을 지어 줘요 (바로 고쳐 쓸 수 있어요)">🎲 랜덤 이름</button></div>
   ${ME && ME.role === 'admin' ? `<label class="f" for="nsc">학교 (이 행사를 함께 볼 학교)</label><input class="t" id="nsc" maxlength="40" list="nscl" value="${E(ME.school || '')}" placeholder="예: 현화고등학교"><datalist id="nscl"></datalist>` : `<p class="sm2" style="margin-top:8px">🏫 학교: <b style="color:var(--yel)">${E((ME && ME.school) || '학교 미입력')}</b> (같은 학교 선생님과 함께 관리해요)</p>`}
   <label class="f" for="nc">학급명 (대본에 자동으로 들어가요)</label><input class="t" id="nc" maxlength="20" placeholder="예: 3학년 2반">
   <label class="f">모둠 수 · 이름 · 색</label><div class="row" style="margin-bottom:8px"><button class="sm" id="nmMinus" aria-label="모둠 하나 빼기">－</button><b id="nn">${n}</b><button class="sm" id="nmPlus" aria-label="모둠 하나 더하기">＋</button><button class="sm ghost" data-p="mo">1모둠…</button><button class="sm ghost" data-p="cb">청팀·백팀</button><button class="sm ghost" data-p="co">색깔팀</button><button class="sm ghost" data-p="solo">개인전</button></div><p class="sm2" id="nsolo" hidden>개인전: 모둠 없이 한 명 한 명이 순위를 겨뤄요. 학생은 별명만 쓰면 바로 참가해요.</p>
@@ -416,6 +499,7 @@ $('#nev').onclick = () => {
       else setN([...cur(), (n + 1) + (kind === 'cb' ? '팀' : '모둠')], [...curC(), TB.COLS[n % 12]]);
     };
     m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { kind = b.dataset.p; const p = PRESET[kind](Math.max(2, n)); setN(p.names, p.colors); });
+    m.querySelector('#nrand').onclick = () => { const t = m.querySelector('#nt'); let v; do { v = randEventName(); } while (v === t.value && Math.random() < .9); t.value = v.slice(0, 60); t.focus(); };
     m.querySelector('#nno').onclick = closeModal;
     if (m.querySelector('#nscl')) schoolList().then(L => { const d = m.querySelector('#nscl'); if (d) d.innerHTML = L.map(x => `<option value="${E(x)}">`).join(''); });
     m.querySelector('#nok').onclick = async () => {
@@ -432,16 +516,26 @@ async function openEvent(id) {
   fbCounts().then(() => { if (EV && EV.id === id) renderAll(); });
   EV = data; EV.settings = EV.settings || {}; EV.program = Array.isArray(EV.program) ? EV.program : [];
   history.replaceState(null, '', '?e=' + id); views('#v-con');
-  $('#et').textContent = EV.title; $('#ec').textContent = EV.code; $('#dlink').href = displayURL(EV.code);
+  $('#et').textContent = EV.title; $('#ec').textContent = EV.code;
   if (RUN && RUN.eid !== EV.id) RUN = null; if (RUN) sp = RUN.sp || 0;
   if (CH) CH.close(); API.roster(EV.code, true);
+  await tvKey(false); connect();
+  renderGames(); fillCats(); await refresh(); renderTab(); renderAll();
+}
+/* 전광판 키: 행사 코드만으로는 학생 화면 갤러리를 못 받게, 진행 교사가 발급한 12시간짜리 키를 전광판 주소에 붙여요.
+   진행자 화면이 열려 있는 동안 30분마다 연장해요. [🔑 전광판 링크 새로]를 누르면 예전 링크는 끊겨요 */
+let TVK = null;
+async function tvKey(fresh) { try { const r = await API.rpc('stg_tv_key', { p_event: EV.id, p_new: !!fresh }); const changed = !TVK || TVK.key !== r.key; TVK = r; $('#dlink').href = displayURL(EV.code, r.key); return changed; } catch (e) { $('#dlink').href = displayURL(EV.code); return false; } }
+setInterval(async () => { if (EV && TVK && await tvKey(false)) connect(); }, 30 * 60 * 1000);
+$('#tvnew').onclick = async () => { if (!EV) return; if (!confirm('전광판 링크를 새로 만들까요?\n지금 켜 둔 전광판은 학생 화면 갤러리를 더 이상 받지 못하니, [전광판 열기]로 새 링크를 다시 띄워 주세요.')) return; await tvKey(true); connect(); API.toast('새 전광판 링크를 만들었어요. [전광판 열기]로 다시 띄워 주세요'); };
+function connect() {
+  if (CH) CH.close();
   CH = API.channel(EV.code, {
     mirror: p => { const im = (p.cv || []).find(u => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 200000); if (p.pid) GTH[p.pid] = { img: im || (GTH[p.pid] || {}).img, at: Date.now() }; },
     live: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } live[p.pid] = { t: R.t, s: Math.max(-1e5, Math.min(1e5, +p.s || 0)), n: R.n, at: Date.now(), fin: p.fin ? 1 : 0, f: p.f && typeof p.f === 'object' ? p.f : (live[p.pid] || {}).f }; },
     funres: p => { FUNRES = p; const f = $('#fres'); if (f) { f.innerHTML = funResHtml(p); const b = f.querySelector('#fcp'); if (b) b.onclick = () => { navigator.clipboard.writeText(p.order.map((n, i) => `${i + 1}. ${n}`).join('\n')); API.toast('복사했어요'); }; } },
     tilt: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } tilts[p.pid] = { t: unitOf(p.pid, R.t), x: Math.max(-1, Math.min(1, +p.x || 0)), y: Math.max(-1, Math.min(1, +p.y || 0)), at: Date.now() }; }
-  }, s => { chOK = s === 'SUBSCRIBED'; }, { tv: 1 });
-  renderGames(); fillCats(); await refresh(); renderTab(); renderAll();
+  }, s => { chOK = s === 'SUBSCRIBED'; }, { tv: TVK && TVK.key });
 }
 $('#back').onclick = () => { stopSim(); listEvents(); };
 const ping = () => CH && CH.send('ping', { t: Date.now() });
@@ -652,7 +746,6 @@ function renderGP() {
   renderLive();
 }
 /* 전광판에 학생 한 명의 폰 화면 띄우기 */
-let SPYP = null; // (예전 한 명 띄우기 — 갤러리로 바뀌었어요)
 /* 📺 학생 화면 갤러리: 게임이 시작되면 자동으로 켜져요. 지금 게임 중인 학생 중 최대 5명을 무작위로 골라 5초마다 다른 학생으로 바꿔요.
    선생님이 [숨기기]를 누르면 이번 게임에서만 꺼져요 (stage.galOff = 그 게임 id). 다음 게임은 다시 자동으로 켜져요 */
 const GAL = { pids: [], prev: [], at: 0, sent: '' };
@@ -676,7 +769,7 @@ function galTick() {
 setInterval(galTick, 1000);
 const GTH = {};
 function galThumbs(el) { if (!el) return; if (!galOn() || !GAL.pids.length) { if (el.dataset.k) { el.innerHTML = ''; el.dataset.k = ''; } return; }
-  const k = GAL.pids.join(','); if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = '<div class="sm2" style="margin-top:12px">📺 지금 전광판 갤러리에 나오는 학생</div><div class="gthumbs">' + GAL.pids.map(pid => { const R = API.RO[pid] || {}; return `<div class="gthumb" data-p="${pid}"><div class="im" style="--tc:${E(team(R.t).color || '#5b5675')}">화면 받는 중</div><div style="margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${E(R.n || '')}</div></div>`; }).join('') + '</div>'; }
+  const k = GAL.pids.join(','); if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = '<div class="sm2" style="margin-top:12px">📺 지금 전광판 갤러리에 나오는 학생</div><div class="gthumbs">' + GAL.pids.map(pid => { const R = API.RO[pid] || {}; return `<div class="gthumb" data-p="${pid}"><div class="im" style="--tc:${E(team(R.t).color || '#5b5675')}">화면 받는 중</div><div style="margin-top:4px;overflow-wrap:anywhere">${E(R.n || '')}</div></div>`; }).join('') + '</div>'; }
   el.querySelectorAll('[data-p]').forEach(t => { const f = GTH[t.dataset.p], im = t.querySelector('.im'); if (f && f.img && im.dataset.src !== f.img) { im.dataset.src = f.img; im.style.backgroundImage = `url("${f.img}")`; im.textContent = ''; } if (f && Date.now() - f.at > 4500) im.textContent = '연결 끊김'; }); }
 function drawSpyCtl() {
   const el = $('#gl'); if (!el) return; let box = $('#spyc'); const s = ST && ST.session;
@@ -806,7 +899,7 @@ function drawEndBtn() { const b = $('#endb'); if (!b || !ST) return; b.textConte
 $('#endb').onclick = () => { if (!EV || !ST) return;
   if (ST.ended) { confirmBox('행사를 다시 열까요? 학생들이 다시 들어올 수 있고, 전광판은 대기·QR 화면으로 돌아가요.', async () => { try { await API.rpc('stg_end_event', { p_event: EV.id, p_on: false }); ping(); await refresh(); API.toast('행사를 다시 열었어요'); } catch (e) { API.toast(API.err(e)); } }); return; }
   confirmBox('행사를 끝낼까요? 진행 중인 게임은 취소되고, 전광판엔 최종 순위가, 학생 폰엔 "오늘 행사 끝" 화면이 나와요. 새로 들어올 수도 없어요. (기록은 그대로 남고, 나중에 "다시 열기"로 되돌릴 수 있어요)', async () => {
-    try { stopSim(); RUN = null; saveRun(); SPYP = null; galSend([]); await API.rpc('stg_end_event', { p_event: EV.id, p_on: true }); ping(); await refresh(); API.toast('행사를 끝냈어요. 수고하셨어요!'); } catch (e) { API.toast(API.err(e)); } }, true); };
+    try { stopSim(); RUN = null; saveRun(); galSend([]); await API.rpc('stg_end_event', { p_event: EV.id, p_on: true }); ping(); await refresh(); API.toast('행사를 끝냈어요. 수고하셨어요!'); } catch (e) { API.toast(API.err(e)); } }, true); };
 $('#rstb').onclick = () => { if (!EV) return;
   modal(`<h3>🔄 리셋</h3><p class="sm2" style="margin:6px 0 14px">처음부터 다시 하고 싶을 때 써요. 지운 기록은 <b>되돌릴 수 없어요</b>. 모둠·게임 설정·대본은 그대로 남아요.</p>
     <div style="display:grid;gap:10px"><button class="pri" id="rs1">점수만 초기화<br><span class="sm2" style="color:inherit">게임 기록·모둠 점수·경품 추첨을 지워요. 들어온 학생은 그대로</span></button>
@@ -814,7 +907,7 @@ $('#rstb').onclick = () => { if (!EV) return;
     <button class="ghost" id="rs0">취소</button></div>`, m => {
     m.querySelector('#rs0').onclick = closeModal;
     const go = scope => confirmBox(scope === 'all' ? '정말 전부 초기화할까요? 모든 점수와 학생 명단이 지워져요.' : '정말 점수를 초기화할까요? 모든 게임 기록과 점수가 지워져요.', async () => {
-      try { stopSim(); RUN = null; saveRun(); SPYP = null; await API.rpc('stg_reset_event', { p_event: EV.id, p_scope: scope });
+      try { stopSim(); RUN = null; saveRun(); await API.rpc('stg_reset_event', { p_event: EV.id, p_scope: scope });
         Object.keys(localStorage).filter(k => k.startsWith('stg-auth') ? false : k.includes('stg_star_')).forEach(k => localStorage.removeItem(k));
         live = {}; tilts = {}; EV._played = []; sel = sel || 'tap'; sp = 0; await API.roster(EV.code, true); ping(); await refresh(); renderGames(); renderAll();
         API.toast(scope === 'all' ? '전부 초기화했어요. 학생들은 QR로 다시 들어오면 돼요' : '점수를 초기화했어요'); } catch (e) { API.toast(API.err(e)); } }, true);

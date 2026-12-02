@@ -12,14 +12,16 @@ const API = {
   /* 실시간 채널 (서버가 권한 확인)
      stgh-코드 = 선생님만 보내는 진행 신호 (모두 받음)
      stgp-코드 = 학생이 보내는 진행 상황 (진행자·전광판만 받음 — 학생 폰은 구독하지 않고 보내기만 해요)
-     stgm-코드 = 전광판 전용 (학생 화면 갤러리·별잡기 고속 데이터, 진행자·전광판만 받음)
+     stgm-코드-키 = 전광판 전용 (학생 화면 갤러리·별잡기 고속 데이터). 진행 교사가 발급한 단기 만료 전광판 키를 아는 화면만 받아요
      메시지가 모든 학생 폰에 퍼지면 무료 요금제의 초당 메시지 한도를 넘어 신호가 버려져서, 필요한 화면만 받게 나눴어요 */
   HOST_EV: { ping: 1, spy: 1, star: 1, runs: 1, luck: 1 },
   TV_EV: { mirror: 1, star: 1 },
   channel(code, handlers, onStatus, opts) {
     opts = opts || {};
     const mk = t => SB.channel(t + code, { config: { private: true, broadcast: { self: false } } });
-    const H = mk('stgh-'), P = mk('stgp-'), M = opts.tv ? mk('stgm-') : null, st = {};
+    const H = mk('stgh-'), P = mk('stgp-'), st = {};
+    // 전광판 채널은 '행사코드-전광판키' 이름이라, 진행 교사가 발급한 유효한 키가 있어야 서버가 구독을 허락해요
+    const M = typeof opts.tv === 'string' && /^[0-9a-f-]{36}$/i.test(opts.tv) ? SB.channel('stgm-' + code + '-' + opts.tv, { config: { private: true, broadcast: { self: false } } }) : null;
     const where = ev => (M && API.TV_EV[ev]) ? M : API.HOST_EV[ev] ? H : P, used = new Set([H]);
     for (const ev in handlers) { const c = where(ev); used.add(c); c.on('broadcast', { event: ev }, ({ payload }) => { try { handlers[ev](payload || {}); } catch (e) { console.error(e); } }); }
     if (M) used.add(M);
@@ -46,4 +48,4 @@ const NICK_A = ['용감한', '빛나는', '재빠른', '든든한', '반짝이�
 const NICK_B = ['호랑이', '돌고래', '부엉이', '다람쥐', '펭귄', '수달', '판다', '고슴도치', '여우', '사슴', '거북이', '참새', '코알라', '햄스터', '고래'];
 const autoNick = () => NICK_A[Math.floor(Math.random() * NICK_A.length)] + NICK_B[Math.floor(Math.random() * NICK_B.length)] + Math.floor(Math.random() * 90 + 10);
 const joinURL = code => new URL('join.html?c=' + code, location.href).href;
-const displayURL = code => new URL('display.html?c=' + code, location.href).href;
+const displayURL = (code, key) => new URL('display.html?c=' + code + (key ? '&k=' + key : ''), location.href).href;

@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612021151">
+<link rel="stylesheet" href="style.css?v=202612021358">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -28,10 +28,10 @@ html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:fl
 .gment{font-size:clamp(17px,1.3vw,24px);color:#a59fba}
 .gtop5{background:#15122acc;border-radius:18px;padding:1.4vh 1.4vw;min-height:0;overflow:hidden}.gtop5 h2{font:400 clamp(24px,2vw,38px) "Black Han Sans";color:var(--yel);margin-bottom:.6vh}
 .g5{display:flex;align-items:center;gap:12px;padding:.55vh 0;border-bottom:1px solid #ffffff14;font-size:clamp(20px,1.7vw,32px)}.g5 b{font:400 1.2em "Black Han Sans";width:1.4em;color:#fff}.g5 b.r0{color:var(--yel)}
-.g5 .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}.g5 .tm{font-size:.7em;white-space:nowrap}.g5 .sc{font:400 1.15em "Black Han Sans";color:var(--yel)}
+.g5 .nm{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.2;font-weight:800}.g5 .tm{font-size:.7em;white-space:nowrap}.g5 .sc{font:400 1.15em "Black Han Sans";color:var(--yel)}
 .gtiles{display:flex;justify-content:center;align-items:stretch;gap:1.2vw;min-height:0}
 .gtile{height:100%;aspect-ratio:9/17;display:flex;flex-direction:column;background:#100d1f;border:3px solid var(--tc,#5b5675);border-radius:16px;overflow:hidden;min-width:0}
-.gth{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#ffffff10;font:800 clamp(14px,1.05vw,20px) sans-serif;white-space:nowrap;overflow:hidden}.gth i{width:12px;height:12px;border-radius:3px;background:var(--tc,#5b5675);flex:none}.gth span{overflow:hidden;text-overflow:ellipsis}
+.gth{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#ffffff10;font:800 clamp(14px,1.05vw,20px) sans-serif;line-height:1.2}.gth i{width:12px;height:12px;border-radius:3px;background:var(--tc,#5b5675);flex:none}.gth span{overflow-wrap:anywhere}
 .gtb{flex:1;min-height:0;position:relative;overflow:hidden;transition:opacity .35s}
 .gphone{position:absolute;left:50%;top:50%;transform-origin:0 0;margin:0;padding:0;translate:-50% -50%}
 .gtb .gphone{transform-origin:center}
@@ -40,11 +40,6 @@ html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:fl
 .gsc{position:absolute;right:6px;bottom:6px;background:#000b;color:var(--yel);font:400 clamp(14px,1.1vw,20px) "Black Han Sans";padding:2px 8px;border-radius:8px}
 @media(prefers-reduced-motion:reduce){.gtb{transition:none}}
 main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:18px 3vw;gap:16px;justify-content:center;justify-content:safe center}
-.spy{position:fixed;right:18px;top:84px;bottom:18px;width:min(30vw,420px);z-index:35;background:#0d0b16;border:3px solid var(--yel);border-radius:28px;box-shadow:0 20px 60px #000c;display:flex;flex-direction:column;overflow:hidden}
-.spy h3{font:400 22px 'Black Han Sans';padding:10px 14px;background:var(--yel);color:#16141d;margin:0}
-.spy .sv{flex:1;position:relative;overflow:hidden}
-.spy .sv .in{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
-.spy .sv .in .ar{position:relative;min-height:0}
 .lob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:4vw;align-items:center}
 .qrbox{background:#fff;border-radius:24px;padding:22px;display:grid;place-items:center;gap:8px;color:#16141d;text-align:center}
 .qrbox .code{font:400 clamp(40px,5vw,72px) "Black Han Sans";letter-spacing:.08em}
@@ -96,7 +91,6 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 <body>
 <div class="top"><h1 id="tt">우리반 오락실</h1><span class="cd" id="tc"></span><div class="mq" id="mq" hidden><div id="mqr"></div><div><small>참가 코드</small><b id="mqc"></b></div></div></div>
 <main id="m"><p class="msg">불러오는 중…</p></main>
-<div class="spy" id="spy" hidden><h3 id="spyt">👀 학생 화면</h3><div class="sv"><div class="in" id="spyi"></div></div></div>
 <div class="pz" id="pz" hidden>잠시 멈춤</div>
 <canvas id="fx"></canvas>
 <button class="ghost sm fs" id="fsb">전체 화면 (F)</button>
@@ -104,14 +98,21 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612021151"></script>
-<script src="games.js?v=202612021151"></script>
-<script src="bgm.js?v=202612021151"></script>
-<script src="api.js?v=202612021151"></script>
+<script src="config.js?v=202612021358"></script>
+<script src="games.js?v=202612021358"></script>
+<script src="bgm.js?v=202612021358"></script>
+<script src="api.js?v=202612021358"></script>
+<script src="fit.js?v=202612021358"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
 const code = (new URLSearchParams(location.search).get('c') || '').replace(/\D/g, '');
+/* 전광판 키: 진행자 화면의 [전광판 열기] 링크에 붙어 와요. 이 키가 있어야 학생 화면 갤러리·별잡기 화면 채널을 받을 수 있어요 */
+const TVK = ((new URLSearchParams(location.search).get('k') || '').match(/^[0-9a-f-]{36}$/i) || [''])[0];
+let TVOK = null; // null 확인 전, true 유효, false 없음/만료
+async function tvCheck() { if (!TVK) { TVOK = false; tvNote(); return; } try { const r = await API.rpc('stg_tv_check', { p_code: code, p_key: TVK }); const was = TVOK; TVOK = !!(r && r.ok); if (was === false && TVOK) location.reload(); } catch (e) {} tvNote(); }
+function tvNote() { let b = document.getElementById('tvnote'); if (!b) { b = document.createElement('div'); b.id = 'tvnote'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;left:50%;bottom:52px;transform:translateX(-50%);z-index:60;max-width:min(640px,70vw);text-align:center;background:#3a2a10f2;border:2px solid #ffb020;color:#ffe2a6;font:700 15px/1.5 "Gothic A1",sans-serif;padding:8px 14px;border-radius:12px;word-break:keep-all;overflow-wrap:anywhere'; document.body.appendChild(b); }
+  b.hidden = TVOK !== false; b.textContent = TVK ? '🔑 전광판 링크가 만료됐어요. 진행자 화면에서 [전광판 열기]를 다시 눌러 주세요 (학생 화면 갤러리가 안 나와요)' : '🔑 진행자 화면의 [전광판 열기]로 띄우면 학생 화면 갤러리까지 나와요'; }
 let S = null, view = '', key = '', live = {}, liveSid = null, star = null, drawDone = null, raf = 0;
 const team = i => (S.teams.find(t => t.idx === i) || { name: '?', color: '#666' });
 /* 배경음악: 직접 만든 8비트 반주 (전광판에서만 재생) */
@@ -166,7 +167,7 @@ function runLoop() {
     { const keysAll = keys; P.forEach(p => { const i = keysAll.indexOf(p.k); p.slot = ((i % 5) - 2) / 2; p.rank = RUNV.ord && RUNV.ord[p.k] != null ? RUNV.ord[p.k] + 1 : 0; }); } // 사람마다 길 위 자리(5줄) · 순위
     TB.runDraw(cv, RUNV.rc, P, t, RUNV.cam); // 주자 무리를 크게 (오른쪽 위에 전체 코스 미니맵)
     P.forEach(p => { const v = live[p.k]; p.rd = v && v.f ? TB.runPos(v.f, sn).d : p.d; });
-    if (performance.now() - RUNV.rk > 400) { RUNV.rk = performance.now(); const el = $('#rrk'); if (el) { RUNV.ord = RUNV.ord || {}; const L = [...fins, ...P.filter(p => !p.done).sort((a, b) => { const da = Math.round(b.rd) - Math.round(a.rd); return da || (RUNV.ord[a.k] ?? 99) - (RUNV.ord[b.k] ?? 99); })]; L.forEach((p, i) => RUNV.ord[p.k] = i); el.innerHTML = `<b style="font:400 24px 'Black Han Sans';color:var(--yel)">🏃 실시간 순위</b><div class="sm2" style="margin:4px 0 8px">골인 ${fins.length} / ${P.length}명</div>` + L.slice(0, 12).map((p, i) => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff14;font:400 ${i < 3 ? 22 : 18}px 'Black Han Sans'"><span style="width:2.2em;color:${i < 3 ? 'var(--yel)' : '#fff'}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><i class="dot" style="background:${E(p.color)}"></i><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${E(p.name)}</span><span class="sm2">${p.done ? '🏁' : (p.combo >= 2 ? '⚡' + p.combo + ' ' : '') + Math.floor(p.d) + 'm'}</span></div>`).join('') + (L.length > 12 ? `<div class="sm2" style="margin-top:6px">외 ${L.length - 12}명</div>` : '') + (P.length ? '' : '<p class="msg">폰 연결을 기다리는 중…</p>'); } }
+    if (performance.now() - RUNV.rk > 400) { RUNV.rk = performance.now(); const el = $('#rrk'); if (el) { RUNV.ord = RUNV.ord || {}; const L = [...fins, ...P.filter(p => !p.done).sort((a, b) => { const da = Math.round(b.rd) - Math.round(a.rd); return da || (RUNV.ord[a.k] ?? 99) - (RUNV.ord[b.k] ?? 99); })]; L.forEach((p, i) => RUNV.ord[p.k] = i); el.innerHTML = `<b style="font:400 24px 'Black Han Sans';color:var(--yel)">🏃 실시간 순위</b><div class="sm2" style="margin:4px 0 8px">골인 ${fins.length} / ${P.length}명</div>` + L.slice(0, 12).map((p, i) => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff14;font:400 ${i < 3 ? 22 : 18}px 'Black Han Sans'"><span style="width:2.2em;color:${i < 3 ? 'var(--yel)' : '#fff'}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><i class="dot" style="background:${E(p.color)}"></i><span style="flex:1;min-width:0;overflow-wrap:anywhere">${E(p.name)}</span><span class="sm2">${p.done ? '🏁' : (p.combo >= 2 ? '⚡' + p.combo + ' ' : '') + Math.floor(p.d) + 'm'}</span></div>`).join('') + (L.length > 12 ? `<div class="sm2" style="margin-top:6px">외 ${L.length - 12}명</div>` : '') + (P.length ? '' : '<p class="msg">폰 연결을 기다리는 중…</p>'); } }
     RUNV.raf = requestAnimationFrame(lp);
   };
   lp();
@@ -189,10 +190,14 @@ else {
     live: p => { if (!S || !S.session || p.sid !== S.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(code); return; } const o = live[p.pid] || {}; live[p.pid] = { t: R.t, s: Math.max(-1e5, Math.min(1e5, +p.s || 0)), n: R.n, f: p.f && typeof p.f === 'object' ? p.f : (p.fin ? o.f : null), fin: p.fin ? 1 : 0 }; },
     star: p => { star = p; star.at = Date.now(); },
     luck: p => { if (p && Array.isArray(p.rolls)) { if (!LUCKD || LUCKD.sid !== p.sid) LUCKD = { sid: p.sid, plan: null, rolls: p.rolls }; } },
-    spy: p => { if (Array.isArray(p.pids)) { galSet(p.pids); return; } SPY.pid = p.pid || null; if (!SPY.pid) { $('#spy').hidden = true; $('#spyi').innerHTML = ''; } else { const R = API.RO[SPY.pid]; $('#spy').hidden = false; $('#spyt').textContent = '👀 ' + (R ? R.n : '') + ' 학생 화면 연결 중…'; } },
-    mirror: p => { try { if (GALD.on) galFrame(p); else spyShow(p); } catch (e) {} }
-  }, st => { DCH = st; }, { tv: 1 }); // 전광판은 전광판 전용 채널(학생 화면·별잡기)도 받아요
-  API.roster(code, true); refresh(); setInterval(refresh, 2000); setInterval(tick, 250); setInterval(() => fitMain(), 1000); addEventListener('resize', refit);
+    spy: p => { if (Array.isArray(p.pids)) galSet(p.pids); }, // 갤러리에 띄울 학생 목록
+    mirror: p => { try { if (GALD.on) galFrame(p); } catch (e) {} }
+  }, st => { const was = DCH; DCH = st; if (st === 'SUBSCRIBED' && was !== 'SUBSCRIBED' && window.dPoll) window.dPoll(); }, { tv: TVK }); // 전광판 키가 있으면 전광판 전용 채널(학생 화면·별잡기)도 받아요
+  tvCheck(); setInterval(tvCheck, 5 * 60 * 1000);
+  API.roster(code, true); refresh();
+  /* 상태 조회: 실시간 정상 3초, 끊김 2초, 화면이 가려지면 15초. 다시 보이거나 실시간이 다시 연결되면 바로 조회 */
+  { let pt = 0; const gap = () => document.hidden ? 15000 : DCH === 'SUBSCRIBED' ? 3000 : 2000; const poll = async () => { clearTimeout(pt); try { await refresh(); } finally { pt = setTimeout(poll, gap()); } }; pt = setTimeout(poll, gap());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); }); addEventListener('online', poll); window.dPoll = poll; } setInterval(tick, 250); setInterval(() => fitMain(), 1000); addEventListener('resize', refit);
 }
 
 /* 전광판은 스크롤 없이 한 화면에: 실제 화면 크기(전체 화면 전환 포함)에 맞춰 다시 계산해요.
@@ -215,21 +220,11 @@ function fitMain(force) {
 function refit() { try { fitRule(); } catch (e) {} fitSig = ''; requestAnimationFrame(() => fitMain(true)); setTimeout(() => fitMain(true), 350); }
 document.addEventListener('fullscreenchange', refit);
 try { new ResizeObserver(refit).observe(document.documentElement); } catch (e) {}
-/* 선생님이 고른 학생의 폰 화면을 띄워요 (학생이 보낸 화면은 안전하게 걸러서 그려요) */
-let SPY = { pid: null, at: 0 };
+/* 학생이 보낸 화면은 안전하게 걸러서 그려요 (갤러리에서 사용) */
 function cleanHTML(h) { const d = new DOMParser().parseFromString('<div>' + String(h || '').slice(0, 120000) + '</div>', 'text/html'), root = d.body.firstChild; if (!root) return null;
   root.querySelectorAll('script,iframe,object,embed,link,meta,style,form,input,textarea,select').forEach(e => { if (/INPUT|TEXTAREA|SELECT/.test(e.tagName)) { const sp = d.createElement('span'); sp.textContent = e.value || ''; e.replaceWith(sp); } else e.remove(); });
   root.querySelectorAll('*').forEach(e => { [...e.attributes].forEach(a => { const n = a.name.toLowerCase(), v = a.value || ''; if (n.startsWith('on') || ((n === 'href' || n === 'src' || n === 'xlink:href') && !/^data:image\/(png|jpeg|webp);/i.test(v)) || (n === 'style' && /url\s*\(|expression|javascript:/i.test(v))) e.removeAttribute(a.name); }); });
   return root; }
-function spyShow(p) {
-  if (!SPY.pid || p.pid !== SPY.pid) return; const box = $('#spy'), inn = $('#spyi'); const root = cleanHTML(p.html); if (!root) return;
-  const imgs = (p.cv || []).filter(u => /^data:image\/(jpeg|png|webp);base64,/.test(u)); root.querySelectorAll('canvas').forEach((cv, i) => { const im = document.createElement('img'); if (imgs[i]) im.src = imgs[i]; im.style.cssText = (cv.getAttribute('style') || '') + ';object-fit:fill'; im.style.width = cv.style.width || '100%'; im.style.height = cv.style.height || 'auto'; cv.replaceWith(im); });
-  const W = Math.max(280, Math.min(600, +p.w || 380)), H = Math.max(300, Math.min(1400, +p.h || 640));
-  inn.innerHTML = ''; const wrap = document.createElement('div'); wrap.className = 'ar'; wrap.style.cssText = `width:${W}px;height:${H}px;position:relative;overflow:hidden;padding:0`; while (root.firstChild) wrap.appendChild(root.firstChild); inn.appendChild(wrap);
-  const sv = inn.parentElement, k = Math.min(sv.clientWidth / W, sv.clientHeight / H); inn.style.width = W + 'px'; inn.style.transform = `scale(${k})`; inn.style.left = Math.max(0, (sv.clientWidth - W * k) / 2) + 'px';
-  $('#spyt').textContent = '👀 ' + String(p.n || '').slice(0, 12) + ' 학생 화면' + (p.sc != null ? ' · ' + p.sc : ''); box.hidden = false; SPY.at = performance.now();
-}
-setInterval(() => { if (SPY.pid && performance.now() - SPY.at > 4000 && $('#spyi')) $('#spyt').textContent = '👀 학생 화면 연결 중…'; }, 1000);
 function render() {
   $('#tt').textContent = S.title;
   const st = S.stage || { view: 'lobby' }, s = S.session;

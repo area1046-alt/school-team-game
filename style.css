@@ -105,7 +105,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 /* 레이스 막대 */
 .race{display:flex;flex-direction:column;gap:12px}
 .lane{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5em;gap:14px;align-items:center}
-.lane .nm{font:400 26px "Black Han Sans";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane .nm{font:400 26px "Black Han Sans";overflow-wrap:anywhere;line-height:1.1}
 .lane .tr{height:46px;background:var(--bg2);border-radius:23px;position:relative;overflow:visible;border-right:4px dashed #ffffff33}
 .lane .fl{height:100%;border-radius:23px;transition:width .7s cubic-bezier(.3,1.2,.5,1);min-width:46px;position:relative}
 .lane .fl::after{content:"";position:absolute;right:6px;top:7px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 0 14px #fff8}
@@ -138,3 +138,15 @@ body.playing{overflow:hidden;touch-action:none}
 @keyframes gsFloat{to{transform:translateY(-46px);opacity:0}}
 body.calm .gs-fb.pop,body.calm .gs-float{animation:none}
 @media(prefers-reduced-motion:reduce){.gs-fb.pop,.gs-float{animation:none}}
+
+/* ===== 글자 배치 공통 규칙 (모든 화면) =====
+   · 한국어는 어절(띄어쓰기) 단위로 줄바꿈: "글/이"처럼 글자 단위로 쪼개지 않아요 (keep-all)
+   · 띄어쓰기 없는 긴 URL·코드처럼 한 단어가 칸보다 길 때만 그 문자열을 쪼개요 (overflow-wrap:anywhere)
+   · 그래도 넘치는 글자는 fit.js가 최소 읽기 크기까지만 줄여요 */
+html,body,button,input,textarea,select,table,th,td{word-break:keep-all;overflow-wrap:anywhere}
+button{white-space:normal;line-height:1.25;padding-block:6px;max-width:100%}
+img,video,canvas,svg,iframe{max-width:100%}
+table{max-width:100%}
+.toast{max-width:calc(100vw - 24px);text-align:center;line-height:1.4}
+.row>*{max-width:100%}
+input,textarea,select{max-width:100%}
