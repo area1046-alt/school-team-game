@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612041310">
+<link rel="stylesheet" href="style.css?v=202612041435">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -99,11 +99,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612041310"></script>
-<script src="games.js?v=202612041310"></script>
-<script src="bgm.js?v=202612041310"></script>
-<script src="api.js?v=202612041310"></script>
-<script src="fit.js?v=202612041310"></script>
+<script src="config.js?v=202612041435"></script>
+<script src="games.js?v=202612041435"></script>
+<script src="bgm.js?v=202612041435"></script>
+<script src="api.js?v=202612041435"></script>
+<script src="fit.js?v=202612041435"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -524,15 +524,18 @@ function fitAll(el, n, narrow) { if (!el) return; const cols = narrow ? (n > 14 
   el.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; el.style.gridTemplateRows = `repeat(${Math.ceil(n / cols) || 1},auto)`;
   const m = $('#m'), over = () => el.getBoundingClientRect().bottom > m.getBoundingClientRect().bottom - 4 || el.scrollHeight > el.clientHeight + 2;
   let f = cols > 2 ? 24 : 30; el.style.fontSize = f + 'px'; requestAnimationFrame(() => { while (over() && f > 11) { f -= 1; el.style.fontSize = f + 'px'; } }); }
+/* 팀전에서도 함께 보여 줄 개인 순위 (모둠 색 점 + 개인 누적 점수) */
+const indivHtml = (title) => { const mv = S.mvp || []; return `<div style="min-height:0;display:flex;flex-direction:column;text-align:left"><h2 style="margin-bottom:10px">${title} <span style="font-size:.6em;color:#a59fba">${mv.length}명</span></h2><div class="rkall" id="rkall" style="flex:1">${mv.map((m, i) => `<div class="rkr${i === 0 ? ' r1' : ''}"><b>${i + 1}위</b><span class="nm"><i class="dot" style="background:${E(team(m.team).color || '#888')}"></i> ${E(m.name)}</span><span class="tt">${m.pts}점</span></div>`).join('') || '<p class="msg">개인 기록이 아직 없어요</p>'}</div></div>`; };
 function endView() {
   const solo = S.teams.length === 1, rows = solo ? (S.mvp || []).map((m, i) => ({ n: m.name, c: TB.COLS[i % 12], p: m.pts })) : S.teams.map(t => ({ n: t.name, c: t.color, p: +(S.totals[t.idx] || 0) })).sort((a, b) => b.p - a.p);
   $('#m').innerHTML = `<div style="text-align:center"><div class="gtitle" style="font-size:clamp(44px,5vw,80px)">🎉 오늘 행사 끝! 🎉</div><p class="msg" style="font-size:26px;margin:6px auto 22px;text-align:center">함께해 줘서 고마워요. 모두 수고했어요!</p>
-    ${solo ? `<h2 style="margin-bottom:10px">최종 개인 순위 <span style="font-size:.6em;color:#a59fba">${rows.length}명</span></h2><div class="rkall" id="rkall" style="text-align:left">${rows.map((r, i) => `<div class="rkr${i === 0 ? ' r1' : ''}"><b>${i + 1}위</b><span class="nm" style="color:${E(r.c)}">${E(r.n)}</span><span class="tt">${r.p}점</span></div>`).join('') || '<p class="msg">기록이 없어요</p>'}</div>` : `<div style="max-width:900px;margin:0 auto"><h2 style="margin-bottom:10px">최종 모둠 순위</h2><table class="rk"><tbody>${rows.map((r, i) => `<tr><td class="big1" style="color:${i === 0 ? 'var(--yel)' : '#fff'}">${i + 1}위</td><td class="big1" style="color:${E(r.c)}">${E(r.n)}</td><td class="n">${r.p}점</td></tr>`).join('') || '<tr><td>기록이 없어요</td></tr>'}</tbody></table></div>`}</div>`; if (solo) fitAll($('#rkall'), rows.length);
+    ${solo ? `<h2 style="margin-bottom:10px">최종 개인 순위 <span style="font-size:.6em;color:#a59fba">${rows.length}명</span></h2><div class="rkall" id="rkall" style="text-align:left">${rows.map((r, i) => `<div class="rkr${i === 0 ? ' r1' : ''}"><b>${i + 1}위</b><span class="nm" style="color:${E(r.c)}">${E(r.n)}</span><span class="tt">${r.p}점</span></div>`).join('') || '<p class="msg">기록이 없어요</p>'}</div>` : `<div class="res" style="text-align:left;height:calc(100vh - 330px)"><div><h2 style="margin-bottom:10px">최종 모둠 순위</h2><table class="rk"><tbody>${rows.map((r, i) => `<tr><td class="big1" style="color:${i === 0 ? 'var(--yel)' : '#fff'}">${i + 1}위</td><td class="big1" style="color:${E(r.c)}">${E(r.n)}</td><td class="n">${r.p}점</td></tr>`).join('') || '<tr><td>기록이 없어요</td></tr>'}</tbody></table></div>${indivHtml('최종 개인 순위')}</div>`}</div>`; fitAll($('#rkall'), solo ? rows.length : (S.mvp || []).length, !solo);
   BGM.stop(); fx.burst(3);
 }
 function total() {
   const rows = S.teams.length === 1 ? (S.mvp || []).map((m, i) => ({ t: { name: m.name, color: TB.COLS[i % 12] }, p: m.pts })) : S.teams.map(t => ({ t, p: +(S.totals[t.idx] || 0) })).sort((a, b) => b.p - a.p), mx = Math.max(1, ...rows.map(r => r.p));
-  $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(36px,4vw,60px)">전체 순위</div><div class="race">${rows.map((r, i) => `<div class="lane"><div class="nm" style="color:${E(r.t.color)}">${i + 1}. ${E(r.t.name)}</div><div class="tr"><div class="fl" style="width:0;background:${E(r.t.color)}" data-w="${Math.max(4, r.p / mx * 100)}"></div></div><div class="pt">${r.p}</div></div>`).join('')}</div>${S.mvp.length && S.teams.length > 1 ? `<p class="msg" style="font-size:22px">개인 MVP 후보: ${S.mvp.slice(0, 3).map(m => E(m.name) + ' (' + m.pts + ')').join(' · ')}</p>` : ''}`;
+  $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(36px,4vw,60px)">전체 순위</div><div class="race">${rows.map((r, i) => `<div class="lane"><div class="nm" style="color:${E(r.t.color)}">${i + 1}. ${E(r.t.name)}</div><div class="tr"><div class="fl" style="width:0;background:${E(r.t.color)}" data-w="${Math.max(4, r.p / mx * 100)}"></div></div><div class="pt">${r.p}</div></div>`).join('')}</div>`;
+  if (S.teams.length > 1) { const race = $('#m .race'); const wrap = document.createElement('div'); wrap.className = 'res'; wrap.style.height = 'calc(100vh - 220px)'; race.replaceWith(wrap); const L = document.createElement('div'); L.innerHTML = '<h2 style="margin-bottom:10px">모둠 순위</h2>'; L.appendChild(race); wrap.appendChild(L); wrap.insertAdjacentHTML('beforeend', indivHtml('개인 순위')); fitAll($('#rkall'), (S.mvp || []).length, 1); }
   requestAnimationFrame(() => document.querySelectorAll('.fl[data-w]').forEach(e => e.style.width = e.dataset.w + '%'));
 }
 const CROWN = '<svg class="crown" viewBox="0 0 110 80" aria-hidden="true"><path d="M8 70 L14 20 L36 44 L55 8 L74 44 L96 20 L102 70 Z" fill="#ffd23f" stroke="#c99a00" stroke-width="4"/><circle cx="55" cy="8" r="7" fill="#ff4fa3"/><circle cx="14" cy="20" r="6" fill="#3d8bff"/><circle cx="96" cy="20" r="6" fill="#2fd18b"/></svg>';

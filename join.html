@@ -6,7 +6,7 @@
 <title>참가하기 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612041310">
+<link rel="stylesheet" href="style.css?v=202612041435">
 <style>
 .howto{background:#ffffff0d;border-radius:14px;padding:12px 14px;line-height:1.6;font-weight:700;max-width:30em;margin:0 auto 6px;text-align:center}
 body.calm *{animation:none!important;transition:none!important}
@@ -94,10 +94,10 @@ body{min-height:100dvh;display:flex;flex-direction:column}
 <div class="pz" id="pz" hidden>잠시 멈춤<br><span style="font:600 16px 'Gothic A1';color:#fff">선생님이 다시 시작할 때까지 기다려 주세요</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612041310"></script>
-<script src="games.js?v=202612041310"></script>
-<script src="api.js?v=202612041310"></script>
-<script src="fit.js?v=202612041310"></script>
+<script src="config.js?v=202612041435"></script>
+<script src="games.js?v=202612041435"></script>
+<script src="api.js?v=202612041435"></script>
+<script src="fit.js?v=202612041435"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc, LS = API.LS;
@@ -334,7 +334,11 @@ function renderWait() {
     $('#tot').innerHTML = mv.length ? mv.map((x, i) => `<div><span>${i + 1}위 ${E(x.name)}${x.name === me.nick ? ' (나)' : ''}</span><span>${x.pts}점</span></div>`).join('') : '<div><span>게임이 끝나면 개인 순위가 나와요</span><span></span></div>';
   } else {
     const tot = S.teams.map(x => ({ ...x, p: +(S.totals[x.idx] || 0) })).sort((a, b) => b.p - a.p);
-    $('#tot').innerHTML = tot.map((x, i) => `<div><span><i class="dot" style="background:${E(x.color)}"></i> ${i + 1}위 ${E(x.name)}</span><span>${x.p}점</span></div>`).join('');
+    // 팀전에서도 개인 순위를 함께 보여 줘요 (개인 점수 = 게임마다 받은 개인 순위 점수의 합)
+    const mv = S.mvp || [], myI = mv.findIndex(x => x.name === me.nick);
+    $('#tot').innerHTML = '<b style="font:400 17px \'Black Han Sans\';color:var(--yel)">모둠 순위</b>' + tot.map((x, i) => `<div><span><i class="dot" style="background:${E(x.color)}"></i> ${i + 1}위 ${E(x.name)}</span><span>${x.p}점</span></div>`).join('')
+      + '<b style="font:400 17px \'Black Han Sans\';color:var(--yel);margin-top:8px">개인 순위' + (myI >= 0 ? ` · 나는 ${myI + 1}위` : '') + '</b>'
+      + (mv.length ? mv.map((x, i) => `<div${x.name === me.nick ? ' style="outline:2px solid var(--yel)"' : ''}><span><i class="dot" style="background:${E((S.teams.find(t => t.idx === x.team) || {}).color || '#888')}"></i> ${i + 1}위 ${E(x.name)}${x.name === me.nick ? ' (나)' : ''}</span><span>${x.pts}점</span></div>`).join('') : '<div><span>게임이 끝나면 개인 순위가 나와요</span><span></span></div>');
   }
   const name = id => (TB.byId(id) || { n: id }).n;
   $('#hl').innerHTML = myHist.length ? '<tr><th>내 기록</th><th></th><th class="n">순위</th></tr>' + myHist.slice(0, 20).map(h => `<tr><td>${E(name(h.game))}</td><td>${E(h.label)}</td><td class="n">${h.rk}/${h.cnt}</td></tr>`).join('') : '';
