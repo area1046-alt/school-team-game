@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612041435">
+<link rel="stylesheet" href="style.css?v=202612041500">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -87,6 +87,12 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 .fs:hover{opacity:1}
 @media(max-width:900px){.lob,.res{grid-template-columns:1fr}}
 .rkall{display:grid;grid-auto-flow:column;column-gap:2vw;max-width:1500px;width:100%;margin:0 auto;min-height:0;overflow:hidden}.rkr{display:flex;align-items:baseline;gap:.6em;padding:.22em .2em;border-bottom:1px solid #ffffff14;font-weight:800;line-height:1.25}.rkr b{font:400 1.05em 'Black Han Sans';min-width:2.4em;color:#fff}.rkr.r1 b,.rkr.r1 .nm{color:var(--yel)}.rkr .nm{flex:1;min-width:0;overflow-wrap:anywhere}.rkr .lb{color:#cfc9e6;font-size:.85em;white-space:nowrap}.rkr .pp{color:var(--green);font-size:.85em;white-space:nowrap}.rkr .tt{color:var(--yel);font-size:.85em;white-space:nowrap}
+.tboards{display:grid;gap:1.2vw;width:100%;min-height:0;align-items:start}.tb1{background:#15122acc;border-radius:14px;border-top:6px solid var(--tc);padding:.5em .7em;min-width:0}
+.tbh{font:400 1.15em 'Black Han Sans';color:var(--tc);margin-bottom:.3em;display:flex;gap:.4em;align-items:baseline;flex-wrap:wrap}.tbh b{color:#fff}.tbh small{font:800 .7em 'Gothic A1';color:var(--yel)}
+.tbl{list-style:none;margin:0;padding:0}.tbl li{display:flex;gap:.5em;align-items:baseline;padding:.12em 0;border-bottom:1px solid #ffffff12;font-weight:800;line-height:1.25}.tbl li b{min-width:1.6em;color:#a59fba;font:400 1em 'Black Han Sans'}.tbl li:first-child b{color:var(--yel)}
+.tbl .nm{flex:1;min-width:0;overflow-wrap:anywhere}.tbl .sc{color:var(--yel);white-space:nowrap;font-size:.9em}.tbl li.none{opacity:.55}
+.tsum{display:flex;flex-wrap:wrap;gap:.6vw;justify-content:center;font:800 clamp(15px,1.25vw,22px) 'Gothic A1'}.tsum span{border:2px solid var(--tc);border-radius:999px;padding:.2em .8em}.tsum em{color:var(--green);font-style:normal}
+.race.mini .lane{padding:.3vh 0}
 </style>
 </head>
 <body>
@@ -99,11 +105,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612041435"></script>
-<script src="games.js?v=202612041435"></script>
-<script src="bgm.js?v=202612041435"></script>
-<script src="api.js?v=202612041435"></script>
-<script src="fit.js?v=202612041435"></script>
+<script src="config.js?v=202612041500"></script>
+<script src="games.js?v=202612041500"></script>
+<script src="bgm.js?v=202612041500"></script>
+<script src="api.js?v=202612041500"></script>
+<script src="fit.js?v=202612041500"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -516,7 +522,11 @@ function result(st, s) {
     fitAll($('#rkall'), T.length); if (T[0]) fx.burst(1); return; }
   const R0 = S.result, b0 = R0.best, d0 = R0.dayBest, newRec = b0 && d0 && d0.sid === s.id && (R0.plays || 0) > 1;
   const bestHtml = b0 ? `<div style="display:flex;gap:2vw;justify-content:center;flex-wrap:wrap;margin:.4vh 0 1.2vh;font:800 clamp(20px,1.8vw,32px) 'Gothic A1'"><span style="background:#ffd23f22;border:2px solid #ffd23f;border-radius:999px;padding:.3em 1em">🏆 이번 판 최고 기록 <b style="color:var(--yel)">${E(b0.name)}</b> · ${E(b0.label)}</span>${newRec ? `<span style="background:#ff4fa333;border:2px solid #ff4fa3;border-radius:999px;padding:.3em 1em">🎉 오늘 최고 기록 갱신!</span>` : d0 && (R0.plays || 0) > 1 ? `<span style="background:#ffffff12;border:2px solid #ffffff33;border-radius:999px;padding:.3em 1em">📌 오늘 최고 ${E(d0.name)} · ${E(d0.label)}</span>` : ''}</div>` : '';
-  $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(36px,4vw,60px)">${E(g.n)} 결과</div>${bestHtml}<div class="res"><div><h2 style="margin-bottom:10px">모둠 순위</h2><table class="rk"><tbody>${S.result.teams.map(r => `<tr><td class="big1" style="color:${r.rank === 1 ? 'var(--yel)' : '#fff'}">${r.rank}위</td><td class="big1" style="color:${E(team(r.idx).color)}">${E(team(r.idx).name)}</td><td class="n">${s.mode === 'team' ? r.value + '개' : (s.agg === 'sum' ? '합계 ' : s.agg === 'max' ? '최고 ' : '평균 ') + r.value}</td><td class="n" style="color:var(--green)">+${r.points}점${r.bonus ? `<br><small style="color:#ff7a1a;font-size:.6em">🔥 압도 보너스 +${r.bonus}</small>` : ''}</td><td class="n" style="color:var(--yel)">누적 ${+(S.totals[r.idx] || 0)}</td></tr>`).join('')}</tbody></table></div><div style="min-height:0;display:flex;flex-direction:column"><h2 style="margin-bottom:10px">개인 전체 순위 <span style="font-size:.6em;color:#a59fba">${(S.result.top || []).length}명</span></h2><div class="rkall" id="rkall" style="flex:1">${(S.result.top || []).map(p => `<div class="rkr${p.rk === 1 ? ' r1' : ''}"><b>${p.rk}</b><span class="nm"><i class="dot" style="background:${E(team(p.team).color)}"></i> ${E(p.name)}</span><span class="lb">${E(p.label)}</span></div>`).join('') || '<p class="msg">모둠 협동 게임이에요</p>'}</div></div></div>`; fitAll($('#rkall'), (S.result.top || []).length, 1);
+  const RT = S.result.teams || [], order = RT.length ? RT.map(r => r.idx) : teamOrderByTotal(), rinfo = Object.fromEntries(RT.map(r => [r.idx, r]));
+  const per = (S.result.top || []).map(p => ({ name: p.name, team: p.team, v: p.score, txt: p.label }));
+  $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(32px,3.4vw,54px)">${E(g.n)} 결과</div>${bestHtml}<div class="tsum">${RT.map(r => `<span style="--tc:${E(team(r.idx).color)}"><b>${r.rank}위</b> ${E(team(r.idx).name)} · ${s.mode === 'team' ? r.value + '개' : (s.agg === 'sum' ? '합계 ' : s.agg === 'max' ? '최고 ' : '평균 ') + r.value} · <em>+${r.points}점${r.bonus ? ` (압도 +${r.bonus})` : ''}</em> · 누적 ${+(S.totals[r.idx] || 0)}</span>`).join('')}</div>
+    <h2 style="margin:.6vh 0 .6vh">모둠별 개인 성적 <span style="font-size:.6em;color:#a59fba">모둠 안 순위 · 이번 게임 기록</span></h2>${per.length ? teamBoards(per, order, i => rinfo[i] ? `+${rinfo[i].points}점` : '') : '<p class="msg">모둠 협동 게임이라 개인 기록이 없어요</p>'}`;
+  fitBoards();
   if (S.result.teams[0]) fx.burst(1);
 }
 /* 전체 순위: 사람이 많으면 여러 열로 나누고, 화면 아래로 넘치지 않게 글자를 줄여요 */
@@ -524,24 +534,41 @@ function fitAll(el, n, narrow) { if (!el) return; const cols = narrow ? (n > 14 
   el.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; el.style.gridTemplateRows = `repeat(${Math.ceil(n / cols) || 1},auto)`;
   const m = $('#m'), over = () => el.getBoundingClientRect().bottom > m.getBoundingClientRect().bottom - 4 || el.scrollHeight > el.clientHeight + 2;
   let f = cols > 2 ? 24 : 30; el.style.fontSize = f + 'px'; requestAnimationFrame(() => { while (over() && f > 11) { f -= 1; el.style.fontSize = f + 'px'; } }); }
+/* 모둠 대항: 이긴 모둠부터 차례로, 모둠마다 모든 참가자의 성적을 모둠 안 순위로 보여 줘요.
+   rows: [{name, team, v(정렬값), txt(보여 줄 성적)}] · order: 모둠 idx 순서(1위 모둠부터) · 기록이 없는 참가자도 '기록 없음'으로 넣어요 */
+function teamBoards(rows, order, sub) {
+  const RO = Object.values(API.RO || {}), byT = {};
+  order.forEach(i => byT[i] = []);
+  rows.forEach(r => { (byT[r.team] = byT[r.team] || []).push(r); });
+  RO.forEach(p => { if (byT[p.t] && !byT[p.t].some(r => r.name === p.n)) byT[p.t].push({ name: p.n, team: p.t, v: -Infinity, txt: '기록 없음', none: 1 }); });
+  const n = order.length, cols = n <= 4 ? n : Math.ceil(n / 2), most = Math.max(1, ...order.map(i => byT[i].length));
+  return `<div class="tboards" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${order.map((i, k) => { const t = team(i), L = byT[i].sort((a, b) => b.v - a.v);
+    return `<div class="tb1" style="--tc:${E(t.color)}"><div class="tbh"><b>${k + 1}위</b> ${E(t.name)} ${sub ? `<small>${E(sub(i))}</small>` : ''}</div><ol class="tbl" style="--rows:${most}">${L.map((r, j) => `<li class="${r.none ? 'none' : ''}"><b>${r.none ? '-' : j + 1}</b><span class="nm">${E(r.name)}</span><span class="sc">${E(r.txt)}</span></li>`).join('') || '<li class="none"><span class="nm">참가자가 없어요</span></li>'}</ol></div>`; }).join('')}</div>`;
+}
+/* 글자가 화면 아래로 넘치지 않게 줄여요 */
+function fitBoards() { const el = document.querySelector('.tboards'), m = $('#m'); if (!el || !m) return; let f = 32; const over = () => el.getBoundingClientRect().bottom > m.getBoundingClientRect().bottom - 4; el.style.fontSize = f + 'px'; requestAnimationFrame(() => { while (over() && f > 10) { f -= 1; el.style.fontSize = f + 'px'; } }); }
+const teamOrderByTotal = () => S.teams.map(t => ({ i: t.idx, p: +(S.totals[t.idx] || 0) })).sort((a, b) => b.p - a.p).map(x => x.i);
+const mvpRows = () => (S.mvp || []).map(m => ({ name: m.name, team: m.team, v: m.pts, txt: m.pts + '점' }));
 /* 팀전에서도 함께 보여 줄 개인 순위 (모둠 색 점 + 개인 누적 점수) */
 const indivHtml = (title) => { const mv = S.mvp || []; return `<div style="min-height:0;display:flex;flex-direction:column;text-align:left"><h2 style="margin-bottom:10px">${title} <span style="font-size:.6em;color:#a59fba">${mv.length}명</span></h2><div class="rkall" id="rkall" style="flex:1">${mv.map((m, i) => `<div class="rkr${i === 0 ? ' r1' : ''}"><b>${i + 1}위</b><span class="nm"><i class="dot" style="background:${E(team(m.team).color || '#888')}"></i> ${E(m.name)}</span><span class="tt">${m.pts}점</span></div>`).join('') || '<p class="msg">개인 기록이 아직 없어요</p>'}</div></div>`; };
 function endView() {
   const solo = S.teams.length === 1, rows = solo ? (S.mvp || []).map((m, i) => ({ n: m.name, c: TB.COLS[i % 12], p: m.pts })) : S.teams.map(t => ({ n: t.name, c: t.color, p: +(S.totals[t.idx] || 0) })).sort((a, b) => b.p - a.p);
   $('#m').innerHTML = `<div style="text-align:center"><div class="gtitle" style="font-size:clamp(44px,5vw,80px)">🎉 오늘 행사 끝! 🎉</div><p class="msg" style="font-size:26px;margin:6px auto 22px;text-align:center">함께해 줘서 고마워요. 모두 수고했어요!</p>
-    ${solo ? `<h2 style="margin-bottom:10px">최종 개인 순위 <span style="font-size:.6em;color:#a59fba">${rows.length}명</span></h2><div class="rkall" id="rkall" style="text-align:left">${rows.map((r, i) => `<div class="rkr${i === 0 ? ' r1' : ''}"><b>${i + 1}위</b><span class="nm" style="color:${E(r.c)}">${E(r.n)}</span><span class="tt">${r.p}점</span></div>`).join('') || '<p class="msg">기록이 없어요</p>'}</div>` : `<div class="res" style="text-align:left;height:calc(100vh - 330px)"><div><h2 style="margin-bottom:10px">최종 모둠 순위</h2><table class="rk"><tbody>${rows.map((r, i) => `<tr><td class="big1" style="color:${i === 0 ? 'var(--yel)' : '#fff'}">${i + 1}위</td><td class="big1" style="color:${E(r.c)}">${E(r.n)}</td><td class="n">${r.p}점</td></tr>`).join('') || '<tr><td>기록이 없어요</td></tr>'}</tbody></table></div>${indivHtml('최종 개인 순위')}</div>`}</div>`; fitAll($('#rkall'), solo ? rows.length : (S.mvp || []).length, !solo);
+    ${solo ? `<h2 style="margin-bottom:10px">최종 개인 순위 <span style="font-size:.6em;color:#a59fba">${rows.length}명</span></h2><div class="rkall" id="rkall" style="text-align:left">${rows.map((r, i) => `<div class="rkr${i === 0 ? ' r1' : ''}"><b>${i + 1}위</b><span class="nm" style="color:${E(r.c)}">${E(r.n)}</span><span class="tt">${r.p}점</span></div>`).join('') || '<p class="msg">기록이 없어요</p>'}</div>` : `<div style="text-align:left;max-width:900px;margin:0 auto"><div><h2 style="margin-bottom:6px">최종 모둠 순위</h2><table class="rk"><tbody>${rows.map((r, i) => `<tr><td class="big1" style="color:${i === 0 ? 'var(--yel)' : '#fff'}">${i + 1}위</td><td class="big1" style="color:${E(r.c)}">${E(r.n)}</td><td class="n">${r.p}점</td></tr>`).join('') || '<tr><td>기록이 없어요</td></tr>'}</tbody></table></div></div><h2 style="margin:1vh 0 .6vh;text-align:left">모둠별 개인 성적</h2>${teamBoards(mvpRows(), teamOrderByTotal(), i => +(S.totals[i] || 0) + '점')}`}</div>`; if (solo) fitAll($('#rkall'), rows.length); else fitBoards();
   BGM.stop(); fx.burst(3);
 }
 function total() {
   const rows = S.teams.length === 1 ? (S.mvp || []).map((m, i) => ({ t: { name: m.name, color: TB.COLS[i % 12] }, p: m.pts })) : S.teams.map(t => ({ t, p: +(S.totals[t.idx] || 0) })).sort((a, b) => b.p - a.p), mx = Math.max(1, ...rows.map(r => r.p));
   $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(36px,4vw,60px)">전체 순위</div><div class="race">${rows.map((r, i) => `<div class="lane"><div class="nm" style="color:${E(r.t.color)}">${i + 1}. ${E(r.t.name)}</div><div class="tr"><div class="fl" style="width:0;background:${E(r.t.color)}" data-w="${Math.max(4, r.p / mx * 100)}"></div></div><div class="pt">${r.p}</div></div>`).join('')}</div>`;
-  if (S.teams.length > 1) { const race = $('#m .race'); const wrap = document.createElement('div'); wrap.className = 'res'; wrap.style.height = 'calc(100vh - 220px)'; race.replaceWith(wrap); const L = document.createElement('div'); L.innerHTML = '<h2 style="margin-bottom:10px">모둠 순위</h2>'; L.appendChild(race); wrap.appendChild(L); wrap.insertAdjacentHTML('beforeend', indivHtml('개인 순위')); fitAll($('#rkall'), (S.mvp || []).length, 1); }
+  if (S.teams.length > 1) { $('#m .race').classList.add('mini'); $('#m').insertAdjacentHTML('beforeend', `<h2 style="margin:1vh 0 .6vh">모둠별 개인 성적 <span style="font-size:.6em;color:#a59fba">누적 개인 점수</span></h2>${teamBoards(mvpRows(), teamOrderByTotal(), i => +(S.totals[i] || 0) + '점')}`); fitBoards(); }
   requestAnimationFrame(() => document.querySelectorAll('.fl[data-w]').forEach(e => e.style.width = e.dataset.w + '%'));
 }
 const CROWN = '<svg class="crown" viewBox="0 0 110 80" aria-hidden="true"><path d="M8 70 L14 20 L36 44 L55 8 L74 44 L96 20 L102 70 Z" fill="#ffd23f" stroke="#c99a00" stroke-width="4"/><circle cx="55" cy="8" r="7" fill="#ff4fa3"/><circle cx="14" cy="20" r="6" fill="#3d8bff"/><circle cx="96" cy="20" r="6" fill="#2fd18b"/></svg>';
 function ceremony(st) {
   const step = st.step || 0, rows = S.teams.length === 1 ? (S.mvp || []).slice(0, 3).map((m, i) => ({ t: { name: m.name, color: ['#ffd23f', '#e8e8f0', '#e0a36a'][i] }, p: m.pts })) : S.teams.map(t => ({ t, p: +(S.totals[t.idx] || 0) })).sort((a, b) => b.p - a.p);
   if (step === 0) { $('#m').innerHTML = `<div class="huge" style="font-size:clamp(70px,10vw,150px)">최종 순위 발표</div><p class="gdesc">두구두구두구…</p>`; return; }
+  if (step >= 5) { if (S.teams.length > 1) { $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(32px,3.4vw,54px)">모둠별 개인 성적</div><p class="gdesc" style="text-align:center;margin:0 0 1vh">이긴 모둠부터 · 모둠 안 순위 · 오늘 누적 개인 점수</p>${teamBoards(mvpRows(), teamOrderByTotal(), i => +(S.totals[i] || 0) + '점')}`; fitBoards(); }
+    else { const mv = S.mvp || []; $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(32px,3.4vw,54px)">모두의 성적</div><div class="rkall" id="rkall">${mv.map((m, i) => `<div class="rkr${i === 0 ? ' r1' : ''}"><b>${i + 1}위</b><span class="nm">${E(m.name)}</span><span class="tt">${m.pts}점</span></div>`).join('')}</div>`; fitAll($('#rkall'), mv.length); } return; }
   if (step >= 4) { $('#m').innerHTML = `<div class="gtitle">개인 MVP</div><div class="tgrid" style="max-width:1100px;margin:0 auto">${S.mvp.slice(0, 3).map((m, i) => `<div class="tcard" style="background:${E(team(m.team).color)};flex-direction:column;gap:8px">${i === 0 ? CROWN : ''}<div>${i + 1}위</div><span>${E(m.name)}</span><div style="font-size:22px">${m.pts}점</div></div>`).join('') || '<p class="msg">개인 기록이 아직 없어요</p>'}</div>`; fx.burst(2); return; }
   const slot = (r, place, h, col) => r ? `<div class="${step >= (4 - place) ? 'on' : ''}">${place === 1 ? CROWN : ''}<div class="nm" style="color:${E(r.t.color)}">${E(r.t.name)}</div><div class="sc">${r.p}점</div><div class="blk" style="height:${h}vh;background:${col}">${place}</div></div>` : '<div></div>';
   $('#m').innerHTML = `<div class="pod">${slot(rows[1], 2, 22, '#c8c8d8')}${slot(rows[0], 1, 32, '#ffd23f')}${slot(rows[2], 3, 15, '#d39a62')}</div>`;

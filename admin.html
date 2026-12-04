@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612041435">
+<link rel="stylesheet" href="style.css?v=202612041500">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,11 +157,11 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612041435"></script>
-<script src="games.js?v=202612041435"></script>
-<script src="scripts.js?v=202612041435"></script>
-<script src="api.js?v=202612041435"></script>
-<script src="fit.js?v=202612041435"></script>
+<script src="config.js?v=202612041500"></script>
+<script src="games.js?v=202612041500"></script>
+<script src="scripts.js?v=202612041500"></script>
+<script src="api.js?v=202612041500"></script>
+<script src="fit.js?v=202612041500"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -635,7 +635,7 @@ async function next() {
     else if (sp === 7) { if (RUN) { moveFlow(1); return; } API.toast('다른 게임을 골라 주세요'); }
   } else if (it.type === 'ceremony') {
     if (sp < L.length - 1) { sp++; } else { moveFlow(1); return; }
-    await setStage({ view: 'ceremony', step: Math.min(4, sp) });
+    await setStage({ view: 'ceremony', step: Math.min(5, sp) });
   } else { if (sp < L.length - 1) sp++; else if (RUN) { moveFlow(1); return; } }
   saveRun(); renderAll();
 }
@@ -725,7 +725,7 @@ function renderGP() {
     <button id="brest">🔁 처음부터 다시<span class="kbd">R</span></button>
   </div>
   <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
-    <button id="bprac" ${g.team ? 'disabled title="협동 게임은 연습이 없어요"' : ''}>🎯 연습 모드 (1인 3번)</button>
+    ${ST && ST.stage && ST.stage.view === 'practice' && ST.stage.game === gid ? '<button id="bprac" class="red">⏹ 연습 모드 끄기</button>' : `<button id="bprac" ${g.team ? 'disabled title="협동 게임은 연습이 없어요"' : ''}>🎯 연습 모드 (1인 3번)</button>`}
     <button id="bfb" class="${FBN[gid] ? 'pri' : ''}">📝 이 게임 피드백${FBN[gid] ? ` (${FBN[gid]})` : ''}</button>
     <button id="brace" ${!g.team && gid !== 'kart' && gid !== 'run' && mine && (s.status === 'playing' || s.status === 'paused') ? '' : 'disabled'}>${ST && ST.stage && ST.stage.race ? '🏁 레이스 화면 끄기' : '🏁 TOP5 레이스 화면'}</button>
     ${g.team && ST && ST.teams.length === 1 ? `<label class="sm2">팀 수 <select id="gcnt" style="width:auto;display:inline-block">${[2, 3, 4, 5, 6].map(k => `<option ${k === (ST.stage && ST.stage.gl ? ST.stage.gl.length : 4) ? 'selected' : ''}>${k}</option>`).join('')}</select></label><button id="bgrp">🎲 랜덤 팀 만들기</button>` : ''}
@@ -744,7 +744,10 @@ function renderGP() {
   $('#bcancel').onclick = () => confirmBox('이 게임 결과를 취소할까요? 이 게임에서 얻은 모둠 점수가 빠져요.', () => act('stg_cancel', '결과를 취소했어요'), true);
   $('#brest').onclick = restart;
   $('#bfb').onclick = () => fbModal(gid);
-  $('#bprac').onclick = async () => { await setStage({ view: 'practice', game: gid, pr: Date.now() }); API.toast('연습 모드를 켰어요. 학생 폰에 연습하기 버튼이 떠요 (1인 최대 3번)'); };
+  $('#bprac').onclick = async () => {
+    if (ST && ST.stage && ST.stage.view === 'practice' && ST.stage.game === gid) { // 연습 끄기: 학생 폰의 연습 화면이 바로 닫히고 게임 소개로 돌아가요
+      await setStage({ view: 'intro', game: gid }); API.toast('연습 모드를 껐어요. 학생 폰은 대기 화면으로 돌아가요'); return; }
+    await setStage({ view: 'practice', game: gid, pr: Date.now() }); API.toast('연습 모드를 켰어요. 학생 폰에 연습하기 버튼이 떠요 (1인 최대 3번) · 다시 누르면 꺼져요'); };
   $('#brace').onclick = () => { const st0 = ST.stage || {}; setStage({ ...st0, view: 'game', race: !st0.race }); };
   if ($('#bgrp')) $('#bgrp').onclick = makeGroups;
   renderLive();
@@ -1030,7 +1033,7 @@ async function renderDraw() {
 /* 시상식 */
 function renderCer() {
   const T = $('#t-cer'), st = ST.stage || {};
-  T.innerHTML = `<div class="pnl"><b>시상식</b><p class="sm2">버튼을 누를 때마다 전광판에 한 단계씩 공개돼요. 자동 진행 중이면 Space로도 넘어가요.</p><div class="ctrls">${['시상식 시작', '3위 공개', '2위 공개', '1위 공개 (폭죽)', '개인 MVP'].map((n, i) => `<button class="${st.view === 'ceremony' && st.step === i ? 'pri' : ''}" data-s="${i}">${n}</button>`).join('')}<button id="cmt">시상식 멘트 보기</button></div></div>`;
+  T.innerHTML = `<div class="pnl"><b>시상식</b><p class="sm2">버튼을 누를 때마다 전광판에 한 단계씩 공개돼요. 자동 진행 중이면 Space로도 넘어가요.</p><div class="ctrls">${['시상식 시작', '3위 공개', '2위 공개', '1위 공개 (폭죽)', '개인 MVP', ST && ST.teams.length > 1 ? '모둠별 개인 성적' : '모두의 성적'].map((n, i) => `<button class="${st.view === 'ceremony' && st.step === i ? 'pri' : ''}" data-s="${i}">${n}</button>`).join('')}<button id="cmt">시상식 멘트 보기</button></div></div>`;
   T.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => { await setStage({ view: 'ceremony', step: +b.dataset.s }); renderCer(); });
   T.querySelector('#cmt').onclick = () => { if (!RUN) { RUN = { eid: EV.id, fp: flowItems().length - 2, sp: 0 }; } else RUN.fp = flowItems().length - 2; sp = 0; saveRun(); renderAll(); };
 }
