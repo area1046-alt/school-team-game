@@ -750,7 +750,7 @@ function renderGP() {
   renderLive();
 }
 /* 전광판에 학생 한 명의 폰 화면 띄우기 */
-/* 📺 학생 화면 갤러리: 게임이 시작되면 자동으로 켜져요. 지금 게임 중인 학생 중 최대 5명을 무작위로 골라 5초마다 다른 학생으로 바꿔요.
+/* 📺 학생 화면 갤러리: 게임이 시작되면 자동으로 켜져요. 지금 게임 중인 학생 중 최대 5명을 무작위로 골라 게임 내내 계속 보여 줘요(끝내거나 끊긴 학생 자리만 바뀜).
    선생님이 [숨기기]를 누르면 이번 게임에서만 꺼져요 (stage.galOff = 그 게임 id). 다음 게임은 다시 자동으로 켜져요 */
 const GAL = { pids: [], prev: [], at: 0, sent: '' };
 const galOK = s => { if (!s || (s.status !== 'playing' && s.status !== 'paused')) return false; const g = TB.byId(s.game); return !g.team && !(TB.NEED[g.id] || {}).tv; };
@@ -763,11 +763,10 @@ function galTick() {
   if (API.now() < s.start || s.status === 'paused') return;                          // 일시정지 중에는 지금 타일 그대로
   const now = Date.now(), act = Object.keys(live).filter(k => live[k].at && now - live[k].at < 6000 && !live[k].fin && API.RO[k]); // 연결돼 있고 게임 중인 학생만
   const shuf = a => a.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+  // 처음에 무작위로 고른 학생을 계속 보여 줘요 (돌아가며 바꾸지 않음). 게임을 끝냈거나 연결이 끊긴 학생 자리만 다른 학생으로 채워요
+  if (GAL.sid !== s.id) { GAL.sid = s.id; GAL.pids = []; } // 새 게임이면 새로 뽑아요
   let keep = GAL.pids.filter(k => act.includes(k));
-  if (now - GAL.at >= 5000 || !GAL.pids.length) {                                     // 5초마다 새로 뽑기: 방금 나온 학생은 되도록 빼요
-    const fresh = shuf(act.filter(k => !GAL.pids.includes(k))), old = shuf(act.filter(k => GAL.pids.includes(k)));
-    keep = [...fresh, ...old].slice(0, 5); GAL.at = now; GAL.prev = GAL.pids;
-  } else if (keep.length < Math.min(5, act.length)) keep = [...keep, ...shuf(act.filter(k => !keep.includes(k)))].slice(0, 5); // 끊긴 학생 자리만 채우기
+  if (keep.length < Math.min(5, act.length)) keep = [...keep, ...shuf(act.filter(k => !keep.includes(k)))].slice(0, 5);
   galSend(keep);
 }
 setInterval(galTick, 1000);
@@ -781,7 +780,7 @@ function drawSpyCtl() {
   if (!box) { box = document.createElement('div'); box.id = 'spyc'; box.className = 'row'; box.style.cssText = 'gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center'; el.after(box); }
   const ok = galOK(s) || (s.status !== 'playing' && s.status !== 'paused' && !TB.byId(s.game).team), on = galOn(), sig = on + '|' + ok + '|' + GAL.pids.length;
   if (box.dataset.sig === sig) return; box.dataset.sig = sig;
-  box.innerHTML = ok ? `<button class="${on ? 'ghost' : 'pri'} sm" id="galb" aria-pressed="${on}">${on ? '📺 갤러리 숨기기' : '📺 갤러리 다시 켜기'}</button><span class="sm2">${on ? `게임이 시작되면 자동으로 켜져요 · 지금 ${GAL.pids.length}명 · 학생은 랜덤으로 5초마다 바뀌어요` : '이번 게임에서만 숨겼어요 · 왼쪽 [갤러리 다시 켜기]를 누르면 다시 나와요 (다음 게임은 자동으로 켜져요)'}</span>`
+  box.innerHTML = ok ? `<button class="${on ? 'ghost' : 'pri'} sm" id="galb" aria-pressed="${on}">${on ? '📺 갤러리 숨기기' : '📺 갤러리 다시 켜기'}</button><span class="sm2">${on ? `게임이 시작되면 자동으로 켜져요 · 지금 ${GAL.pids.length}명 · 랜덤으로 고른 학생이 계속 나와요` : '이번 게임에서만 숨겼어요 · 왼쪽 [갤러리 다시 켜기]를 누르면 다시 나와요 (다음 게임은 자동으로 켜져요)'}</span>`
     : `<span class="sm2">📺 학생 화면 갤러리는 이 게임에서 쓸 수 없어요 (전광판 전용 화면이 있는 게임)</span>`;
   const b = box.querySelector('#galb'); if (b) b.onclick = async () => { const st0 = { ...(ST.stage || {}) }; delete st0.gal; if (on) st0.galOff = s.id; else delete st0.galOff; await setStage(st0); box.dataset.sig = ''; if (on) galSend([]); GAL.at = 0; galTick(); };
 }

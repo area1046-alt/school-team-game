@@ -340,13 +340,13 @@ function game(st, s) {
   else $('#gv').innerHTML = '<div class="race" id="race"></div>';
   tick();
 }
-/* ───── 📺 학생 화면 갤러리: 위(안내 + 실시간 TOP 5) / 아래(학생 폰 화면 최대 5칸) ───── */
+/* ───── 📺 학생 화면 갤러리: 위(안내 + 실시간 전체 순위) / 아래(학생 폰 화면 최대 5칸) ───── */
 const GALD = { on: false, slots: [], pids: [], frames: {} };
 function galView(g, s) {
   GALD.on = true; GALD.frames = {}; GALD.slots = []; // 화면을 새로 그리면 칸도 새로 만들어요 (예전 칸을 붙잡고 있으면 새 화면에 칸이 안 생겨요)
   $('#m').innerHTML = `<div class="gal"><div class="gtop"><div class="gguide"><div class="gname">${E(g.n)}</div><div class="grule">${TB.md(g.d).replace(/<br>/g, ' ')}</div>
-    <div class="gstat"><span>남은 시간 <b id="gl">-</b></span><span>기록 낸 학생 <b id="gs">0</b> / ${S.players}</span></div><div class="gment" id="gment">📱 아래는 지금 게임 중인 친구들의 화면이에요 · 학생은 랜덤으로 5초마다 바뀌어요</div></div>
-    <div class="gtop5"><h2>실시간 TOP 5</h2><div id="gtop"></div></div></div><div class="gtiles" id="gtiles"></div></div>`;
+    <div class="gstat"><span>남은 시간 <b id="gl">-</b></span><span>기록 낸 학생 <b id="gs">0</b> / ${S.players}</span></div><div class="gment" id="gment">📱 아래는 지금 게임 중인 친구들의 화면이에요 · 랜덤으로 고른 친구들이에요</div></div>
+    <div class="gtop5"><h2>실시간 전체 순위 <small id="gcnt" style="font:800 .5em 'Gothic A1';color:#a59fba"></small></h2><div id="gtop"></div></div></div><div class="gtiles" id="gtiles"></div></div>`;
   galLayout(); galSet(GALD.pids); fitRule(); setTimeout(fitRule, 400);
 }
 /* 게임 설명이 칸에 다 들어가도록 글자 크기를 줄여요 (잘리지 않게) */
@@ -377,10 +377,16 @@ function galFrame(p) { let sl = GALD.slots.find(x => x.pid && x.pid === p.pid);
 function galTick(s, left, pre) {
   const gl = $('#gl'), gs = $('#gs'), gm = $('#gment'); if (!gl) return;
   if (pre > 0 && s.status === 'playing') { gl.textContent = '시작 ' + Math.ceil(pre / 1000); gm.textContent = '곧 시작해요! 준비하세요 🙌'; }
-  else { gl.textContent = Math.max(0, left / 1000).toFixed(0) + '초'; gl.style.color = left < 5000 ? 'var(--red)' : ''; if (s.status === 'paused') gm.textContent = '⏸ 잠깐 멈췄어요. 선생님이 다시 시작할 때까지 기다려요'; else if (/곧 시작|멈췄/.test(gm.textContent)) gm.textContent = '📱 아래는 지금 게임 중인 친구들의 화면이에요 · 학생은 랜덤으로 5초마다 바뀌어요'; }
+  else { gl.textContent = Math.max(0, left / 1000).toFixed(0) + '초'; gl.style.color = left < 5000 ? 'var(--red)' : ''; if (s.status === 'paused') gm.textContent = '⏸ 잠깐 멈췄어요. 선생님이 다시 시작할 때까지 기다려요'; else if (/곧 시작|멈췄/.test(gm.textContent)) gm.textContent = '📱 아래는 지금 게임 중인 친구들의 화면이에요 · 랜덤으로 고른 친구들이에요'; }
   gs.textContent = s.submitted;
-  const top = Object.entries(live).filter(([, v]) => v.n).sort((a, b) => b[1].s - a[1].s).slice(0, 5), tc = v => (S.teams.find(t => t.idx === v.t) || { color: '#888', name: '' });
-  $('#gtop').innerHTML = top.length ? top.map(([, v], i) => `<div class="g5"><b class="r${i}">${i + 1}</b><span class="nm">${E(v.n)}</span>${S.teams.length > 1 ? `<span class="tm" style="color:${E(tc(v).color)}">${E(tc(v).name)}</span>` : ''}<span class="sc">${Math.round(v.s)}</span></div>`).join('') : '<p class="msg">점수가 들어오면 여기에 나와요</p>';
+  // 전체 순위: 참가한 학생 모두를 보여 줘요. 많으면 여러 줄(열)로 나누고 글자를 줄여 칸 안에 다 들어가게 해요
+  const top = Object.entries(live).filter(([, v]) => v.n).sort((a, b) => b[1].s - a[1].s), tc = v => (S.teams.find(t => t.idx === v.t) || { color: '#888', name: '' });
+  const gt = $('#gtop'), cols = top.length > 24 ? 3 : top.length > 8 ? 2 : 1, sig = top.map(([k, v]) => k + ':' + Math.round(v.s)).join('|');
+  if (gt.dataset.sig !== sig) { gt.dataset.sig = sig; const gc = $('#gcnt'); if (gc) gc.textContent = top.length ? `${top.length}명` : '';
+    gt.style.cssText = `display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));column-gap:1.4vw;grid-auto-flow:${cols > 1 ? 'column' : 'row'};grid-template-rows:repeat(${Math.ceil(top.length / cols) || 1},auto)`;
+    gt.innerHTML = top.length ? top.map(([, v], i) => `<div class="g5"><b class="r${i}">${i + 1}</b><span class="nm">${E(v.n)}</span>${S.teams.length > 1 ? `<span class="tm" style="color:${E(tc(v).color)}">${E(tc(v).name)}</span>` : ''}<span class="sc">${Math.round(v.s)}</span></div>`).join('') : '<p class="msg">점수가 들어오면 여기에 나와요</p>';
+    const box = gt.parentElement; let f = cols > 1 ? 26 : 32; gt.style.fontSize = ''; gt.querySelectorAll('.g5').forEach(e => e.style.fontSize = f + 'px');
+    while (box.scrollHeight > box.clientHeight + 2 && f > 11) { f -= 1; gt.querySelectorAll('.g5').forEach(e => { e.style.fontSize = f + 'px'; e.style.padding = f < 18 ? '1px 0' : ''; }); } }
   const now = performance.now(); GALD.slots.forEach(sl => { if (sl.pid && sl.at && now - sl.at > 4500 && !sl.el.classList.contains('stale')) { sl.el.classList.add('stale'); const b = sl.el.querySelector('.gtb'); const o = document.createElement('div'); o.className = 'gwait gover'; o.textContent = '연결 끊김 · 곧 다른 친구로 바뀌어요'; b.appendChild(o); } });
 }
 addEventListener('resize', () => { if (GALD.on) { GALD.slots = []; galLayout(); } });
