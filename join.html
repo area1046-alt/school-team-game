@@ -6,7 +6,7 @@
 <title>참가하기 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612041500">
+<link rel="stylesheet" href="style.css?v=202612041930">
 <style>
 .howto{background:#ffffff0d;border-radius:14px;padding:12px 14px;line-height:1.6;font-weight:700;max-width:30em;margin:0 auto 6px;text-align:center}
 body.calm *{animation:none!important;transition:none!important}
@@ -64,7 +64,7 @@ body{min-height:100dvh;display:flex;flex-direction:column}
   <div id="pm" class="card" style="width:min(94vw,460px);text-align:left"></div>
   <div id="qz" class="card" hidden style="width:min(94vw,460px);text-align:left"></div>
   <table><tbody id="hl"></tbody></table>
-  <div class="row" style="justify-content:center"><button class="ghost sm" id="chg">모둠 바꾸기</button><button class="ghost sm" id="snd"></button><button class="ghost sm" id="calm" aria-pressed="false"></button></div>
+  <div class="row" style="justify-content:center"><button class="ghost sm" id="chg" style="color:#ff8a8f;border-color:#ff8a8f66">🚪 나가기</button><button class="ghost sm" id="snd"></button><button class="ghost sm" id="calm" aria-pressed="false"></button></div>
 </section>
 
 <section class="scr mid" id="s-count" hidden>
@@ -94,10 +94,10 @@ body{min-height:100dvh;display:flex;flex-direction:column}
 <div class="pz" id="pz" hidden>잠시 멈춤<br><span style="font:600 16px 'Gothic A1';color:#fff">선생님이 다시 시작할 때까지 기다려 주세요</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612041500"></script>
-<script src="games.js?v=202612041500"></script>
-<script src="api.js?v=202612041500"></script>
-<script src="fit.js?v=202612041500"></script>
+<script src="config.js?v=202612041930"></script>
+<script src="games.js?v=202612041930"></script>
+<script src="api.js?v=202612041930"></script>
+<script src="fit.js?v=202612041930"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc, LS = API.LS;
@@ -209,7 +209,10 @@ $('#jb').onclick = async () => {
   } catch (e) { $('#je').textContent = API.err(e) + ((String(e && e.message || e)).includes('nick_taken') ? ' (뒤에 숫자를 붙여 보세요)' : ''); if (String(e && e.message || e).includes('nick_taken') || String(e && e.message || e).includes('bad_word')) $('#nm').focus(); }
   finally { joining = false; jb.disabled = false; jb.textContent = jt; }
 };
-$('#chg').onclick = () => { pickTeam = me.team; $('#nm').value = me.nick; $('#nm').readOnly = true; $('#jb').textContent = '모둠 바꾸기'; renderJoin(); };
+// 모둠·별명은 스스로 못 바꿔요(선생님만 바꿀 수 있어요). 대신 스스로 나갈 수는 있어요
+$('#chg').onclick = async () => { if (!me || !tok) return; if (!confirm(`정말 나갈까요?\n"${me.nick}"의 오늘 기록도 함께 지워져요.`)) return;
+  try { await API.rpc('stg_leave', { p_token: tok }); } catch (e) { API.toast(API.err(e)); return; }
+  LS.del('stg_tok_' + code); tok = null; me = null; try { stopRun(); } catch (e) {} lockPage(false); API.toast('나갔어요. 다시 들어오려면 별명을 쓰고 들어와요'); refresh(); };
 const calmLabel = () => { const b = $('#calm'); b.textContent = TB.calm ? '흔들림 줄이기 켜짐' : '흔들림 줄이기 꺼짐'; b.setAttribute('aria-pressed', TB.calm ? 'true' : 'false'); document.body.classList.toggle('calm', !!TB.calm); };
 $('#calm').onclick = () => { TB.calm = !TB.calm; try { localStorage.setItem('stg_calm', TB.calm ? '1' : '0'); } catch (e) {} calmLabel(); }; calmLabel();
 const sndLabel = () => $('#snd').textContent = '소리 ' + (TB.sound ? '켜짐' : '꺼짐');
@@ -327,7 +330,7 @@ function renderWait() {
   $('#mychip').textContent = t.name; $('#mychip').style.background = t.color; $('#wn').textContent = me.nick;
   const G = S.stage && S.stage.groups, gi = G && S.teams.length === 1 ? G[me.pid] : null, gg = gi != null && S.stage.gl ? S.stage.gl[gi] : null;
   $('#wm').innerHTML = gg ? `<span style="display:inline-block;background:${E(gg.color)};color:#16141d;border-radius:16px;padding:10px 18px;font:400 30px 'Black Han Sans'">나는 ${E(gg.name)}!</span><br><b style="color:#fff">같은 색 팀끼리 모이세요!</b>` : '큰 화면에서 게임이 시작되면 자동으로 넘어가요';
-  const solo = S.teams.length === 1; $('#chg').hidden = solo;
+  const solo = S.teams.length === 1;
   if (solo) {
     $('#mychip').textContent = '개인전';
     const mv = S.mvp || [];

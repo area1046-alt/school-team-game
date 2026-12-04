@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612041500">
+<link rel="stylesheet" href="style.css?v=202612041930">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -93,6 +93,7 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 .tbl .nm{flex:1;min-width:0;overflow-wrap:anywhere}.tbl .sc{color:var(--yel);white-space:nowrap;font-size:.9em}.tbl li.none{opacity:.55}
 .tsum{display:flex;flex-wrap:wrap;gap:.6vw;justify-content:center;font:800 clamp(15px,1.25vw,22px) 'Gothic A1'}.tsum span{border:2px solid var(--tc);border-radius:999px;padding:.2em .8em}.tsum em{color:var(--green);font-style:normal}
 .race.mini .lane{padding:.3vh 0}
+.jn{margin-top:1.2vh;max-height:24vh;overflow:hidden}.jnh{font:800 clamp(16px,1.4vw,24px) 'Gothic A1';color:#cfc9e6;margin-bottom:.5vh}.jnl{display:flex;flex-wrap:wrap;gap:.6vh 1.4vw}.jng{display:flex;flex-wrap:wrap;gap:.5vh .5vw;align-items:center}.jng b{font:400 clamp(16px,1.3vw,22px) 'Black Han Sans';margin-right:.3vw}.jng span{padding:.25vh .7vw;border-radius:999px;border:2px solid #888;background:#ffffff10;font:800 clamp(14px,1.15vw,20px) 'Gothic A1';color:#fff}
 </style>
 </head>
 <body>
@@ -105,11 +106,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612041500"></script>
-<script src="games.js?v=202612041500"></script>
-<script src="bgm.js?v=202612041500"></script>
-<script src="api.js?v=202612041500"></script>
-<script src="fit.js?v=202612041500"></script>
+<script src="config.js?v=202612041930"></script>
+<script src="games.js?v=202612041930"></script>
+<script src="bgm.js?v=202612041930"></script>
+<script src="api.js?v=202612041930"></script>
+<script src="fit.js?v=202612041930"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -174,7 +175,7 @@ function runLoop() {
     { const keysAll = keys; P.forEach(p => { const i = keysAll.indexOf(p.k); p.slot = ((i % 5) - 2) / 2; p.rank = RUNV.ord && RUNV.ord[p.k] != null ? RUNV.ord[p.k] + 1 : 0; }); } // 사람마다 길 위 자리(5줄) · 순위
     TB.runDraw(cv, RUNV.rc, P, t, RUNV.cam); // 주자 무리를 크게 (오른쪽 위에 전체 코스 미니맵)
     P.forEach(p => { const v = live[p.k]; p.rd = v && v.f ? TB.runPos(v.f, sn).d : p.d; });
-    if (performance.now() - RUNV.rk > 400) { RUNV.rk = performance.now(); const el = $('#rrk'); if (el) { RUNV.ord = RUNV.ord || {}; const L = [...fins, ...P.filter(p => !p.done).sort((a, b) => { const da = Math.round(b.rd) - Math.round(a.rd); return da || (RUNV.ord[a.k] ?? 99) - (RUNV.ord[b.k] ?? 99); })]; L.forEach((p, i) => RUNV.ord[p.k] = i); el.innerHTML = `<b style="font:400 24px 'Black Han Sans';color:var(--yel)">🏃 실시간 순위</b><div class="sm2" style="margin:4px 0 8px">골인 ${fins.length} / ${P.length}명</div>` + L.slice(0, 12).map((p, i) => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff14;font:400 ${i < 3 ? 22 : 18}px 'Black Han Sans'"><span style="width:2.2em;color:${i < 3 ? 'var(--yel)' : '#fff'}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><i class="dot" style="background:${E(p.color)}"></i><span style="flex:1;min-width:0;overflow-wrap:anywhere">${E(p.name)}</span><span class="sm2">${p.done ? '🏁' : (p.combo >= 2 ? '⚡' + p.combo + ' ' : '') + Math.floor(p.d) + 'm'}</span></div>`).join('') + (L.length > 12 ? `<div class="sm2" style="margin-top:6px">외 ${L.length - 12}명</div>` : '') + (P.length ? '' : '<p class="msg">폰 연결을 기다리는 중…</p>'); } }
+    if (performance.now() - RUNV.rk > 400) { RUNV.rk = performance.now(); const el = $('#rrk'); if (el) { RUNV.ord = RUNV.ord || {}; const L = [...fins, ...P.filter(p => !p.done).sort((a, b) => { const da = Math.round(b.rd) - Math.round(a.rd); return da || (RUNV.ord[a.k] ?? 99) - (RUNV.ord[b.k] ?? 99); })]; L.forEach((p, i) => RUNV.ord[p.k] = i); el.innerHTML = `<div style="display:inline-block;margin-bottom:6px;padding:3px 12px;border-radius:999px;background:${['#2fd18b', '#ffb020', '#ff5a5f'][(s.difficulty || 2) - 1]};color:#16141d;font:400 18px 'Black Han Sans'">난이도 ${['쉬움', '보통', '어려움'][(s.difficulty || 2) - 1]}</div><br><b style="font:400 24px 'Black Han Sans';color:var(--yel)">🏃 실시간 순위</b><div class="sm2" style="margin:4px 0 8px">골인 ${fins.length} / ${P.length}명</div>` + L.slice(0, 12).map((p, i) => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #ffffff14;font:400 ${i < 3 ? 22 : 18}px 'Black Han Sans'"><span style="width:2.2em;color:${i < 3 ? 'var(--yel)' : '#fff'}">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><i class="dot" style="background:${E(p.color)}"></i><span style="flex:1;min-width:0;overflow-wrap:anywhere">${E(p.name)}</span><span class="sm2">${p.done ? '🏁' : (p.combo >= 2 ? '⚡' + p.combo + ' ' : '') + Math.floor(p.d) + 'm'}</span></div>`).join('') + (L.length > 12 ? `<div class="sm2" style="margin-top:6px">외 ${L.length - 12}명</div>` : '') + (P.length ? '' : '<p class="msg">폰 연결을 기다리는 중…</p>'); } }
     RUNV.raf = requestAnimationFrame(lp);
   };
   lp();
@@ -239,7 +240,7 @@ function render() {
   if (v === 'game' && !s) v = 'lobby';
   const k = v + '|' + (s ? s.id + s.status : '') + '|' + (st.step != null ? st.step : '') + '|' + (st.game || '') + '|' + (st.id || '') + '|' + (st.race ? 1 : 0) + '|' + (st.galOff || '') + '|' + (st.pr || '') + '|' + JSON.stringify(st.gl || '').length;
   $('#pz').hidden = !(v === 'game' && s && s.status === 'paused');
-  if (k === key) { if (v === 'lobby') lobbyCounts(); else if (v === 'intro' && $('#pc')) $('#pc').textContent = S.players; return; }
+  if (k === key) { if (v === 'lobby') lobbyCounts(); else if (v === 'intro') { if ($('#pc')) $('#pc').textContent = S.players; joinedNames(); } return; }
   setTimeout(() => fitMain(true), 60); setTimeout(() => fitMain(true), 600);
   const pv = view; key = k; view = v; cancelAnimationFrame(raf); fx.stop(); if (FUNH) { FUNH.stop(); FUNH = null; }
   if (s && s.id !== liveSid) { live = {}; liveSid = s.id; star = null; }
@@ -260,13 +261,18 @@ function lobby() {
   const url = joinURL(code);
   $('#m').innerHTML = `<div class="lob"><div class="qrbox"><div id="qr"></div><div class="code">${E(code)}</div><div class="u">${E(url)}</div></div><div><h2 style="font-size:44px;margin-bottom:8px">QR을 찍고 참가하세요!</h2><p class="msg" style="text-align:left;margin:0 0 20px">${S.teams.length === 1 ? '개인전 · 별명만 쓰면 끝' : '별명을 쓰고 우리 모둠을 고르면 끝'} · 참가 <b id="pc" style="color:var(--yel)">${S.players}</b>명</p><div class="tgrid" id="tg"></div></div></div>`;
   try { new QRCode($('#qr'), { text: url, width: 320, height: 320, correctLevel: QRCode.CorrectLevel.M }); } catch (e) { $('#qr').textContent = 'QR을 그릴 수 없어요. 주소를 입력해 주세요'; }
-  lobbyCounts();
+  $('#m').insertAdjacentHTML('beforeend', '<div id="jn" class="jn"></div>'); lobbyCounts();
 }
-function lobbyCounts() { const tg = $('#tg'); if (!tg) return; $('#pc').textContent = S.players; if (S.teams.length === 1) { tg.innerHTML = ''; return; } tg.innerHTML = S.teams.map(t => `<div class="tcard" style="background:${E(t.color)}">${E(t.name)}<span>${t.n}</span></div>`).join(''); }
+function lobbyCounts() { joinedNames(); const tg = $('#tg'); if (!tg) return; $('#pc').textContent = S.players; if (S.teams.length === 1) { tg.innerHTML = ''; return; } tg.innerHTML = S.teams.map(t => `<div class="tcard" style="background:${E(t.color)}">${E(t.name)}<span>${t.n}</span></div>`).join(''); }
+/* 게임 시작 전: 들어온 학생 이름을 모둠별로 보여 줘요 (대기 화면·게임 소개 화면) */
+let JNAT = 0;
+function joinedNames() { const el = $('#jn'); if (!el) return; if (Date.now() - JNAT > 2500) { JNAT = Date.now(); API.roster(code).then(() => joinedNames()).catch(() => {}); }
+  const L = Object.values(API.RO || {}), one = S.teams.length === 1; const sig = L.map(p => p.n + p.t).sort().join('|'); if (el.dataset.sig === sig) return; el.dataset.sig = sig;
+  el.innerHTML = L.length ? `<div class="jnh">👥 들어온 친구 <b>${L.length}</b>명</div><div class="jnl">${(one ? [{ idx: S.teams[0] ? S.teams[0].idx : 0, color: '#ffd23f', name: '' }] : S.teams).map(t => { const M = L.filter(p => one || p.t === t.idx).sort((a, b) => a.n.localeCompare(b.n)); return M.length ? `<div class="jng">${one ? '' : `<b style="color:${E(t.color)}">${E(t.name)}</b>`}${M.map(p => `<span style="border-color:${E(one ? hcol(p.n) : t.color)}">${E(p.n)}</span>`).join('')}</div>` : ''; }).join('')}</div>` : '<div class="jnh">아직 아무도 들어오지 않았어요 · QR을 찍어 들어와요</div>'; }
 function intro(st) {
   const g = TB.byId(st.game) || TB.G[0], col = TB.COLS[TB.G.indexOf(g) % 12];
   $('#m').innerHTML = `<div class="ilay"><div style="display:grid;place-items:center;gap:18px;text-align:center"><div class="gc" style="--gc:${col};min-height:0;width:130px;height:130px;place-items:center;justify-content:center;align-items:center"><div class="ic" style="width:90px;height:90px">${TB.icon(g.icon, col).replace('width="28" height="28"', 'width="60" height="60"')}</div></div><div class="gtitle">${E(g.n)}</div><p class="gd2">${TB.md(g.d)}</p><p class="msg" style="font-size:22px">${E(g.cat)} · ${g.team ? '모둠 협동전' : S.teams.length === 1 ? '전원 동시 참여 · 개인 순위' : '전원 동시 참여 · 모둠 평균'}</p></div><div class="qrbox"><div id="qr"></div><div class="code">${E(code)}</div><div class="u">QR을 찍고 들어오세요 · 참가 <b id="pc" style="color:var(--yel)">${S.players}</b>명</div></div></div>`;
-  drawQR($('#qr'), 300);
+  drawQR($('#qr'), 300); $('#m').insertAdjacentHTML('beforeend', '<div id="jn" class="jn"></div>'); joinedNames();
 }
 function groups(st) {
   const gl = st.gl || [];
@@ -518,7 +524,7 @@ function result(st, s) {
   const g = TB.byId(s.game);
   if (g.team && star && star.units && S.teams.length === 1) { const U = [...star.units].sort((p, q) => (q.n || 0) - (p.n || 0)); $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(36px,4vw,60px)">${E(g.n)} 결과</div><div style="max-width:900px;margin:0 auto"><table class="rk"><tbody>${U.map((u, i) => `<tr><td class="big1" style="color:${i === 0 ? 'var(--yel)' : '#fff'}">${i + 1}위</td><td class="big1" style="color:${E(u.color)}">${E(u.name)}</td><td class="n">★ ${u.n || 0}개</td></tr>`).join('')}</tbody></table></div>`; fx.burst(1); return; }
   if (S.teams.length === 1) { const T = S.result.top || [];
-    $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(36px,4vw,60px)">${E(g.n)} 결과</div><h2 style="margin:0 auto 10px;text-align:center">개인 전체 순위 <span style="font-size:.6em;color:#a59fba">${T.length}명 · 이번 게임 기록 → 얻은 점수 → 누적 점수</span></h2><div class="rkall" id="rkall">${T.map(p => `<div class="rkr${p.rk === 1 ? ' r1' : ''}"><b>${p.rk}위</b><span class="nm">${E(p.name)}</span><span class="lb">${E(p.label)}</span><span class="pp">+${p.pts || 0}</span><span class="tt">누적 ${p.total || 0}</span></div>`).join('') || '<p class="msg">기록이 없어요</p>'}</div>`;
+    $('#m').innerHTML = `<div class="gtitle" style="font-size:clamp(36px,4vw,60px)">${E(g.n)} 결과</div><h2 style="margin:0 auto 10px;text-align:center">개인 전체 순위 <span style="font-size:.6em;color:#a59fba">${T.length}명 · 이번 게임 기록 → 얻은 점수 → 누적 점수</span></h2><div class="rkall" id="rkall">${T.map(p => `<div class="rkr${p.rk === 1 ? ' r1' : ''}"><b>${p.rk}위</b><span class="nm">${E(p.name)}</span><span class="lb">${E(p.label)}</span><span class="pp">+${p.pts || 0}${p.bonus ? ` (압도 +${p.bonus})` : ''}</span><span class="tt">누적 ${p.total || 0}</span></div>`).join('') || '<p class="msg">기록이 없어요</p>'}</div>`;
     fitAll($('#rkall'), T.length); if (T[0]) fx.burst(1); return; }
   const R0 = S.result, b0 = R0.best, d0 = R0.dayBest, newRec = b0 && d0 && d0.sid === s.id && (R0.plays || 0) > 1;
   const bestHtml = b0 ? `<div style="display:flex;gap:2vw;justify-content:center;flex-wrap:wrap;margin:.4vh 0 1.2vh;font:800 clamp(20px,1.8vw,32px) 'Gothic A1'"><span style="background:#ffd23f22;border:2px solid #ffd23f;border-radius:999px;padding:.3em 1em">🏆 이번 판 최고 기록 <b style="color:var(--yel)">${E(b0.name)}</b> · ${E(b0.label)}</span>${newRec ? `<span style="background:#ff4fa333;border:2px solid #ff4fa3;border-radius:999px;padding:.3em 1em">🎉 오늘 최고 기록 갱신!</span>` : d0 && (R0.plays || 0) > 1 ? `<span style="background:#ffffff12;border:2px solid #ffffff33;border-radius:999px;padding:.3em 1em">📌 오늘 최고 ${E(d0.name)} · ${E(d0.label)}</span>` : ''}</div>` : '';

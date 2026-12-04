@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612041500">
+<link rel="stylesheet" href="style.css?v=202612041930">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -129,7 +129,7 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
     </div>
     <!-- 가운데 -->
     <div class="center">
-      <div class="pnl" id="flowp" hidden><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>자동 진행 중</b><div class="row"><button class="sm" id="fprev">◀ 이전 순서</button><button class="sm" id="fnext">다음 순서 ▶</button><button class="sm ghost" id="foff">자동 진행 끄기</button></div></div><div class="flow" id="flow"></div></div>
+      <div class="pnl" id="flowp" hidden><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>자동 진행 중</b><button class="sm ghost" id="fauto" title="Space 없이 자동으로 넘기기">🤖 자동 넘기기</button><button class="sm ghost" id="fquick" title="멘트 건너뛰고 게임만">⏩ 바로바로</button><div class="row"><button class="sm" id="fprev">◀ 이전 순서</button><button class="sm" id="fnext">다음 순서 ▶</button><button class="sm ghost" id="foff">자동 진행 끄기</button></div></div><div class="flow" id="flow"></div></div>
       <div class="pnl" id="gp"></div>
       <div class="pnl" id="rosp"><div class="row" style="justify-content:space-between"><b>들어온 학생 <span id="rosn" style="color:var(--yel)">0</span>명</b><span class="sm2" id="rosh"></span></div><div id="rosl" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:150px;overflow:auto"></div></div>
       <div class="pnl"><div class="row" style="justify-content:space-between"><b>전광판 화면</b><span class="sm2" id="stv"></span></div><div class="row" style="margin-top:8px" id="stb">
@@ -157,11 +157,11 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612041500"></script>
-<script src="games.js?v=202612041500"></script>
-<script src="scripts.js?v=202612041500"></script>
-<script src="api.js?v=202612041500"></script>
-<script src="fit.js?v=202612041500"></script>
+<script src="config.js?v=202612041930"></script>
+<script src="games.js?v=202612041930"></script>
+<script src="scripts.js?v=202612041930"></script>
+<script src="api.js?v=202612041930"></script>
+<script src="fit.js?v=202612041930"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -565,6 +565,9 @@ async function refresh() {
   if (s && s.game === 'luck' && (s.status === 'playing' || s.status === 'paused')) {
     if (!LUCKR[s.id]) { LUCKR[s.id] = 'wait'; try { const r = await API.rpc('stg_luck_roll', { p_session: s.id }), one = (ST.teams || []).length <= 1; LUCKR[s.id] = (r || []).map(q => ({ pid: q.pid, n: q.n, slot: q.slot, c: one ? TB.hcol(q.n) : team(q.t).color })); } catch (e) { delete LUCKR[s.id]; API.toast(API.err(e)); } }
     if (Array.isArray(LUCKR[s.id]) && CH && Date.now() - (LUCKR.at || 0) > 3000) { LUCKR.at = Date.now(); CH.send('luck', { sid: s.id, rolls: LUCKR[s.id] }); }
+    // 모든 공이 내려오면(마지막 공 + 2.5초) 자동으로 끝내요
+    if (Array.isArray(LUCKR[s.id]) && LUCKR[s.id].length && s.status === 'playing' && !autoClosed[s.id]) { const plan = TB.luckPlan(LUCKR[s.id], s.duration || 30), endAt = s.start + (Math.max(...plan.map(b => b.land)) + 2.5) * 1000;
+      if (API.now() > endAt) { autoClosed[s.id] = 1; try { await API.rpc('stg_close', { p_session: s.id }); ping(); ST = await API.state(EV.code); API.toast('공이 모두 내려와서 자동으로 끝냈어요'); } catch (e) { delete autoClosed[s.id]; } } }
   }
   if (s && s.status === 'playing' && !autoClosed[s.id] && !TB.byId(s.game).team && s.game !== 'luck' && API.now() > s.start + 3000) {
     const sub = s.submitted || 0, tot = ST.players || 0, now = Date.now(), still = Object.values(live).filter(v => !v.fin && v.at && now - v.at < 5000).length;
@@ -626,19 +629,30 @@ async function next() {
   const it = curItem(), L = linesFor(it), s = ST && ST.session;
   if (it.type === 'game') {
     const sameS = s && s.game === it.id;
-    if (sp === 0) { await setStage({ view: 'intro', game: it.id }); sp = 1; }
+    if (sp === 0) { await setStage({ view: 'intro', game: it.id }); sp = RUN && RUN.quick ? 2 : 1; }
     else if (sp === 1) sp = 2;
     else if (sp === 2) { await startGame(it.id); return; }
     else if (sp === 3 || sp === 4) { if (sameS && (s.status === 'playing' || s.status === 'paused')) { API.toast('게임 진행 중이에요. 끝나면 자동으로 다음 단계로 가요 (지금 끝내려면 "지금 종료")'); return; } sp = 5; }
     else if (sp === 5) { if (sameS && s.status !== 'confirmed') { await confirmRes(); return; } sp = 6; }
-    else if (sp === 6) { await setStage({ view: 'total' }); sp = 7; }
+    else if (sp === 6) { if (RUN && RUN.quick) { moveFlow(1); return; } await setStage({ view: 'total' }); sp = 7; }
     else if (sp === 7) { if (RUN) { moveFlow(1); return; } API.toast('다른 게임을 골라 주세요'); }
   } else if (it.type === 'ceremony') {
     if (sp < L.length - 1) { sp++; } else { moveFlow(1); return; }
     await setStage({ view: 'ceremony', step: Math.min(5, sp) });
-  } else { if (sp < L.length - 1) sp++; else if (RUN) { moveFlow(1); return; } }
+  } else { if (RUN && RUN.quick) { moveFlow(1); return; } if (sp < L.length - 1) sp++; else if (RUN) { moveFlow(1); return; } }
   saveRun(); renderAll();
 }
+/* 🤖 Space 없이 자동으로 넘기기: 같은 단계에 머문 시간을 재다가, 멘트 길이(또는 정해 둔 시간)만큼 지나면 next() */
+const AUTO = { k: '', at: 0, busy: false };
+setInterval(async () => { if (!RUN || !RUN.auto || !EV || $('#v-con').hidden || !$('#md').hidden || AUTO.busy) return;
+  const it = curItem(), s = ST && ST.session, sameS = s && it.type === 'game' && s.game === it.id, st = sameS ? s.status : '-', k = `${RUN.fp}|${sp}|${st}`;
+  if (k !== AUTO.k) { AUTO.k = k; AUTO.at = Date.now(); return; }
+  if (sameS && (st === 'playing' || st === 'paused')) return; // 게임 중: 끝날 때까지 기다려요
+  let wait; const L = linesFor(it), line = L[Math.max(0, Math.min(L.length - 1, sp))], len = line ? fillScript(line[1], vars(it)).length : 0, read = Math.max(5000, Math.min(14000, len * 120));
+  if (it.type === 'game') wait = sp === 0 ? 500 : sp === 1 ? read : sp === 2 ? (RUN.quick ? 4000 : read) : sp === 5 ? 1500 : sp === 6 ? (RUN.quick ? 6000 : 8000) : sp === 7 ? 6000 : 3000;
+  else wait = RUN.quick && it.type !== 'ceremony' ? 800 : read; // 시상식은 바로바로 모드에서도 한 단계씩 보여 줘요
+  if (Date.now() - AUTO.at < wait) return;
+  AUTO.busy = true; AUTO.at = Date.now(); try { await next(); } finally { AUTO.busy = false; } }, 500);
 function moveFlow(d) {
   if (!RUN) return; const items = flowItems(); const n = Math.max(0, Math.min(items.length - 1, RUN.fp + d)); if (n === RUN.fp && d > 0) { API.toast('모든 순서가 끝났어요. 수고하셨어요!'); return; }
   RUN.fp = n; sp = 0; const it = items[n];
@@ -646,6 +660,8 @@ function moveFlow(d) {
   if (it.type === 'ceremony') setStage({ view: 'ceremony', step: 0 }); else if (it.type === 'opening' || it.type === 'closing') setStage({ view: it.type === 'closing' ? 'total' : 'lobby' });
   saveRun(); renderAll();
 }
+$('#fauto').onclick = () => { if (!RUN) return; RUN.auto = !RUN.auto; saveRun(); renderAll(); API.toast(RUN.auto ? '🤖 이제 Space 없이 자동으로 넘어가요' : '🤖 자동 넘기기를 껐어요 (Space로 넘겨요)'); };
+$('#fquick').onclick = () => { if (!RUN) return; RUN.quick = !RUN.quick; saveRun(); renderAll(); API.toast(RUN.quick ? '⏩ 바로바로 모드: 멘트를 건너뛰어요' : '⏩ 바로바로 모드를 껐어요'); };
 $('#fprev').onclick = () => moveFlow(-1); $('#fnext').onclick = () => moveFlow(1); $('#foff').onclick = () => { RUN = null; saveRun(); renderAll(); };
 
 /* ---------- 게임 제어 ---------- */
@@ -659,7 +675,10 @@ async function confirmRes() {
   const s = ST.session; if (!s) return;
   try {
     let raw = null; if (TB.byId(s.game).team) { raw = (sim && sim.sid === s.id) ? sim.cnt : LS.get('stg_star_' + s.id, {}); stopSim(); if (Object.keys(raw).some(k => k[0] === 'g')) { const tot = Object.values(raw).reduce((a, v) => a + (+v || 0), 0); raw = { [ST.teams[0].idx]: tot }; } }
-    if (!raw) { const fl = await locked('기록을 확인하는 중…', () => API.rpc('stg_review', { p_session: s.id })); reviewModal(s, fl || []); return; }
+    if (!raw) { const fl = await locked('기록을 확인하는 중…', () => API.rpc('stg_review', { p_session: s.id }));
+      // 자동 넘기기 중이고 확인할 의심 기록이 없으면 바로 확정해요 (있으면 선생님이 보고 고르도록 창을 띄워요)
+      if (RUN && RUN.auto && !(fl || []).length) { await locked('결과를 확정하는 중…', () => API.rpc('stg_confirm', { p_session: s.id, p_team_raw: null })); sp = 6; saveRun(); ping(); await refresh(); return; }
+      reviewModal(s, fl || []); return; }
     await locked('결과를 확정하는 중…', () => API.rpc('stg_confirm', { p_session: s.id, p_team_raw: raw })); sp = 6; saveRun(); ping(); await refresh();
   } catch (e) { API.toast(API.err(e)); }
 }
@@ -895,9 +914,9 @@ async function renderRoster() {
   if (act && (ROS.sid !== s.id || Date.now() - ROS.subAt > 2500)) { ROS.subAt = Date.now(); ROS.sid = s.id; try { const { data } = await SB.from('stg_results').select('participant_id').eq('session_id', s.id); ROS.sub = new Set((data || []).map(x => x.participant_id)); } catch (e) {} }
   if (!act) ROS.sub = new Set();
   const tc = i => { const t = (ST.teams || []).find(t => t.idx === i); return t ? t.color : '#888'; };
-  $('#rosh').textContent = act ? `✓ 기록 냄 ${ROS.sub.size} · 🎮 하는 중 ${L.filter(p => !ROS.sub.has(p.id) && live[p.id]).length}` : (L.length ? '장난 별명·안 하는 학생은 이름을 눌러 내보낼 수 있어요' : 'QR을 띄우면 학생들이 들어와요');
+  $('#rosh').textContent = act ? `✓ 기록 냄 ${ROS.sub.size} · 🎮 하는 중 ${L.filter(p => !ROS.sub.has(p.id) && live[p.id]).length}` : (L.length ? '이름을 누르면 별명·모둠 바꾸기, 내보내기를 할 수 있어요' : 'QR을 띄우면 학생들이 들어와요');
   $('#rosl').innerHTML = L.sort((a, b) => a.t - b.t || a.n.localeCompare(b.n)).map(p => { const st = act ? (ROS.sub.has(p.id) ? '✓ ' : live[p.id] ? '🎮 ' : '') : '';
-    return `<span data-rid="${p.id}" data-rn="${E(p.n)}" title="눌러서 내보내기" style="cursor:pointer;padding:3px 9px;border-radius:999px;background:#ffffff12;border-left:4px solid ${E(tc(p.t))};font-size:13px;${act && !st ? 'opacity:.5' : ''}">${st}${E(p.n)} <span style="opacity:.45">✕</span></span>`; }).join('') || '<span class="sm2">아직 아무도 없어요</span>';
+    return `<span data-rid="${p.id}" data-rn="${E(p.n)}" title="눌러서 별명·모둠 바꾸기 / 내보내기" style="cursor:pointer;padding:3px 9px;border-radius:999px;background:#ffffff12;border-left:4px solid ${E(tc(p.t))};font-size:13px;${act && !st ? 'opacity:.5' : ''}">${st}${E(p.n)} <span style="opacity:.45">✎</span></span>`; }).join('') || '<span class="sm2">아직 아무도 없어요</span>';
 }
 $('#hpc').onclick = () => $('#plist').click();
 /* ---------- 행사 종료 · 리셋 ---------- */
@@ -919,7 +938,20 @@ $('#rstb').onclick = () => { if (!EV) return;
         API.toast(scope === 'all' ? '전부 초기화했어요. 학생들은 QR로 다시 들어오면 돼요' : '점수를 초기화했어요'); } catch (e) { API.toast(API.err(e)); } }, true);
     m.querySelector('#rs1').onclick = () => go('scores'); m.querySelector('#rs2').onclick = () => go('all');
   }); };
-$('#rosl').onclick = e => { const c0 = e.target.closest('[data-rid]'); if (c0) kickP(c0.dataset.rid, c0.dataset.rn); };
+$('#rosl').onclick = e => { const c0 = e.target.closest('[data-rid]'); if (c0) editP(c0.dataset.rid, c0.dataset.rn); };
+/* 학생은 별명·모둠을 스스로 못 바꿔요. 진행자만 여기서 바꿀 수 있어요 */
+function editP(id, n) { const R = (API.RO || {})[id] || { n, t: (ST.teams[0] || {}).idx }, multi = (ST.teams || []).length > 1;
+  modal(`<h3 style="margin-bottom:10px">${E(n)} 학생</h3><label class="f" for="epn">별명 (12자까지)</label><input class="t" id="epn" maxlength="12" value="${E(R.n)}">
+    ${multi ? `<label class="f" for="ept">모둠</label><select id="ept">${ST.teams.map(t => `<option value="${t.idx}" ${t.idx === R.t ? 'selected' : ''}>${E(t.name)}</option>`).join('')}</select>` : ''}
+    <p class="sm2" style="margin:8px 0 0">바꾼 모둠은 다음 게임 기록부터 적용돼요.</p>
+    <div class="row" style="margin-top:14px"><button class="pri" id="eps">저장</button><button class="red" id="epk">내보내기</button><button class="ghost" id="epc">닫기</button></div>`, b => {
+    b.querySelector('#epc').onclick = closeModal;
+    b.querySelector('#epk').onclick = () => { closeModal(); kickP(id, n); };
+    b.querySelector('#eps').onclick = async () => { const nn = b.querySelector('#epn').value.trim(), tt = multi ? +b.querySelector('#ept').value : R.t;
+      if (!nn || nn.length > 12) { API.toast('별명은 1~12자로 써 주세요'); return; }
+      const { error } = await SB.from('stg_participants').update({ nickname: nn, team_idx: tt }).eq('id', id);
+      if (error) { API.toast(String(error.message || '').includes('duplicate') || error.code === '23505' ? '같은 별명이 이미 있어요' : API.err(error)); return; }
+      closeModal(); await API.roster(EV.code, true); ping(); refresh(); API.toast('바꿨어요'); }; }); }
 $('#alv').onchange = e => { const lv = +e.target.value; e.target.value = ''; if (!lv) return; const nm = { 1: '쉬움', 2: '보통', 3: '어려움' }[lv];
   confirmBox(`모든 게임(자동 진행 순서 포함)의 난이도를 "${nm}"으로 바꿀까요?`, async () => {
     const gc = { ...(EV.settings.gcfg || {}) }; TB.G.forEach(g => { const c = cfg(g.id); gc[g.id] = { ...(gc[g.id] || {}), dur: c.dur, agg: c.agg, lv }; }); EV.settings.gcfg = gc; await saveSettings();
@@ -961,6 +993,8 @@ function renderProg() {
   <label class="f" for="pform">참가 형태</label><select id="pform">${[['indiv', '개인전 중심'], ['team', '모둠 대항전 중심'], ['coop', '협동전 중심'], ['mix', '개인전 + 모둠전 혼합'], ['all', '전체 참여형']].map(([v, n]) => `<option value="${v}" ${progCfg.form === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
   <label class="f" for="pmood">분위기</label><select id="pmood">${[['fun', '가볍게 웃고 즐기는 분위기'], ['compete', '경쟁과 승부 중심'], ['coop', '협동과 단합 중심'], ['party', '신나고 역동적인 축제 분위기']].map(([v, n]) => `<option value="${v}" ${progCfg.mood === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
   <div class="row" style="margin-top:12px"><button class="pri" id="pauto">자동 편성</button><button id="pfit" ${over ? '' : 'disabled'}>시간 맞추기</button><button class="grn" id="prun" ${P.length ? '' : 'disabled'}>▶ 자동 진행 시작</button></div>
+  <label class="row" style="gap:8px;margin-top:10px;cursor:pointer"><input type="checkbox" id="pautoadv" ${progCfg.auto ? 'checked' : ''}> <span><b>🤖 Space 없이 자동으로 넘기기</b> <span class="sm2">멘트 길이만큼 기다렸다 다음으로 · 게임 중에는 끝날 때까지 기다려요</span></span></label>
+  <label class="row" style="gap:8px;margin-top:6px;cursor:pointer"><input type="checkbox" id="pquick" ${progCfg.quick ? 'checked' : ''}> <span><b>⏩ 바로바로 모드 (게임만)</b> <span class="sm2">멘트·오프닝·전체 순위를 건너뛰고 게임 소개 → 게임 → 결과 → 다음 게임</span></span></label>
   <p class="sm2" style="margin-top:8px">예상 총 소요 <b style="color:${over ? 'var(--red)' : 'var(--green)'}">${Math.round(total)}분</b> / 목표 ${progCfg.min}분 (오프닝·시상식 10분 포함)${over ? ' · 시간이 넘쳐요' : ''}</p></div>
   <div class="pnl"><b>진행 순서</b> <span class="sm2">① 오프닝 → 게임들 → ⑨ 시상식 → ⑩ 마무리 · 끌어서 옮기거나 ↑↓로 바꿔요</span><div class="row" style="margin-top:10px;gap:6px;align-items:center"><span class="sm2">난이도 한 번에:</span>${[[1, '쉬움'], [2, '보통'], [3, '어려움']].map(([v, n]) => `<button class="sm ${P.length && P.every(p => p.lv === v) ? 'pri' : ''}" data-alllv="${v}" ${P.length ? '' : 'disabled'}>${n}</button>`).join('')}</div><div id="plst" style="margin-top:10px">${P.map((p, i) => { const g = TB.byId(p.id); return `<div class="prow ${RUN && RUN.fp === i + 1 ? 'cur' : ''}" draggable="true" data-i="${i}"><b>${i + 1}</b><span><b>${E(g.n)}</b> <span class="sm2">${E(phaseN[p.phase] || g.cat)} · ${g.est}분</span></span><input type="number" min="5" max="300" value="${p.dur}" data-dur="${i}" aria-label="제한 시간(초)"><select data-lv="${i}" aria-label="난이도"><option value="1" ${p.lv == 1 ? 'selected' : ''}>쉬움</option><option value="2" ${p.lv == 2 ? 'selected' : ''}>보통</option><option value="3" ${p.lv == 3 ? 'selected' : ''}>어려움</option></select><span class="acts"><button data-up="${i}" aria-label="위로">↑</button><button data-dn="${i}" aria-label="아래로">↓</button><button data-rp="${i}" aria-label="교체">교체</button><button data-rm="${i}" aria-label="삭제">✕</button></span></div>`; }).join('') || '<p class="sm2">자동 편성을 누르거나 아래에서 게임을 추가하세요.</p>'}</div>
   <div class="row" style="margin-top:8px"><select id="padd" style="flex:1">${TB.G.map(g => `<option value="${g.id}">${E(g.n)} (${E(g.cat)})</option>`).join('')}</select><button id="paddb">추가</button></div></div>`;
@@ -972,7 +1006,11 @@ function renderProg() {
   T.querySelector('#pmood').onchange = e => { progCfg.mood = e.target.value; LS.set('stg_progcfg', progCfg); };
   T.querySelector('#pauto').onclick = () => { const go = async () => { let played = []; try { const { data } = await SB.from('stg_sessions').select('game_id').eq('event_id', EV.id).eq('status', 'confirmed'); played = (data || []).map(x => x.game_id); } catch (e) {} P.splice(0, P.length, ...autoProgram(progCfg.min, progCfg.form, progCfg.mood, played)); save(); }; if (P.length) confirmBox('지금 순서를 지우고 새로 편성할까요?', go); else go(); };
   T.querySelector('#pfit').onclick = () => { let guard = 0; while (programMinutes(P) > progCfg.min && guard++ < 60) { const longest = P.map((p, i) => [p.dur - TB.byId(p.id).dur, i]).sort((a, b) => b[0] - a[0])[0]; if (longest && longest[0] > 0) { P[longest[1]].dur = TB.byId(P[longest[1]].id).dur; continue; } const mid = P.findIndex((p, i) => i > 0 && i < P.length - 1 && p.phase !== 'tense'); P.splice(mid >= 0 ? mid : P.length - 2, 1); } save(); API.toast('시간에 맞게 게임 수를 줄였어요'); };
-  T.querySelector('#prun').onclick = () => { RUN = { eid: EV.id, fp: 0, sp: 0 }; sp = 0; saveRun(); setStage({ view: 'lobby' }); renderAll(); API.toast('자동 진행을 시작해요. 오프닝 멘트부터 읽어 주세요 (Space로 다음)'); };
+  T.querySelector('#pautoadv').onchange = e => { progCfg.auto = e.target.checked; LS.set('stg_progcfg', progCfg); if (RUN) { RUN.auto = progCfg.auto; saveRun(); renderAll(); } };
+  T.querySelector('#pquick').onchange = e => { progCfg.quick = e.target.checked; LS.set('stg_progcfg', progCfg); if (RUN) { RUN.quick = progCfg.quick; saveRun(); renderAll(); } };
+  T.querySelector('#prun').onclick = () => { RUN = { eid: EV.id, fp: 0, sp: 0, auto: !!progCfg.auto, quick: !!progCfg.quick }; sp = 0; saveRun(); setStage({ view: 'lobby' }); renderAll();
+    if (RUN.quick) moveFlow(1); // 바로바로: 오프닝 건너뛰고 첫 게임으로
+    API.toast(RUN.auto ? '자동 진행을 시작해요. Space를 누르지 않아도 알아서 넘어가요' : '자동 진행을 시작해요. 오프닝 멘트부터 읽어 주세요 (Space로 다음)'); };
   T.querySelectorAll('[data-alllv]').forEach(b => b.onclick = () => { const v = +b.dataset.alllv; P.forEach(p => p.lv = v); save(); API.toast(`모든 게임 난이도를 '${b.textContent}'으로 바꿨어요`); });
   T.querySelector('#paddb').onclick = () => { const id = T.querySelector('#padd').value, g = TB.byId(id); P.push({ id, phase: g.kind, dur: g.dur, lv: 2 }); save(); };
   T.onchange = e => { const d = e.target.dataset; if (d.dur != null) { P[+d.dur].dur = Math.max(5, Math.min(300, +e.target.value || 10)); save(); } if (d.lv != null) { P[+d.lv].lv = +e.target.value; save(); } };
@@ -1081,6 +1119,7 @@ function renderSet() {
 /* ---------- 전체 그리기 ---------- */
 function renderFlow() {
   $('#flowp').hidden = !RUN; if (!RUN) return; const items = flowItems();
+  { const fa = $('#fauto'), fq = $('#fquick'); fa.className = 'sm ' + (RUN.auto ? 'grn' : 'ghost'); fa.textContent = RUN.auto ? '🤖 자동 넘기기 켬' : '🤖 자동 넘기기 끔'; fq.className = 'sm ' + (RUN.quick ? 'grn' : 'ghost'); fq.textContent = RUN.quick ? '⏩ 바로바로 켬' : '⏩ 바로바로 끔'; }
   $('#flow').innerHTML = items.map((it, i) => `<span class="${i === RUN.fp ? 'on' : i < RUN.fp ? 'past' : ''}">${i + 1}. ${E(it.type === 'game' ? TB.byId(it.id).n : { opening: '오프닝', ceremony: '시상식', closing: '마무리' }[it.type])}</span>`).join('');
   const on = $('#flow .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
 }

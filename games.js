@@ -41,7 +41,7 @@ TB.shell = (c, goal, inner) => {
   return c.ar.querySelector('.gs-main');
 };
 /* 캔버스 게임의 목표 한 줄 (공통 틀과 같은 모양) */
-TB.GOAL = { lemon: '과일을 손가락으로 <b style="color:#ffd23f">쓱 그어서</b> 베요 · 💣 폭탄은 -3 · 연속으로 베면 콤보 보너스', tower: '움직이는 블록이 <b style="color:#ffd23f">아래 블록 위에 올 때</b> 탭! · 딱 맞추면 퍼펙트 +2점', lines: '◀ ▶ 옮기기 · <b style="color:#b36bff">🔄 돌리기</b>(판을 톡 눌러도 돼요) · <b style="color:#ff7a1a">⬇ 내리기</b> = 바로 떨어뜨리기', bomb: '모듈마다 <b style="color:#ffd23f">지시를 읽고</b> 풀어요 · 틀리면 실수 램프 +1, <b style="color:#ff5a5f">3번이면 펑</b>', meteor: '아래 <b style="color:#25c7e8">🕹 조이스틱</b>으로 우주선을 움직여 <b style="color:#ffd23f">날아오는 것을 피해요</b> · 목숨 3개, 부딪히면 잠깐 무적', beat: '음표가 <b style="color:#ffd23f">노란 선에 닿는 순간</b> 그 줄을 탭 · 4줄 · 정확할수록 퍼펙트!', kart: '' };
+TB.GOAL = { lemon: '과일을 손가락으로 <b style="color:#ffd23f">쓱 그어서</b> 베요 · 💣 폭탄은 -3 · 연속으로 베면 콤보 보너스', tower: '움직이는 블록이 <b style="color:#ffd23f">아래 블록 위에 올 때</b> 탭! · 딱 맞추면 퍼펙트 +2점', lines: '◀ ▶ 옮기기 · <b style="color:#b36bff">🔄 돌리기</b>(판을 톡 눌러도 돼요) · <b style="color:#ff7a1a">⬇ 내리기</b> = 바로 떨어뜨리기', bomb: '모듈마다 <b style="color:#ffd23f">지시를 읽고</b> 풀어요 · 틀리면 실수 램프 +1, <b style="color:#ff5a5f">3번이면 펑</b>', meteor: '화면에 손가락을 대면 생기는 <b style="color:#25c7e8">🕹 조이스틱</b>으로 우주선을 움직여 <b style="color:#ffd23f">날아오는 것을 피해요</b> · 목숨 3개, 부딪히면 잠깐 무적', beat: '음표가 <b style="color:#ffd23f">노란 선에 닿는 순간</b> 그 줄을 탭 · 4줄 · 정확할수록 퍼펙트!', kart: '' };
 TB.goalHtml = id => TB.GOAL[id] ? `<div class="gs-goal" role="note" style="flex:none">🎯 ${TB.GOAL[id]}</div>` : '';
 TB.run = (g, ar, hT, hS, o) => {
   let IV = [], TO = [], stops = [], fin = 0;
@@ -209,7 +209,7 @@ TB.G = [
   c.after(() => { if (!got && !c.over()) { const b = c.$('#alt'); b.hidden = false; c.fb('흔들기 센서가 꺼져 있어요 → 버튼을 연타!', ''); b.onpointerdown = e => { e.preventDefault(); if (!c.paused()) { n++; up(); } }; } }, 1500);
   c.time(dur, () => c.done(n, n + '회'));
 } },
-{ id: 'rub', n: '문질문질', cat: '순발력', icon: 'wave', kind: 'warm', est: 3, dur: 10, d: '손가락으로 화면을 **좌우로 빠르게 문지르면** 선 위의 공이 따라 움직여요. **양 끝을 찍고 돌아오면 1왕복!**', run(c) {
+{ id: 'rub', n: '문질문질', cat: '순발력', icon: 'wave', kind: 'warm', est: 3, dur: 10, d: '손가락을 대고 **좌우로 끌어서 빠르게 문지르면** 선 위의 공이 따라 움직여요 (누르기만 하면 안 움직여요). **양 끝을 찍고 돌아오면 1왕복!**', run(c) {
   let n = 0, half = 0, lastEnd = -1, tx = null, kx = 0, flash = [0, 0], trail = [], lastTrip = 0, streak = 0; const dur = c.D || 10;
   TB.shell(c, `공을 <b style="color:#ffd23f">왼쪽 끝 ↔ 오른쪽 끝</b>까지 쭉쭉 문질러요 · 양 끝을 찍고 돌아오면 1왕복`,
     `<div class="gs-big" id="v">0</div><div class="gs-sub" style="margin-top:-6px">왕복</div><canvas id="rcv" class="cv" style="width:100%;height:30vh;min-height:170px;touch-action:none;display:block"></canvas>`);
@@ -217,9 +217,12 @@ TB.G = [
   const stopT = e => { if (e.cancelable) e.preventDefault(); }; c.ar.addEventListener('touchstart', stopT, { passive: false }); c.ar.addEventListener('touchmove', stopT, { passive: false }); c.onStop(() => { c.ar.removeEventListener('touchstart', stopT); c.ar.removeEventListener('touchmove', stopT); });
   const L = W * [.12, .1, .08][c.lv - 1], R = W - L, Y = H * .5, ez = (R - L) * [.3, .26, .22][c.lv - 1]; kx = W / 2; // 끝 칸을 넓혀서 끝까지 안 가도 인정 (예전 5% → 22~30%)
   const fx = e => { const r = cv.getBoundingClientRect(); return Math.max(L, Math.min(R, e.clientX - r.left)); };
-  cv.onpointerdown = e => { tx = fx(e); try { cv.setPointerCapture(e.pointerId); } catch (er) {} };
-  cv.onpointermove = e => { if (tx === null || c.paused()) return; tx = fx(e); };
-  cv.onpointerup = cv.onpointercancel = () => { tx = null; };
+  // 끌어서 움직인 거리만큼만 공이 움직여요 (양 끝을 톡톡 누르기만 하면 공이 움직이지 않아요)
+  let fx0 = null, rid = null;
+  const rx = e => { const r = cv.getBoundingClientRect(); return e.clientX - r.left; };
+  cv.onpointerdown = e => { if (rid !== null) return; rid = e.pointerId; fx0 = rx(e); tx = kx; try { cv.setPointerCapture(e.pointerId); } catch (er) {} };
+  cv.onpointermove = e => { if (e.pointerId !== rid || tx === null || c.paused()) return; const nx = rx(e); tx = Math.max(L, Math.min(R, tx + (nx - fx0))); fx0 = nx; };
+  cv.onpointerup = cv.onpointercancel = e => { if (e.pointerId !== rid) return; rid = null; tx = null; };
   c.every(() => {
     if (tx !== null && !c.paused()) kx += (tx - kx) * .9; // 손가락을 거의 바로 따라가요
     const end = kx <= L + ez ? 0 : kx >= R - ez ? 1 : -1;
@@ -331,12 +334,15 @@ TB.G = [
     ['환희의 송가', [[76,2],[76,2],[77,2],[79,2],[79,2],[77,2],[76,2],[74,2],[72,2],[72,2],[74,2],[76,2],[76,3],[74,1],[74,4],[76,2],[76,2],[77,2],[79,2],[79,2],[77,2],[76,2],[74,2],[72,2],[72,2],[74,2],[76,2],[74,3],[72,1],[72,4]], [60, 67, 60, 67, 60, 67, 67, 60]],
     ['나비야', [[79,2],[76,2],[76,4],[77,2],[74,2],[74,4],[72,2],[74,2],[76,2],[77,2],[79,2],[79,2],[79,4],[79,2],[76,2],[76,2],[76,2],[77,2],[74,2],[74,2],[74,2],[72,2],[76,2],[79,2],[79,2],[76,2],[76,2],[76,4]], [60, 67, 60, 60, 60, 67, 60, 60]]
   ];
-  const song = SONGS[c.ri(SONGS.length)], bpm = [[132, 140], [150, 160], [168, 176]][c.lv - 1][c.ri(2)], e8 = 30 / bpm, LEAD = 2.2, END = 28.4, LN = 4, N = [];
+  const song = SONGS[c.ri(SONGS.length)], bpm = [[140, 150], [158, 168], [176, 186]][c.lv - 1][c.ri(2)], e8 = 30 / bpm, LEAD = 2.2, END = 28.4, LN = 4, N = [];
   // 음표 만들기: 곡을 끝까지 → 시간이 남으면 처음부터 한 번 더. 줄은 멜로디 모양을 따라가요 (올라가면 오른쪽, 내려가면 왼쪽, 같은 음은 옆 줄로 번갈아)
   { let t = LEAD, lane = 1, prev = null, pp = 1, bar = 0, k8 = 0; const bars = [];
     for (let rep = 0; rep < 3 && t < END; rep++) for (const [m, d] of song[1]) { if (t > END) break; if (k8 % 8 === 0) bars.push({ t, r: song[2][(bars.length) % song[2].length] });
       if (prev != null) { const df = m - prev; if (df > 0) lane += df >= 4 ? 2 : 1; else if (df < 0) lane -= df <= -4 ? 2 : 1; else { lane += pp; } if (lane > 3) { lane = 2; pp = -1; } if (lane < 0) { lane = 1; pp = 1; } if (df === 0 && (lane === 0 || lane === 3)) pp = -pp; }
-      N.push({ t, l: lane, m, f: 440 * Math.pow(2, (m - 69) / 12), h: 0, x: 0 }); if (c.lv === 3 && k8 % 8 === 0 && d >= 2 && c.r() < .35) N.push({ t, l: (lane + 2) % 4, m: m - 12, f: 440 * Math.pow(2, (m - 81) / 12), h: 0, x: 0 });
+      N.push({ t, l: lane, m, f: 440 * Math.pow(2, (m - 69) / 12), h: 0, x: 0 });
+      // 노트를 더 많이: 긴 음은 반으로 쪼개 한 번 더(옆 줄), 박자 머리에는 화음 노트(난이도가 높을수록 자주)
+      if (d >= 3) { const l2 = lane === 3 ? 2 : lane + 1; N.push({ t: t + Math.floor(d / 2) * e8, l: l2, m, f: 440 * Math.pow(2, (m - 69) / 12), h: 0, x: 0 }); }
+      if (k8 % 4 === 0 && d >= 2 && c.r() < [.3, .45, .6][c.lv - 1]) N.push({ t, l: (lane + 2) % 4, m: m - 12, f: 440 * Math.pow(2, (m - 81) / 12), h: 0, x: 0 });
       prev = m; t += d * e8; k8 += d; }
     N.bars = bars; }
   const { cv, x, W, H } = c.canvas(`<div class="row" style="justify-content:center;font:400 18px 'Black Han Sans';color:#ffd23f">🎵 ${song[0]}</div>`); cv.style.touchAction = 'none';
@@ -627,22 +633,22 @@ TB.G = [
   newDev(1); dev = 0; fb('모듈 지시를 읽고 하나씩 풀어요', '');
   c.time(TOT, () => c.done(s, `${solved}개 모듈 해제 · 장치 ${dev}대 해체 (${s}점)`));
 } },
-{ id: 'meteor', n: '장애물 피하기', cat: '조작', icon: 'star', kind: 'tense', est: 3, dur: 40, d: '아래 **조이스틱**으로 우주선을 **앞뒤좌우 자유롭게** 움직여 피하기! 손가락이 화면을 가리지 않아요. **위·대각선·옆·아래**에서 날아오고 **폭발해서 사방으로 퍼지기도** 해요. **목숨은 3개**, 부딪히면 잠깐 무적이에요. **오래 버틴 시간**이 기록! 점점 많고 빨라져요', run(c) {
-  // 조이스틱: 손가락이 화면(특히 아래에서 오는 운석)을 가리지 않게, 게임판 아래 원판으로 조종해요
-  const joy = `<div class="mjoy" style="flex:none;width:100%;display:flex;justify-content:center;align-items:center;gap:14px;padding:6px 0 4px;touch-action:none;user-select:none;-webkit-user-select:none">
-    <div id="jb" role="application" aria-label="조이스틱: 누른 채 밀면 그 방향으로 움직여요" style="position:relative;width:148px;height:148px;border-radius:50%;background:radial-gradient(circle,#2a2540 0 55%,#1d1930 56%);border:3px solid #3a3550;touch-action:none">
-      <i style="position:absolute;inset:0;margin:auto;width:8px;height:8px;border-radius:50%;background:#ffffff22"></i>
-      <div id="jk" style="position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7fe3f5,#25c7e8);box-shadow:0 4px 0 #0006;pointer-events:none"></div></div>
-    <div style="font:800 13px 'Gothic A1';color:#a59fba;line-height:1.5;max-width:9em">🕹 누른 채로<br>밀면 그쪽으로<br>움직여요</div></div>`;
-  const { cv, x, W, H } = c.canvas(joy); cv.style.touchAction = 'none'; let life = 3, inv = 0, ms = 10, px = W / 2, py = H * .6, M = [], Mines = [], t = 0, last = performance.now(), acc = 0, accM = 0, pops = []; const k = [.85, 1, 1.2][c.lv - 1];
-  const jb = c.$('#jb'), jk = c.$('#jk'), JR = 46, keys = {}; let jx = 0, jy = 0, jid = null;
-  const jset = e => { const r = jb.getBoundingClientRect(); let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const L = Math.hypot(dx, dy); if (L > JR) { dx = dx / L * JR; dy = dy / L * JR; } jx = dx / JR; jy = dy / JR; jk.style.transform = `translate(${dx}px,${dy}px)`; };
-  const jend = () => { jid = null; jx = 0; jy = 0; jk.style.transform = ''; };
-  jb.onpointerdown = e => { e.preventDefault(); jid = e.pointerId; try { jb.setPointerCapture(e.pointerId); } catch (er) {} jset(e); };
-  jb.onpointermove = e => { if (e.pointerId === jid) jset(e); };
-  jb.onpointerup = jb.onpointercancel = jb.onlostpointercapture = jend;
+{ id: 'meteor', n: '장애물 피하기', cat: '조작', icon: 'star', kind: 'tense', est: 3, dur: 40, d: '화면 아무 곳에나 손가락을 대면 **그 자리에 조이스틱**이 생겨요. 밀어서 우주선을 **앞뒤좌우 자유롭게** 움직여 피하기! **위·대각선·옆·아래**에서 날아오고 **폭발해서 사방으로 퍼지기도** 해요. **목숨은 3개**, 부딪히면 잠깐 무적이에요. **오래 버틴 시간**이 기록! 점점 많고 빨라져요', run(c) {
+  // 조이스틱: 게임 화면 안, 손가락을 댄 자리에 나타나요. 살짝 밀면 천천히, 끝까지 밀면 빠르게. 손을 떼면 그 자리에서 바로 멈춰요(관성 없음)
+  const { cv, x, W, H } = c.canvas(); cv.style.touchAction = 'none'; let life = 3, inv = 0, ms = 10, px = W / 2, py = H * .6, M = [], Mines = [], t = 0, last = performance.now(), acc = 0, accM = 0, pops = []; const k = [.85, 1, 1.2][c.lv - 1];
+  const JR = 52, keys = {}; let jx = 0, jy = 0, jid = null, bx = 0, by = 0;
+  const jb = document.createElement('div'), jk = document.createElement('div');
+  jb.setAttribute('aria-hidden', 'true'); jb.style.cssText = `position:absolute;z-index:20;width:${JR * 2}px;height:${JR * 2}px;margin:${-JR}px 0 0 ${-JR}px;border-radius:50%;background:radial-gradient(circle,#ffffff14 0 58%,#ffffff22 60%);border:2px solid #ffffff55;pointer-events:none;display:none`;
+  jk.style.cssText = 'position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a6f0ff,#25c7e8);box-shadow:0 3px 0 #0006;opacity:.92';
+  jb.appendChild(jk); c.ar.appendChild(jb);
+  const loc = e => { const r = c.ar.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const jset = e => { const [ex, ey] = loc(e); let dx = ex - bx, dy = ey - by; const L = Math.hypot(dx, dy); if (L > JR) { bx = ex - dx / L * JR; by = ey - dy / L * JR; jb.style.left = bx + 'px'; jb.style.top = by + 'px'; dx = dx / L * JR; dy = dy / L * JR; } jx = dx / JR; jy = dy / JR; jk.style.transform = `translate(${dx}px,${dy}px)`; };
+  const jend = e => { if (e && e.pointerId !== jid) return; jid = null; jx = 0; jy = 0; jk.style.transform = ''; jb.style.display = 'none'; };
+  cv.onpointerdown = e => { e.preventDefault(); if (jid !== null) return; jid = e.pointerId; [bx, by] = loc(e); jb.style.left = bx + 'px'; jb.style.top = by + 'px'; jb.style.display = 'block'; try { cv.setPointerCapture(e.pointerId); } catch (er) {} jset(e); };
+  cv.onpointermove = e => { if (e.pointerId === jid) jset(e); };
+  cv.onpointerup = cv.onpointercancel = cv.onlostpointercapture = jend;
   const kd = e => { if (e.key.startsWith('Arrow')) { keys[e.key] = 1; e.preventDefault(); } }, ku = e => { keys[e.key] = 0; };
-  addEventListener('keydown', kd); addEventListener('keyup', ku); c.onStop(() => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); });
+  addEventListener('keydown', kd); addEventListener('keyup', ku); c.onStop(() => { removeEventListener('keydown', kd); removeEventListener('keyup', ku); jb.remove(); });
   // 기울기 조종은 뺐어요: 폰을 들고 있기만 해도 우주선이 저절로 움직여서 헷갈렸어요
   const sp = () => (140 + t * 7) * k;
   const add = () => { const ty2 = c.r(), v = sp() * (.8 + c.r() * .5), r = 8 + c.r() * 12;
@@ -652,8 +658,10 @@ TB.G = [
     else M.push({ x: c.r() * W, y: H + 20, vx: 0, vy: -v * .8, r }); };
   c.every(() => {
     const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now; if (c.paused()) return; t += dt; acc += dt; accM += dt;
-    { let vx = jx, vy = jy; if (!vx && !vy) { vx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); vy = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0); }
-      const SPD = Math.max(260, Math.min(W, H) * .95); px = Math.max(14, Math.min(W - 14, px + vx * SPD * dt)); py = Math.max(18, Math.min(H - 14, py + vy * SPD * dt)); }
+    { let vx = jx, vy = jy; if (!vx && !vy) { vx = ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * .8; vy = ((keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0)) * .8; }
+      // 감도: 가운데 조금은 무시하고(떨림 방지), 살짝 밀면 느리게 · 끝까지 밀면 빠르게 (예전 최고 속도의 약 60%)
+      const mag = Math.hypot(vx, vy), m2 = mag < .12 ? 0 : Math.pow((mag - .12) / .88, 1.5), SPD = Math.max(170, Math.min(W, H) * .58);
+      if (mag > 0) { px = Math.max(14, Math.min(W - 14, px + vx / mag * m2 * SPD * dt)); py = Math.max(18, Math.min(H - 14, py + vy / mag * m2 * SPD * dt)); } }
     if (acc > Math.max(.09, .55 / k - t * .012)) { acc = 0; add(); if (t > 15) add(); }
     if (t > 5 && accM > Math.max(1.4, 3.2 - t * .05)) { accM = 0; Mines.push({ x: 40 + c.r() * (W - 80), y: 40 + c.r() * (H * .6), life: 1 }); }
     x.fillStyle = '#0b0a1a'; x.fillRect(0, 0, W, H); x.fillStyle = '#ffffff22'; for (let i = 0; i < 30; i++) x.fillRect((i * 97) % W, (i * 53 + t * 40) % H, 2, 2);
@@ -681,10 +689,12 @@ TB.G = [
   const { cv, x, W, H } = c.canvas(ctl); cv.style.touchAction = 'none';
   const ph = c.r() * 9, rw = W * [.72, .66, .58][c.lv - 1], FIN = 12000, VMAX = [12, 13, 14][c.lv - 1], SC = W / 400, HY = H * .36, KZ = 170;
   let d = 0, sp = 0, cx = W / 2, t = 0, last = performance.now(), done = 0, bump = 0, crash = 0, boost = 0, slip = 0, slipDir = 0, crashes = 0, wasGrass = false, note = '', noteT = 0, drift = 0, dg = 0, dDir = 0, tiltOn = 0, tilt = null, steerS = 0, bg = 0, pops = [], best = 0;
-  const road = y => W / 2 + Math.sin(y * .004 + ph) * W * .22 + Math.sin(y * .011 + ph * 2) * W * .08;
+  // 맵 난이도: 커브 3겹, 뒤로 갈수록 굽이가 커지고 잦아져요 (길 폭은 그대로)
+  const AMP = [1, 1.12, 1.25][c.lv - 1], ramp = y => .75 + .45 * Math.min(1, y / 7000);
+  const road = y => W / 2 + (Math.sin(y * .0045 + ph) * W * .2 + Math.sin(y * .0125 + ph * 2) * W * .09 * ramp(y) + Math.sin(y * .027 + ph * 3) * W * .035 * ramp(y)) * AMP;
   const slope = y => (road(y + 20) - road(y - 20)) / 40;
   const sharp = y => { let m = 0; for (let k = 0; k < 6; k++) m = Math.max(m, Math.abs(slope(y + k * 60))); return m; };
-  const cones = [], pads = [], oils = []; for (let y = 500; y < FIN - 200; y += [260, 200, 150][c.lv - 1] + c.r() * 220) { const k = c.r(), o = (c.r() - .5) * .7; (k < .62 ? cones : k < .82 ? pads : oils).push({ y, o, hit: 0 }); }
+  const cones = [], pads = [], oils = []; for (let y = 450; y < FIN - 200; y += [210, 160, 120][c.lv - 1] + c.r() * 180) { const k = c.r(), o = (c.r() - .5) * .7; (k < .62 ? cones : k < .82 ? pads : oils).push({ y, o, hit: 0 }); }
   // 피할 수 있게: 한 지점에 하나만, 앞뒤 간격 확보 (위에서 이미 150 이상 떨어져 있어요)
   const btn = {}, keys = {};
   c.ar.querySelectorAll('.kc [data-k]').forEach(b => { const k = b.dataset.k;
@@ -981,8 +991,10 @@ TB.G = [
 } },
 { id: 'bal', n: '색깔 풍선', u: '점', cat: '순발력', icon: 'tap', kind: 'speed', est: 3, dur: 25, d: '풍선에 쓰인 **글자 뜻 말고 글자 색**을 보세요! 지시한 **색깔 글씨만 터뜨리기**. 틀리면 -1, **5연속 성공마다 +1**. **5초마다 속도 UP!** 풍선이 점점 빨라지고 많아져요', run(c) {
   const C = [['빨강', '#ff3b30'], ['파랑', '#2f7bff'], ['노랑', '#f5b800'], ['초록', '#18b86a'], ['보라', '#9b4dff']]; let s = 0, ok = 0, bad = 0, stk = 0, tg = c.ri(5), t = 0, seq = 0; const BL = [];
-  c.ar.innerHTML = '<div id="tg" style="position:absolute;top:0;left:0;right:0;z-index:50;text-align:center;background:#16141dee;border-radius:16px;padding:8px 6px;font:400 clamp(26px,7.5vw,40px) \'Black Han Sans\';color:#fff;box-shadow:0 4px 0 #0006;pointer-events:none"></div>'; c.ar.style.overflow = 'hidden'; c.ar.style.touchAction = 'none';
-  const st = () => { c.$('#tg').innerHTML = `글자 색이 <span style="background:${C[tg][1]};color:#fff;padding:0 10px;border-radius:10px">${C[tg][0]}</span>인 것만!`; };
+  c.ar.innerHTML = '<div id="tg" style="position:absolute;top:0;left:0;right:0;z-index:50;text-align:center;border-radius:16px;padding:10px 6px;font:400 clamp(28px,8vw,44px) \'Black Han Sans\';color:#fff;box-shadow:0 4px 0 #0006;pointer-events:none;text-shadow:0 2px 0 #0005;transition:background .2s"></div>'; c.ar.style.overflow = 'hidden'; c.ar.style.touchAction = 'none';
+  // 지시를 한눈에: 띠 전체를 그 색으로 칠하고, 그 색 글씨 풍선 견본을 보여 주고, 게임판 테두리도 그 색으로
+  const st = () => { const col = C[tg][1]; c.$('#tg').style.background = col; c.ar.style.boxShadow = `inset 0 0 0 6px ${col}`; c.ar.style.borderRadius = '18px';
+    c.$('#tg').innerHTML = `<span style="display:inline-grid;place-items:center;width:1.9em;height:2.1em;vertical-align:middle;margin-right:.3em;border-radius:50% 50% 46% 46%;background:#fff;color:${col};font-size:.62em;box-shadow:0 3px 0 #0003">가</span>${C[tg][0]} 글씨만 터뜨려요!<div style="font:800 clamp(13px,3.4vw,16px) 'Gothic A1';opacity:.92;margin-top:2px">글자 뜻 말고 <u>글자 색</u>을 봐요</div>`; };
   st(); c.every(() => { let n; do { n = c.ri(5); } while (n === tg); tg = n; st(); c.$('#tg').animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], 300); }, [8000, 6500, 5000][c.lv - 1]);
   /* 풍선은 스크립트로 올려요 (CSS 애니메이션은 '동작 줄이기' 설정이면 멈춰서 풍선이 안 올라왔어요).
      누르기는 판 전체에서 한 번만 받아, 손가락 아래 맨 위 풍선 하나만 터뜨려요 (겹친 풍선이 같이 터지지 않게) */
@@ -990,7 +1002,7 @@ TB.G = [
   const spawn = () => { const AW = c.ar.clientWidth, AH = c.ar.clientHeight; const col = c.r() < .38 ? tg : c.ri(5); let word = c.ri(5); if (word === col && c.r() < .8) word = (word + 1 + c.ri(4)) % 5;
     const dur = Math.max(.85, ((4.4 - c.lv * .3) + c.r() * .9) * Math.pow(.86, Math.floor(t / 5))), nL = Math.max(1, Math.floor(AW / (BW + 6)));
     // 겹치지 않게: 아직 아래쪽(판의 아래 45%)에 있는 풍선이 쓰는 줄은 피하고 빈 줄에 띄워요
-    const busy = new Set(BL.filter(q => !q.gone && q.y > AH * .55).map(q => q.l)), free = [...Array(nL).keys()].filter(l => !busy.has(l));
+    const busy = new Set(BL.filter(q => !q.gone && q.y > AH * .72).map(q => q.l)), free = [...Array(nL).keys()].filter(l => !busy.has(l));
     if (!free.length) return; const ln = free[c.ri(free.length)], bx = nL > 1 ? Math.floor(ln * (AW - BW) / (nL - 1)) : Math.floor((AW - BW) / 2);
     const b = document.createElement('div'); b.className = 'bal'; b.setAttribute('aria-label', C[col][0] + ' 글씨 ' + C[word][0]);
     b.style.cssText += `animation:none;bottom:auto;top:0;left:0;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle at 35% 30%,#fff,#e9e6f2);width:${BW}px;height:${BH}px;font:400 30px 'Black Han Sans';color:${C[col][1]};box-shadow:0 4px 0 #0003;z-index:${2 + (seq % 40)}`;
@@ -1006,12 +1018,14 @@ TB.G = [
     for (const q of BL) if (!q.gone) { q.y -= q.v * dt; if (q.y < -BH - 10) { q.gone = 1; q.b.remove(); } else q.b.style.transform = `translate(${q.x}px,${q.y}px)`; }
     for (let i = BL.length - 1; i >= 0; i--) if (BL[i].gone && !BL[i].b.isConnected) BL.splice(i, 1);
     const stg = Math.floor(t / 5); if (stg > lvUp) { lvUp = stg; const u = document.createElement('div'); u.textContent = '⚡ 속도 UP! ×' + (stg + 1); u.style.cssText = "position:absolute;left:0;right:0;top:40%;z-index:70;text-align:center;font:400 clamp(34px,10vw,56px) 'Black Han Sans';color:#ffd23f;text-shadow:0 4px 0 #0008;pointer-events:none"; c.ar.appendChild(u); u.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .3 }, { transform: 'scale(1)', opacity: 0 }], 900).onfinish = () => u.remove(); TB.tone(880, .12); }
-    if (acc > Math.max(.13, [.55, .45, .38][c.lv - 1] * Math.pow(.85, stg))) { acc = 0; spawn(); if (stg >= 2 && c.r() < .3 + stg * .08) spawn(); } }, 16);
+    if (acc > Math.max(.09, [.34, .28, .24][c.lv - 1] * Math.pow(.86, stg))) { acc = 0; spawn(); if (stg >= 1 && c.r() < .3 + stg * .1) spawn(); } }, 16);
+  c.onStop(() => { c.ar.style.boxShadow = ''; });
   if (window.__T) window.__T.bal = { BL, get tg() { return tg; } };
   c.time(25, () => c.done(s, `${s}점 (정답 ${ok}·오답 ${bad})`));
 } },
-{ id: 'gugu', n: '구구단 릴레이', cat: '두뇌', icon: 'brain', kind: 'all', est: 3, dur: 30, d: '구구단 문제가 순서대로 나와요. **맞히면 +1, 틀리면 -1**(잠깐 멈춤). 맞혀야 다음 문제로! (**2단부터 9단까지** 이어달리기) 끝나면 **정답률 보너스**: 많이 맞히고 정확할수록 더 받아요', run(c) {
-  let s = 0, w = 0, dan = 2, b = 1, st = 0, lockT = 0;
+{ id: 'gugu', n: '구구단 릴레이', cat: '두뇌', icon: 'brain', kind: 'all', est: 3, dur: 30, d: '구구단 문제가 **무작위 단 순서로** 나와요 (2단 다음 5단처럼). **맞히면 +1, 틀리면 -1**(잠깐 멈춤). 맞혀야 다음 문제로! (**8개 단을 모두** 이어달리기) 끝나면 **정답률 보너스**: 많이 맞히고 정확할수록 더 받아요', run(c) {
+  // 단 순서를 무작위로 (2단 다음 5단처럼), 한 단 안의 곱하는 수도 섞어요
+  const DANS = c.shuf([2, 3, 4, 5, 6, 7, 8, 9]); let s = 0, w = 0, di = 0, dan = DANS[0], bi = 0, BS = c.shuf([1, 2, 3, 4, 5, 6, 7, 8, 9]), b = BS[0], st = 0, lockT = 0; const doneD = new Set();
   // 정답률 보너스: 맞힌 수에 비례 (1~2문제만 맞힌 높은 정답률은 보너스 거의 없음)
   const bonus = () => { const a = s / Math.max(1, s + w), r = a >= .95 ? .3 : a >= .85 ? .2 : a >= .7 ? .1 : 0; return s >= 5 ? Math.round(s * r) : 0; };
   const fin = extra => { const a = Math.round(s / Math.max(1, s + w) * 100), bn = bonus(), tot = s - w + bn + (extra || 0); c.done(tot, `${s}맞힘 ${w}틀림 · 정답률 ${a}%${bn ? ` (보너스 +${bn})` : ''}${extra ? ' · 완주' : ''}`); }; const t0 = performance.now(), PAL = ['#ff5a5f', '#3d8bff', '#ffb020', '#2fd18b', '#b36bff', '#ff4fa3', '#25c7e8', '#ff7a1a'];
@@ -1019,11 +1033,13 @@ TB.G = [
     `<div style="display:flex;gap:4px;width:100%;justify-content:center" id="track">${[2, 3, 4, 5, 6, 7, 8, 9].map(d => `<span data-d="${d}" style="flex:1;max-width:44px;text-align:center;padding:5px 0;border-radius:8px;font:400 15px 'Black Han Sans';background:#262233;color:#a59fba">${d}</span>`).join('')}</div>
      <div class="gs-meter" aria-hidden="true"><i id="pg" style="width:0"></i></div>
      <div class="bt" id="q" style="font-size:clamp(44px,13vw,72px)"></div><div class="opts" id="o" style="width:100%"></div>`);
-  const trk = () => c.ar.querySelectorAll('#track span').forEach(e => { const d = +e.dataset.d; e.style.background = d < dan ? '#2fd18b' : d === dan ? '#ffd23f' : '#262233'; e.style.color = d <= dan ? '#16141d' : '#a59fba'; });
-  const q = () => { const r = dan * b, set = new Set([r]); while (set.size < 4) { const x = r + (c.ri(2) ? 1 : -1) * (1 + c.ri(c.lv === 3 ? 3 : 9)); if (x > 0) set.add(x); } trk(); c.$('#pg').style.width = ((b - 1) / 9 * 100) + '%'; c.$('#q').textContent = `${dan} × ${b}`; const pal = c.shuf(PAL); c.$('#o').innerHTML = c.shuf([...set]).map((v, i) => `<button data-v="${v}" style="min-height:92px;background:${pal[i]};color:#fff;font:400 38px 'Black Han Sans';box-shadow:0 5px 0 #0004;text-shadow:0 2px 0 #0003">${v}</button>`).join(''); c.$('#o').dataset.r = r; };
+  const trk = () => c.ar.querySelectorAll('#track span').forEach(e => { const d = +e.dataset.d, on = doneD.has(d) || d === dan; e.style.background = doneD.has(d) ? '#2fd18b' : d === dan ? '#ffd23f' : '#262233'; e.style.color = on ? '#16141d' : '#a59fba'; });
+  const q = () => { const r = dan * b, set = new Set([r]); while (set.size < 4) { const x = r + (c.ri(2) ? 1 : -1) * (1 + c.ri(c.lv === 3 ? 3 : 9)); if (x > 0) set.add(x); } trk(); c.$('#pg').style.width = (bi / 9 * 100) + '%'; c.$('#q').textContent = `${dan} × ${b}`; const pal = c.shuf(PAL); c.$('#o').innerHTML = c.shuf([...set]).map((v, i) => `<button data-v="${v}" style="min-height:92px;background:${pal[i]};color:#fff;font:400 38px 'Black Han Sans';box-shadow:0 5px 0 #0004;text-shadow:0 2px 0 #0003">${v}</button>`).join(''); c.$('#o').dataset.r = r; };
   c.$('#o').onpointerdown = e => { const x = e.target.closest('button'); if (!x || c.paused() || performance.now() < lockT) return;
-    if (x.dataset.v === c.$('#o').dataset.r) { s++; st++; b++; TB.tone(700 + dan * 40, .05); if (b > 9) { b = 1; dan++; if (dan <= 9) c.fb(`🎉 ${dan - 1}단 통과! 이제 ${dan}단`, 'gold'); } else c.fb(st >= 5 && st % 5 === 0 ? `🔥 ${st}연속 정답!` : '정답!', st % 5 === 0 ? 'gold' : 'good');
-      if (dan > 9) { const t = (performance.now() - t0) / 1000; fin(Math.round(Math.max(0, 60 - t))); return; } c.score(s - w, `${s - w}점`); q(); }
+    if (x.dataset.v === c.$('#o').dataset.r) { s++; st++; bi++; TB.tone(700 + dan * 40, .05);
+      if (bi > 8) { doneD.add(dan); const prev = dan; di++; bi = 0; BS = c.shuf([1, 2, 3, 4, 5, 6, 7, 8, 9]); if (di < DANS.length) { dan = DANS[di]; c.fb(`🎉 ${prev}단 통과! 이제 ${dan}단`, 'gold'); } } else c.fb(st >= 5 && st % 5 === 0 ? `🔥 ${st}연속 정답!` : '정답!', st % 5 === 0 ? 'gold' : 'good');
+      b = BS[bi];
+      if (di >= DANS.length) { const t = (performance.now() - t0) / 1000; fin(Math.round(Math.max(0, 60 - t))); return; } c.score(s - w, `${s - w}점`); q(); }
     else { w++; st = 0; lockT = performance.now() + 700; x.classList.remove('shake'); void x.offsetWidth; x.classList.add('shake'); x.style.opacity = '.35'; c.$('#o').style.opacity = '.55'; c.after(() => { c.$('#o').style.opacity = ''; }, 700); TB.vib(80); TB.tone(180, .15); c.fb('땡! -1 · 0.7초 멈춤', 'bad'); c.score(s - w, `${s - w}점`); } };
   q(); c.time(30, () => fin(0));
 } },
@@ -1179,7 +1195,10 @@ TB.runDraw = (cv, RC, P, t, cam) => {
   let L0;
   if (cam.pack) { // 전광판: 주자가 가장 많이 모인 무리를 크게 (폭 cam.pack m)
     cam.span = cam.pack; const ds = act.map(p => p.d).sort((a, b) => a - b); let bi = 0, bc = 0; for (let i = 0, j = 0; i < ds.length; i++) { while (ds[i] - ds[j] > cam.pack - 8) j++; if (i - j + 1 >= bc) { bc = i - j + 1; bi = i; } }
-    L0 = Math.max(-3, Math.min(FIN + 8 - cam.span, ds[bi] + 5 - cam.span)); cam.l = cam.l == null ? L0 : cam.l + (L0 - cam.l) * .05;
+    L0 = Math.max(-3, Math.min(FIN + 8 - cam.span, ds[bi] + 5 - cam.span));
+    // 누가 결승선에 들어가면: 아직 달리는 사람 중 1등을 따라가요 (1등이 화면 오른쪽 70% 자리)
+    const un = act.filter(p => !p.done); if (un.length && un.length < act.length) { const ld = Math.max(...un.map(p => p.d)); L0 = Math.max(-3, Math.min(FIN + 8 - cam.span, ld - cam.span * .7)); }
+    cam.l = cam.l == null ? L0 : cam.l + (L0 - cam.l) * .06;
   } else if (cam.follow) { // 학생 폰: 내 캐릭터를 따라가요 (앞쪽이 더 보이게)
     const me = P.find(p => p.me) || act[0]; cam.span = cam.min || 14; L0 = Math.max(-3, Math.min(FIN + 8 - cam.span, me.d + cam.span * .62 - cam.span)); cam.l = cam.l == null ? L0 : cam.l + (L0 - cam.l) * .25;
   } else { const want = Math.max(cam.min || 26, Math.min(cam.max || 60, lead - tail + 16)); cam.span = cam.span ? cam.span + (want - cam.span) * .04 : want;
