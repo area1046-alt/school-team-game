@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612041930">
+<link rel="stylesheet" href="style.css?v=202612071540">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -106,11 +106,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612041930"></script>
-<script src="games.js?v=202612041930"></script>
-<script src="bgm.js?v=202612041930"></script>
-<script src="api.js?v=202612041930"></script>
-<script src="fit.js?v=202612041930"></script>
+<script src="config.js?v=202612071540"></script>
+<script src="games.js?v=202612071540"></script>
+<script src="bgm.js?v=202612071540"></script>
+<script src="api.js?v=202612071540"></script>
+<script src="fit.js?v=202612071540"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -197,6 +197,7 @@ else {
     ping: refresh,
     live: p => { if (!S || !S.session || p.sid !== S.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(code); return; } const o = live[p.pid] || {}; live[p.pid] = { t: R.t, s: Math.max(-1e5, Math.min(1e5, +p.s || 0)), n: R.n, f: p.f && typeof p.f === 'object' ? p.f : (p.fin ? o.f : null), fin: p.fin ? 1 : 0 }; },
     star: p => { star = p; star.at = Date.now(); },
+    lk: p => { if (S && S.session && p.sid === S.session.id && p.pid) TB.luckKick(p.sid, p.pid, +p.t); }, // 핀볼: 학생이 톡톡 친 공을 전광판에서도 튀게
     luck: p => { if (p && Array.isArray(p.rolls)) { if (!LUCKD || LUCKD.sid !== p.sid) LUCKD = { sid: p.sid, plan: null, rolls: p.rolls }; } },
     spy: p => { if (Array.isArray(p.pids)) galSet(p.pids); }, // 갤러리에 띄울 학생 목록
     mirror: p => { try { if (GALD.on) galFrame(p); } catch (e) {} }
