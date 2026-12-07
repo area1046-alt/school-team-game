@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612071700">
+<link rel="stylesheet" href="style.css?v=202612071721">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -106,11 +106,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612071700"></script>
-<script src="games.js?v=202612071700"></script>
-<script src="bgm.js?v=202612071700"></script>
-<script src="api.js?v=202612071700"></script>
-<script src="fit.js?v=202612071700"></script>
+<script src="config.js?v=202612071721"></script>
+<script src="games.js?v=202612071721"></script>
+<script src="bgm.js?v=202612071721"></script>
+<script src="api.js?v=202612071721"></script>
+<script src="fit.js?v=202612071721"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -160,7 +160,7 @@ let LUCKD = null, LUCKRAF = 0, BALD = null, GUND = null, GUNRAF = 0;
 /* 🔫 딱총 서바이벌 경기장 */
 function gunView(gv, s) {
   if (!$('#gcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(20vw,280px);gap:12px;height:calc(100vh - 170px)"><canvas id="gcv" style="width:100%;height:100%;display:block;border-radius:18px"></canvas><div style="display:flex;flex-direction:column;gap:10px"><div id="gal2" style="font:400 4.4vh 'Black Han Sans';color:#ffd23f;text-align:center"></div><div id="gfd" style="display:flex;flex-direction:column;gap:6px;font:800 2.1vh 'Gothic A1'"></div></div></div>`;
-    cancelAnimationFrame(GUNRAF); const C = TB.gunMap(s.seed); const lp = () => { const cv = $('#gcv'); if (!cv) return; const D = GUND && S && S.session && GUND.sid === S.session.id ? GUND : null; TB.gunDraw(cv, { C, P: D ? D.P : [], B: D ? D.B : [] }, null);
+    cancelAnimationFrame(GUNRAF); const C = TB.gunMap(s.seed); const lp = () => { const cv = $('#gcv'); if (!cv) return; const D = GUND && S && S.session && GUND.sid === S.session.id ? GUND : null; TB.gunDraw(cv, { sid: s.id, C, P: D ? D.P : [], B: D ? D.B : [] }, null);
       if (D) { const al = (D.P || []).filter(p => p.l > 0).length; $('#gal2').textContent = `생존 ${al} / ${(D.P || []).length}`; const f = (D.F || []).join('|'); const fd = $('#gfd'); if (fd.dataset.f !== f) { fd.dataset.f = f; fd.innerHTML = (D.F || []).map(t => `<div style="background:#ffffff12;border-radius:10px;padding:6px 10px">${E(t)}</div>`).join(''); } }
       GUNRAF = requestAnimationFrame(lp); }; lp(); } }
 /* 🔀 점수 바꾸기: 누적 순위표 → 체인지! 룰렛 → 바뀐 줄 강조 */
