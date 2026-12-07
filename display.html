@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612071540">
+<link rel="stylesheet" href="style.css?v=202612071700">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -106,11 +106,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612071540"></script>
-<script src="games.js?v=202612071540"></script>
-<script src="bgm.js?v=202612071540"></script>
-<script src="api.js?v=202612071540"></script>
-<script src="fit.js?v=202612071540"></script>
+<script src="config.js?v=202612071700"></script>
+<script src="games.js?v=202612071700"></script>
+<script src="bgm.js?v=202612071700"></script>
+<script src="api.js?v=202612071700"></script>
+<script src="fit.js?v=202612071700"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -156,7 +156,39 @@ function raceDraw(rows, o) {
 }
 /* 우리반 달리기: 폰이 보낸 위치·속도와 서버 시계로 모두의 위치를 계산해 그려요 */
 const RUNV = { raf: 0, pos: {}, yp: {}, cam: { pack: 30 }, seed: 0, rc: null, rk: 0 };
-let LUCKD = null, LUCKRAF = 0;
+let LUCKD = null, LUCKRAF = 0, BALD = null, GUND = null, GUNRAF = 0;
+/* 🔫 딱총 서바이벌 경기장 */
+function gunView(gv, s) {
+  if (!$('#gcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(20vw,280px);gap:12px;height:calc(100vh - 170px)"><canvas id="gcv" style="width:100%;height:100%;display:block;border-radius:18px"></canvas><div style="display:flex;flex-direction:column;gap:10px"><div id="gal2" style="font:400 4.4vh 'Black Han Sans';color:#ffd23f;text-align:center"></div><div id="gfd" style="display:flex;flex-direction:column;gap:6px;font:800 2.1vh 'Gothic A1'"></div></div></div>`;
+    cancelAnimationFrame(GUNRAF); const C = TB.gunMap(s.seed); const lp = () => { const cv = $('#gcv'); if (!cv) return; const D = GUND && S && S.session && GUND.sid === S.session.id ? GUND : null; TB.gunDraw(cv, { C, P: D ? D.P : [], B: D ? D.B : [] }, null);
+      if (D) { const al = (D.P || []).filter(p => p.l > 0).length; $('#gal2').textContent = `생존 ${al} / ${(D.P || []).length}`; const f = (D.F || []).join('|'); const fd = $('#gfd'); if (fd.dataset.f !== f) { fd.dataset.f = f; fd.innerHTML = (D.F || []).map(t => `<div style="background:#ffffff12;border-radius:10px;padding:6px 10px">${E(t)}</div>`).join(''); } }
+      GUNRAF = requestAnimationFrame(lp); }; lp(); } }
+/* 🔀 점수 바꾸기: 누적 순위표 → 체인지! 룰렛 → 바뀐 줄 강조 */
+function swapView(gv, s) {
+  const sw = s.content && s.content.swap, KIND = { top_bottom: '1등 ↔ 꼴등 맞바꾸기!', pair: '무작위 두 명 맞바꾸기!', rotate: '모두 한 칸씩 밀기!' }, multi = (S.teams || []).length > 1;
+  const sig = sw ? 'sw' + (API.now() - sw.at > 3000 ? 'done' : 'spin' + Math.floor(API.now() / 150)) : 'wait' + Math.floor(API.now() / 500); if (gv.dataset.sw === sig) return; gv.dataset.sw = sig;
+  let rows;
+  if (sw && API.now() - sw.at > 3000) rows = (sw.items || []).slice().sort((a, b) => b.a - a.a).map(i => ({ n: i.n, v: +i.a, b: +i.b, ch: +i.a !== +i.b }));
+  else if (sw) rows = (sw.items || []).map(i => ({ n: i.n, v: +i.b }));
+  else rows = multi ? (S.teams || []).map(t => ({ n: t.name, v: +(S.totals[t.idx] || 0) })).sort((a, b) => b.v - a.v) : (S.mvp || []).map(m => ({ n: m.name, v: +m.pts })).sort((a, b) => b.v - a.v);
+  const spin = sw && API.now() - sw.at <= 3000, head = !sw ? '🔀 언제 바뀔까… 두근두근' : spin ? '🎰 ' + ['1등 ↔ 꼴등?', '두 명 맞바꾸기?', '한 칸씩 밀기?'][Math.floor(API.now() / 150) % 3] : '💥 CHANGE! ' + (KIND[sw.kind] || '');
+  const show = rows.length > 14 ? [...rows.slice(0, 10), null, ...rows.slice(-3)] : rows;
+  gv.innerHTML = `<div style="text-align:center;font:400 6vh 'Black Han Sans';color:${sw && !spin ? '#ff5a5f' : '#ffd23f'};margin-bottom:2vh;${!sw ? 'animation:pulse 1s infinite' : ''}">${head}</div>
+    <div style="display:grid;grid-template-columns:repeat(${show.length > 8 ? 2 : 1},1fr);gap:1vh 2vw;max-width:${show.length > 8 ? 90 : 60}vw;margin:0 auto">${show.map((r, i) => r ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:1vh 1.4vw;border-radius:1.4vh;background:${r.ch ? '#ffd23f33' : '#ffffff10'};border:2px solid ${r.ch ? '#ffd23f' : 'transparent'};font:400 3.4vh 'Black Han Sans'"><span>${rows.indexOf(r) + 1}. ${E(r.n)}</span><span style="color:#ffd23f">${r.ch ? `<s style="color:#a59fba">${r.b}</s> → ` : ''}${r.v}점</span></div>` : '<div style="text-align:center;color:#a59fba;font:400 3vh Black Han Sans">…</div>').join('')}</div>`; }
+/* ⚖️ 밸런스 게임 전광판: 문제 두 개를 크게, 고르는 동안은 몇 명이 골랐는지만, 끝나면 막대로 결과 공개 */
+function balView(gv, s) {
+  if (!$('#balv')) gv.innerHTML = `<div id="balv" style="height:calc(100vh - 170px);display:flex;flex-direction:column;gap:2vh;justify-content:center"><div style="display:flex;justify-content:space-between;align-items:baseline"><b id="bvn" style="font:400 4.2vh 'Black Han Sans';color:#ffd23f"></b><b id="bvs" style="font:400 3.6vh 'Black Han Sans'"></b></div><div style="display:grid;grid-template-columns:1fr auto 1fr;gap:2vw;align-items:stretch;flex:1;max-height:62vh"><div id="bv0"></div><div style="align-self:center;font:400 8vh 'Black Han Sans';color:#ffd23f">VS</div><div id="bv1"></div></div><div id="bvf" style="text-align:center;font:400 3.4vh 'Black Han Sans';color:#cfc9e6;min-height:4vh"></div></div>`;
+  const Q = TB.balQs(s.seed, s.content), t = (API.now() - s.start) / 1000, r = Math.max(0, Math.min(TB.BALR - 1, Math.floor(t / TB.BALL))), off = t - r * TB.BALL, end = t >= TB.BALR * TB.BALL, rev = end || off >= TB.BALC;
+  const D = BALD && BALD.sid === s.id ? BALD : null, T = D && D.t && D.t[r], q = Q[r] || ['', ''];
+  $('#bvn').textContent = `⚖️ ${r + 1} / ${TB.BALR}`; $('#bvs').textContent = end ? '끝! 다수파가 점수를 얻어요' : rev ? (T ? '결과 공개!' : '집계 중…') : `고르는 중 · ${Math.ceil(TB.BALC - off)}초`;
+  [0, 1].forEach(k => { const el = $('#bv' + k), tot = T ? Math.max(1, T[0] + T[1]) : 1, pc = T ? Math.round(T[k] / tot * 100) : 0, win = T && (T[k] > T[1 - k] || T[0] === T[1]), col = k ? '#ff7a1a' : '#3d8bff';
+    const sig = [r, rev, T ? T.join(',') : '', q[k]].join('|'); if (el.dataset.sig === sig) return; el.dataset.sig = sig;
+    el.innerHTML = `<div style="height:100%;border-radius:3vh;background:${col};${rev && T && !win ? 'opacity:.4;' : ''}${rev && win ? 'box-shadow:0 0 0 .8vh #ffd23f,0 0 6vh #ffd23f88;' : ''}display:flex;flex-direction:column;justify-content:center;align-items:center;padding:3vh 2vw;position:relative;overflow:hidden;transition:opacity .4s">
+      ${rev && T ? `<div style="position:absolute;left:0;right:0;bottom:0;height:${pc}%;background:#ffffff2e;transition:height .8s"></div>` : ''}
+      <div style="font:800 3vh 'Gothic A1';opacity:.85">${k ? 'B' : 'A'}${rev && win ? ' 👑' : ''}</div><div style="font:400 clamp(28px,5.4vh,70px) 'Black Han Sans';color:#fff;text-align:center;line-height:1.25;position:relative">${E(q[k])}</div>
+      ${rev && T ? `<div style="font:400 6vh 'Black Han Sans';color:#fff;position:relative;margin-top:1vh">${T[k]}명 · ${pc}%</div>` : ''}</div>`; });
+  $('#bvf').textContent = !rev ? (D && D.r === r ? `🙋 지금까지 ${D.n}명이 골랐어요` : '폰에서 A나 B를 눌러요!') : T ? (T[0] === T[1] ? '반반 동점! 고른 사람 모두 +1점' : `다수파 ${T[0] > T[1] ? 'A' : 'B'}를 고른 사람 +1점!`) : '';
+}
 function luckLoop() { cancelAnimationFrame(LUCKRAF); const lp = () => { const cv = $('#lcv'); if (!cv || !S || !S.session) return; const s = S.session;
   if ((!LUCKD || LUCKD.sid !== s.id) && s.content && Array.isArray(s.content.luck) && s.content.luck.length) { const one = S.teams.length <= 1; LUCKD = { sid: s.id, plan: null, rolls: s.content.luck.map(q => ({ pid: q.pid, n: q.n, slot: q.slot, c: one ? TB.hcol(q.n) : ((S.teams.find(t => t.idx === q.t) || {}).color) })) }; }
   const plan = LUCKD && LUCKD.sid === s.id ? (LUCKD.plan = LUCKD.plan || TB.luckPlan(LUCKD.rolls, s.duration || 30)) : [];
@@ -185,7 +217,18 @@ const fsToggle = () => { try { if (document.fullscreenElement) document.exitFull
 $('#fsb').onclick = fsToggle; document.onkeydown = e => { if (e.key === 'f' || e.key === 'F') fsToggle(); };
 
 let DLAST = 0, DCH = '';
-async function refresh() { try { const st = await API.state(code); DLAST = Date.now(); if (st) { S = st; render(); } } catch (e) {} dConn(); }
+async function refresh() { try { const st = await API.state(code); DLAST = Date.now(); if (st) { S = st; render(); } } catch (e) {} dConn(); survD(); }
+/* 🏆 서바이벌 모드: 오른쪽 위에 남은 인원, 새로 탈락하면 크게 알리고, 최후의 1인이면 우승 화면 */
+let SURVD = null, survDAt = 0, survSeen = null;
+async function survD() { if (Date.now() - survDAt < 4000) return; survDAt = Date.now(); let v; try { v = await API.rpc('stg_survival_state', { p_code: code }); } catch (e) { return; } SURVD = v;
+  let b = $('#survd'); if (!v || !v.on) { if (b) b.hidden = true; return; }
+  if (!b) { b = document.createElement('div'); b.id = 'survd'; b.style.cssText = 'position:fixed;right:1.4vw;top:1.2vh;z-index:40;background:#ffd23f;color:#2a2000;font:400 3vh "Black Han Sans";padding:.6vh 1.4vw;border-radius:99px;box-shadow:0 .4vh 0 #0005'; document.body.appendChild(b); }
+  b.hidden = false; b.textContent = v.winner ? `🏆 최후의 1인: ${v.winner}` : `🏆 서바이벌 · 남은 ${v.left} / ${v.total}명`;
+  const sig = (v.out || []).map(o => o.pid).join(','); if (survSeen === null) { survSeen = sig; return; } if (sig === survSeen) return; survSeen = sig;
+  const top = (v.out || []).filter(o => o.ord === Math.max(...(v.out || []).map(q => q.ord))).map(o => o.n);
+  let o = $('#survo'); if (!o) { o = document.createElement('div'); o.id = 'survo'; o.style.cssText = 'position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#0b0920e6;text-align:center;cursor:pointer'; o.onclick = () => o.hidden = true; document.body.appendChild(o); }
+  o.hidden = false; o.innerHTML = v.winner ? `<div><div style="font-size:16vh">🏆</div><div style="font:400 8vh 'Black Han Sans';color:#ffd23f">최후의 1인!</div><div style="font:400 12vh 'Black Han Sans';color:#fff">${E(v.winner)}</div></div>` : top.length ? `<div><div style="font-size:12vh">💀</div><div style="font:400 6vh 'Black Han Sans';color:#ff5a5f">탈락!</div><div style="font:400 7vh 'Black Han Sans';color:#fff;max-width:80vw">${top.map(E).join(', ')}</div><div style="font:400 4vh 'Black Han Sans';color:#ffd23f;margin-top:2vh">남은 사람 ${v.left}명</div></div>` : '';
+  if (!o.innerHTML) o.hidden = true; else { try { fx.burst(1); } catch (e) {} setTimeout(() => { o.hidden = true; }, v.winner ? 15000 : 6000); } }
 /* 전광판은 문제가 있을 때만 작게 알려요 (평소엔 화면을 가리지 않게) */
 function dConn() { let b = $('#dconn'); if (!b) { b = document.createElement('div'); b.id = 'dconn'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:50;background:#ff5a5fee;color:#fff;font:700 16px sans-serif;padding:6px 14px;border-radius:999px'; document.body.appendChild(b); }
   const age = DLAST ? Math.round((Date.now() - DLAST) / 1000) : 99, rt = DCH === 'SUBSCRIBED';
@@ -198,6 +241,8 @@ else {
     live: p => { if (!S || !S.session || p.sid !== S.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(code); return; } const o = live[p.pid] || {}; live[p.pid] = { t: R.t, s: Math.max(-1e5, Math.min(1e5, +p.s || 0)), n: R.n, f: p.f && typeof p.f === 'object' ? p.f : (p.fin ? o.f : null), fin: p.fin ? 1 : 0 }; },
     star: p => { star = p; star.at = Date.now(); },
     lk: p => { if (S && S.session && p.sid === S.session.id && p.pid) TB.luckKick(p.sid, p.pid, +p.t); }, // 핀볼: 학생이 톡톡 친 공을 전광판에서도 튀게
+    vs: p => { if (p && Array.isArray(p.t)) BALD = p; },
+    gun: p => { if (p && Array.isArray(p.P)) GUND = p; },
     luck: p => { if (p && Array.isArray(p.rolls)) { if (!LUCKD || LUCKD.sid !== p.sid) LUCKD = { sid: p.sid, plan: null, rolls: p.rolls }; } },
     spy: p => { if (Array.isArray(p.pids)) galSet(p.pids); }, // 갤러리에 띄울 학생 목록
     mirror: p => { try { if (GALD.on) galFrame(p); } catch (e) {} }
@@ -418,6 +463,9 @@ function tick() {
   gl.textContent = Math.max(0, left / 1000).toFixed(0) + '초'; gl.style.color = left < 5000 ? 'var(--red)' : ''; if ((TB.byId(s.game) || {}).hideTime) { gl.textContent = '?'; gl.style.color = ''; }
   $('#gs').textContent = s.submitted;
   const st0 = S.stage || {}, g1 = TB.byId(s.game);
+  if (g1.id === 'vs') { balView(gv, s); return; }
+  if (g1.id === 'gun') { gunView(gv, s); return; }
+  if (g1.id === 'swap') { swapView(gv, s); return; }
   if (g1.id === 'luck') { if (!$('#lcv')) { gv.innerHTML = `<canvas id="lcv" style="width:100%;height:calc(100vh - 170px);display:block;border-radius:18px"></canvas>`; luckLoop(); } return; }
   if (g1.id === 'run') { if (!$('#rcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(22vw,300px);gap:14px;height:calc(100vh - 170px)"><div style="position:relative"><canvas id="rcv" style="width:100%;height:100%;display:block;border-radius:18px;background:#1b1535"></canvas></div><div class="pnl" id="rrk" style="overflow:hidden"></div></div>`; runLoop(); } return; }
   if (!g1.team && (st0.race || g1.id === 'kart')) { if (!$('#rc')) { gv.innerHTML = `<div style="font:400 30px 'Black Han Sans';color:#ffd23f;margin-bottom:8px;text-align:center">${g1.id === 'kart' ? '🏎 각자 자기 코스를 혼자 달려요 · 지금 몇 m까지 왔는지 (빨리 골인할수록 높은 기록)' : S.teams.length === 1 ? '🏁 TOP 5 레이스' : '🏁 모둠 레이스'}</div><canvas id="rc"></canvas>`; raceLoop(raceRows); } return; }

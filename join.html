@@ -6,7 +6,7 @@
 <title>참가하기 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612071540">
+<link rel="stylesheet" href="style.css?v=202612071700">
 <style>
 .howto{background:#ffffff0d;border-radius:14px;padding:12px 14px;line-height:1.6;font-weight:700;max-width:30em;margin:0 auto 6px;text-align:center}
 body.calm *{animation:none!important;transition:none!important}
@@ -94,10 +94,10 @@ body{min-height:100dvh;display:flex;flex-direction:column}
 <div class="pz" id="pz" hidden>잠시 멈춤<br><span style="font:600 16px 'Gothic A1';color:#fff">선생님이 다시 시작할 때까지 기다려 주세요</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612071540"></script>
-<script src="games.js?v=202612071540"></script>
-<script src="api.js?v=202612071540"></script>
-<script src="fit.js?v=202612071540"></script>
+<script src="config.js?v=202612071700"></script>
+<script src="games.js?v=202612071700"></script>
+<script src="api.js?v=202612071700"></script>
+<script src="fit.js?v=202612071700"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc, LS = API.LS;
@@ -115,8 +115,17 @@ function setConn() {
   nb.hidden = net || !lastOK; nb.textContent = '⛔ 인터넷이 끊겼어요. 와이파이·데이터를 확인해 주세요. 다시 연결되면 자동으로 이어지고, 낸 기록도 그때 보내요.';
 }
 let lastOK = 0;
+/* 🏆 서바이벌 모드 현황 (5초마다): 탈락했으면 게임 대신 응원 화면 */
+let SURV = null, survAt = 0;
+const isOut = () => !!(SURV && SURV.on && me && (SURV.out || []).some(o => o.pid === me.pid));
+async function survFetch(force) { if (!force && Date.now() - survAt < 5000) return; survAt = Date.now(); try { SURV = await API.rpc('stg_survival_state', { p_code: code }); } catch (e) {} survBadge(); }
+function survBadge() { let b = $('#survb'); if (!SURV || !SURV.on) { if (b) b.hidden = true; return; } if (!b) { b = document.createElement('div'); b.id = 'survb'; b.style.cssText = 'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:60;padding:4px 14px;border-radius:99px;font:800 14px "Gothic A1",sans-serif;box-shadow:0 2px 0 #0004;pointer-events:none'; document.body.appendChild(b); }
+  b.hidden = false; const out = isOut(), win = SURV.winner && me && SURV.winner === me.nick;
+  b.style.background = win ? '#ffd23f' : out ? '#ff5a5f' : '#2fd18b'; b.style.color = win ? '#2a2000' : '#fff'; b.textContent = win ? '🏆 최후의 1인! 우승!' : out ? `💀 탈락 · 남은 ${SURV.left}명 응원 중` : `🏆 서바이벌 · 남은 ${SURV.left}명`; }
 async function refresh() {
-  try { const st = await API.state(code); lastOK = Date.now(); if (!st) { show('s-code'); $('#ce').textContent = '참가 코드를 찾을 수 없어요'; return; } S = st; onState(); } catch (e) { } finally { setConn(); }
+  try { const st = await API.state(code); lastOK = Date.now(); if (!st) { show('s-code'); $('#ce').textContent = '참가 코드를 찾을 수 없어요'; return; } S = st;
+    { const ss = S.session; if (ss && ss.game === 'swap' && ss.content && ss.content.swap) TB.SWAP = { sid: ss.id, v: ss.content.swap }; TB.MYTEAM = me ? me.team : null; }
+    await survFetch(S.session && S.session.status === 'confirmed'); onState(); } catch (e) { } finally { setConn(); }
 }
 /* ---------- 마지막 화면: 오늘 참여한 게임에 피드백 남기기 ----------
    내가 기록을 낸 게임만 보여 줘요. 별점·태그·한마디(300자) 중 하나만 있어도 보낼 수 있고, 다시 보내면 고쳐져요.
@@ -160,7 +169,7 @@ async function start() {
   if (code.length !== 6) { show('s-code'); return; }
   history.replaceState(null, '', '?c=' + code);
   try { opts = (await API.rpc('stg_opts', { p_code: code })) || {}; } catch (e) {}
-  ch = API.channel(code, { luck: p => { if (p && Array.isArray(p.rolls)) TB.LUCK = p; }, runs: p => { TB.RUNO = p; TB.RUNO.rcv = Date.now(); TB.MYPID = me && me.pid; }, spy: p => { SPYME = !!(me && Array.isArray(p.pids) && p.pids.includes(me.pid)); }, ping: () => refresh(), star: p => { if (!run || !me) return; if (p.units) { const k = unitKey(), u = p.units.find(u => String(u.k) === String(k)); if (u) run.host({ name: u.name, color: u.color, n: u.n }); } else if (p.cnt) run.host(p.cnt[me.team]); } }, s => { chOK = s === 'SUBSCRIBED'; setConn(); if (chOK) refresh(); });
+  ch = API.channel(code, { luck: p => { if (p && Array.isArray(p.rolls)) TB.LUCK = p; }, gun: p => { if (p && p.L) TB.GUNS = p; }, vs: p => { if (p && Array.isArray(p.t)) TB.BALT = p; }, runs: p => { TB.RUNO = p; TB.RUNO.rcv = Date.now(); TB.MYPID = me && me.pid; }, spy: p => { SPYME = !!(me && Array.isArray(p.pids) && p.pids.includes(me.pid)); }, ping: () => refresh(), star: p => { if (!run || !me) return; if (p.units) { const k = unitKey(), u = p.units.find(u => String(u.k) === String(k)); if (u) run.host({ name: u.name, color: u.color, n: u.n }); } else if (p.cnt) run.host(p.cnt[me.team]); } }, s => { chOK = s === 'SUBSCRIBED'; setConn(); if (chOK) refresh(); });
   await loadMe(); await refresh();
   /* 상태 조회 간격을 상황에 맞춰 조절해요 (서버 부하 줄이기)
      · 실시간 연결이 정상: 5초 (시작 신호는 실시간으로 바로 와요, 조회는 놓쳤을 때 대비)
@@ -413,6 +422,7 @@ let cdTimer = null;
 function begin(s) {
   stopRun(); stopPrac(); clearInterval(cdTimer); runSid = s.id; resShown = null; liveFlag = ''; liveDirty = false;
   const g = TB.byId(s.game); if (!g) return;
+  if (isOut()) { show('s-game'); $('#stage').innerHTML = `<div class="ar"><div style="font-size:72px">💀</div><h2>서바이벌 탈락</h2><p class="msg" style="font-size:18px">이번 게임은 구경하며 친구들을 응원해 주세요!<br>남은 사람 <b style="color:#ffd23f">${SURV.left}명</b></p>${TB.NEED[g.id] && TB.NEED[g.id].tv ? '<p class="msg">📺 큰 화면을 보세요</p>' : ''}</div>`; return; }
   $('#cn').textContent = g.n; $('#cd2').innerHTML = TB.md(g.d); const nd = (TB.NEED || {})[g.id] || {};
   $('#cd3').textContent = [nd.p ? `${nd.p} 게임이에요. 센서·마이크가 꺼져 있거나 안 되면 ${nd.alt}할 수 있어요.` : '', nd.tv ? '📺 큰 화면(전광판)을 같이 보세요.' : '', `⏱ ${s.duration}초 · 위쪽에 남은 시간과 내 점수가 보여요.`].filter(Boolean).join(' '); show('s-count');
   const tick = () => {
@@ -432,10 +442,10 @@ function play(g, s) {
   lockPage(true);
   TB.MYPID = me && me.pid; if (!TB.LUCK || TB.LUCK.sid !== s.id) TB.LUCK = null;
   run = TB.run(g, $('#ar'), $('#hT'), $('#hS'), {
-    seed: s.seed, lv: s.difficulty, dur: s.duration, maxMs, content: s.content,
+    seed: s.seed, lv: s.difficulty, dur: s.duration, maxMs, content: s.content, sid, pick: k => API.rpc('stg_bal_pick', { p_token: tok, p_session: sid, p_choice: k }),
     paused: () => !!(cur() && cur().id === sid && cur().status === 'paused'),
     live: v => { liveVal = v; }, flag: f => { liveFlag = f; liveDirty = true; }, t0: s.start, now: () => API.now(),
-    send: p => { if (!ch || !me) return; if (p && p.lk != null) { ch.send('lk', { sid, pid: me.pid, t: p.lk }); return; } ch.send('tilt', { sid, pid: me.pid, team: me.team, x: p.x, y: p.y }); },
+    send: p => { if (!ch || !me) return; if (p && p.lk != null) { ch.send('lk', { sid, pid: me.pid, t: p.lk }); return; } ch.send('tilt', { sid, pid: me.pid, team: me.team, x: p.x, y: p.y, f: p.f ? 1 : 0 }); },
     done: (score, label) => {
       run = null; lockPage(!!prac); LS.set(doneKey(sid), 1); LS.set('stg_res_' + sid, { s: score, l: label, ok: false });
       LS.set('stg_pending', { sid, s: score, l: label }); flushPending();
