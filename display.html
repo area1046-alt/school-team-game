@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612081200">
+<link rel="stylesheet" href="style.css?v=202612081215">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -111,11 +111,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612081200"></script>
-<script src="games.js?v=202612081200"></script>
-<script src="bgm.js?v=202612081200"></script>
-<script src="api.js?v=202612081200"></script>
-<script src="fit.js?v=202612081200"></script>
+<script src="config.js?v=202612081215"></script>
+<script src="games.js?v=202612081215"></script>
+<script src="bgm.js?v=202612081215"></script>
+<script src="api.js?v=202612081215"></script>
+<script src="fit.js?v=202612081215"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -161,7 +161,7 @@ function raceDraw(rows, o) {
 }
 /* 우리반 달리기: 폰이 보낸 위치·속도와 서버 시계로 모두의 위치를 계산해 그려요 */
 const RUNV = { raf: 0, pos: {}, yp: {}, cam: { pack: 30 }, seed: 0, rc: null, rk: 0 };
-const GUNV = { p: {}, t: 0 };
+const GUNV = { buf: [], off: null };
 let LUCKD = null, LUCKRAF = 0, BALD = null, GUND = null, GUNRAF = 0, HUED = { sid: null, list: [], fix: {} }, HUEPG = 0, HUEPGAT = 0;
 /* 🎨 색깔 찾기 전광판: 위 = 목표 색·남은 시간·정답자 수·TOP 5, 아래 = 제출한 학생 모두의 사진(학생마다 최근 1장).
    페이지 넘김 없이 한 화면에: 제출자가 늘면 칸을 나눠 모든 카드를 같은 크기로 다시 배치해요(최대 34명 기준).
@@ -209,13 +209,18 @@ function hueView(gv, s) {
 function gunView(gv, s) {
   if (!$('#gcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(20vw,280px);gap:12px;flex:1 1 0;min-height:0"><canvas id="gcv" style="width:100%;height:100%;display:block;border-radius:18px"></canvas><div style="display:flex;flex-direction:column;gap:10px"><div id="gal2" style="font:400 4.4vh 'Black Han Sans';color:#ffd23f;text-align:center"></div><div id="gfd" style="display:flex;flex-direction:column;gap:6px;font:800 2.1vh 'Gothic A1'"></div></div></div>`;
     cancelAnimationFrame(GUNRAF); const C = TB.gunMap(s.seed); const lp = () => { const cv = $('#gcv'); if (!cv) return; const D = GUND && S && S.session && GUND.sid === S.session.id ? GUND : null;
-      /* 부드럽게: 진행자 화면이 0.1초마다 보내는 위치 사이를 이어서 그려요 (사람은 목표 위치로 빠르게 따라가고, 총알은 날아가던 방향으로 계속 움직여요) */
-      const now = performance.now(), fdt = Math.min(.1, (now - (GUNV.t || now)) / 1000); GUNV.t = now; let PP = [], BB = [];
-      if (D) { const age = Math.min(.15, (now - (D.at || now)) / 1000), seen = {};
-        PP = D.P.map(p => { const o = GUNV.p[p.k], a = 1 - Math.exp(-fdt * 18); seen[p.k] = 1; if (!o || Math.hypot(o.x - p.x, o.y - p.y) > 160) { GUNV.p[p.k] = { x: p.x, y: p.y }; return p; } o.x += (p.x - o.x) * a; o.y += (p.y - o.y) * a; return Object.assign({}, p, { x: o.x, y: o.y }); });
-        Object.keys(GUNV.p).forEach(k => { if (!seen[k]) delete GUNV.p[k]; });
-        BB = (D.B || []).map(b => [b[0] + Math.cos(b[2]) * TB.GUN.BS * age, b[1] + Math.sin(b[2]) * TB.GUN.BS * age, b[2]]).filter(b => b[0] > 0 && b[0] < TB.GUN.W && b[1] > 0 && b[1] < TB.GUN.H); }
-      TB.gunDraw(cv, { sid: s.id, C, P: PP, B: BB }, null);
+      /* 끊김 없이: 진행자 화면이 보낸 위치들을 0.15초 늦게, 두 위치 사이를 이어서 그려요 (네트워크가 들쭉날쭉해도 일정한 속도로 보여요).
+         총알은 날아가는 방향으로 이어 그리고, 건물에 닿으면 그 자리에서 사라져요 */
+      let PP = [], BB = [];
+      const bf = D ? GUNV.buf.filter(q => q.sid === s.id) : [];
+      if (bf.length) { const rt = performance.timeOrigin + performance.now() - (GUNV.off || 0) - Math.min(400, 125 + (GUNV.jit || 60)); let A = bf[0], B2 = bf[0]; // 들쭉날쭉한 만큼 조금 더 늦게 그려서 멈칫하지 않게
+        for (let i = 0; i < bf.length; i++) { if (bf[i].st <= rt) A = bf[i]; if (bf[i].st >= rt) { B2 = bf[i]; break; } B2 = bf[i]; }
+        if (rt > B2.st && bf.length > 1) { A = bf[bf.length - 2]; B2 = bf[bf.length - 1]; } // 다음 위치가 아직 안 왔으면 마지막 움직임대로 조금 더 이어 가요
+        const span = B2.st - A.st, f = span > 0 ? Math.max(0, Math.min(1.5, (rt - A.st) / span)) : 1, ma = {}; A.P.forEach(p => ma[p.k] = p);
+        PP = B2.P.map(p => { const o = ma[p.k]; if (!o || Math.hypot(o.x - p.x, o.y - p.y) > 160) return p; const dd = Math.atan2(Math.sin(p.d - o.d), Math.cos(p.d - o.d)); return Object.assign({}, p, { x: o.x + (p.x - o.x) * f, y: o.y + (p.y - o.y) * f, d: o.d + dd * f, l: f < .5 ? o.l : p.l }); });
+        const age = Math.max(0, Math.min(.12, (rt - A.st) / 1000)), inC = (bx, by) => C.some(q => bx > q.x && bx < q.x + q.w && by > q.y && by < q.y + q.h);
+        BB = (A.B || []).map(b => [b[0] + Math.cos(b[2]) * TB.GUN.BS * age, b[1] + Math.sin(b[2]) * TB.GUN.BS * age, b[2]]).filter(b => b[0] > 0 && b[0] < TB.GUN.W && b[1] > 0 && b[1] < TB.GUN.H && !inC(b[0], b[1])); }
+      TB.gunDraw(cv, { sid: s.id, C, P: PP, B: BB, raw: 1 }, null);
       if (D) { const al = (D.P || []).filter(p => p.l > 0).length; $('#gal2').textContent = `생존 ${al} / ${(D.P || []).length}`; const f = (D.F || []).join('|'); const fd = $('#gfd'); if (fd.dataset.f !== f) { fd.dataset.f = f; fd.innerHTML = (D.F || []).map(t => `<div style="background:#ffffff12;border-radius:10px;padding:6px 10px">${E(t)}</div>`).join(''); } }
       GUNRAF = requestAnimationFrame(lp); }; lp(); } }
 /* 🔀 점수 바꾸기: 누적 순위표 → 체인지! 룰렛 → 바뀐 줄 강조 */
@@ -297,7 +302,7 @@ else {
     star: p => { star = p; star.at = Date.now(); },
     lk: p => { if (S && S.session && p.sid === S.session.id && p.pid) TB.luckKick(p.sid, p.pid, +p.t); }, // 핀볼: 학생이 톡톡 친 공을 전광판에서도 튀게
     vs: p => { if (p && Array.isArray(p.t)) BALD = p; },
-    gun: p => { if (p && Array.isArray(p.P)) { p.at = performance.now(); GUND = p; } },
+    gun: p => { if (p && Array.isArray(p.P)) { const rc = performance.timeOrigin + performance.now(), st = +p.t || rc; p.st = st; if (!GUND || GUND.sid !== p.sid) GUNV.buf = []; GUNV.buf.push(p); GUNV.buf.sort((a, b) => a.st - b.st); if (GUNV.buf.length > 12) GUNV.buf.shift(); const o = rc - st; GUNV.off = GUNV.off == null || o < GUNV.off ? o : GUNV.off + (o - GUNV.off) * .02; GUNV.jit = Math.max(o - GUNV.off, (GUNV.jit || 60) * .995); if (!GUND || GUND.sid !== p.sid || st >= (GUND.st || 0)) GUND = p; } },
     hsnap: p => { if (!S || !S.session || p.sid !== S.session.id || !/^(playing|paused)$/.test(S.session.status) || !p.pid || typeof p.img !== 'string' || p.img.length > 30000 || !/^data:image\/jpeg;base64,/.test(p.img)) return; if (HUED.sid !== p.sid) HUED = { sid: p.sid, list: [], fix: {} }; HUED.list.unshift({ pid: p.pid, n: p.n || '?', ok: p.ok ? 1 : 0, sec: +p.sec || 0, img: p.img, at: Date.now() }); HUED.list = HUED.list.slice(0, 120); },
     hfix: p => { if (HUED.sid === p.sid && p.pid) HUED.fix[p.pid] = { ok: !!p.ok, sec: +p.sec || 0 }; },
     luck: p => { if (p && Array.isArray(p.rolls)) { if (!LUCKD || LUCKD.sid !== p.sid) LUCKD = { sid: p.sid, plan: null, rolls: p.rolls }; } },
