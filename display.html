@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612080955">
+<link rel="stylesheet" href="style.css?v=202612081125">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -106,11 +106,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612080955"></script>
-<script src="games.js?v=202612080955"></script>
-<script src="bgm.js?v=202612080955"></script>
-<script src="api.js?v=202612080955"></script>
-<script src="fit.js?v=202612080955"></script>
+<script src="config.js?v=202612081125"></script>
+<script src="games.js?v=202612081125"></script>
+<script src="bgm.js?v=202612081125"></script>
+<script src="api.js?v=202612081125"></script>
+<script src="fit.js?v=202612081125"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -156,7 +156,25 @@ function raceDraw(rows, o) {
 }
 /* 우리반 달리기: 폰이 보낸 위치·속도와 서버 시계로 모두의 위치를 계산해 그려요 */
 const RUNV = { raf: 0, pos: {}, yp: {}, cam: { pack: 30 }, seed: 0, rc: null, rk: 0 };
-let LUCKD = null, LUCKRAF = 0, BALD = null, GUND = null, GUNRAF = 0;
+let LUCKD = null, LUCKRAF = 0, BALD = null, GUND = null, GUNRAF = 0, HUED = { sid: null, list: [], fix: {} }, HUEPG = 0, HUEPGAT = 0;
+/* 🎨 색깔 찾기: 위쪽 = 목표 색·남은 시간·정답자 수·TOP 5, 아래 = 학생 사진 카드(최근 것 먼저, 12장씩 6초마다 다음 장). 사진은 이 화면 메모리에만, 다른 게임이 시작되면 지워요 */
+function hueView(gv, s) { if (HUED.sid && HUED.sid !== s.id) { HUED = { sid: null, list: [], fix: {} }; HUEPG = 0; HUEPGAT = 0; }
+  const T = TB.hueTarget(s.seed), left = Math.max(0, (s.end - API.now()) / 1000), list = HUED.sid === s.id ? HUED.list : [];
+  const okOf = q => { const f = HUED.fix[q.pid]; return f ? f.ok : q.ok; }, best = {};
+  list.forEach(q => { if (okOf(q)) { const sec = HUED.fix[q.pid] && HUED.fix[q.pid].ok ? (HUED.fix[q.pid].sec || q.sec) : q.sec; if (!best[q.pid] || sec < best[q.pid].sec) best[q.pid] = { n: q.n, sec }; } });
+  Object.keys(HUED.fix).forEach(pid => { if (!HUED.fix[pid].ok) delete best[pid]; });
+  const top = Object.values(best).sort((a, b) => a.sec - b.sec), per = 12, pages = Math.max(1, Math.ceil(list.length / per));
+  if (!HUEPGAT) HUEPGAT = Date.now(); else if (Date.now() - HUEPGAT > 6000) { HUEPGAT = Date.now(); HUEPG = (HUEPG + 1) % pages; } if (HUEPG >= pages) HUEPG = 0;
+  const sig = [s.id, Math.ceil(left), list.length, JSON.stringify(HUED.fix), HUEPG].join('|'); if (gv.dataset.hue === sig) return; gv.dataset.hue = sig;
+  const cards = list.slice(HUEPG * per, HUEPG * per + per).map(q => { const ok = okOf(q), fx = HUED.fix[q.pid];
+    return `<div style="background:#ffffff0f;border-radius:1.4vh;padding:.8vh;display:flex;flex-direction:column;gap:.5vh;min-height:0;border:3px solid ${ok ? '#2fd18b' : '#ff5a5f'}"><img src="${q.img}" alt="${E(q.n)} 사진" style="width:100%;flex:1;min-height:0;object-fit:cover;border-radius:1vh"><div style="font:800 2vh 'Gothic A1';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${E(q.n)}</div><div style="font:800 1.8vh 'Gothic A1';color:${ok ? '#2fd18b' : '#ff8a8e'}">${ok ? '✅ 정답' : '🔁 다시 촬영'} · ${q.sec.toFixed(1)}초${fx ? ' ✏️' : ''}</div></div>`; }).join('');
+  gv.innerHTML = `<div style="display:flex;flex-direction:column;gap:1.6vh;height:calc(100vh - 170px)">
+    <div style="flex:none;display:grid;grid-template-columns:auto 1fr auto;gap:2vw;align-items:center;background:#ffffff0a;border-radius:2vh;padding:1.4vh 2vw">
+      <div style="display:flex;align-items:center;gap:1.4vw"><div style="width:11vh;height:11vh;border-radius:2vh;background:${T.css};box-shadow:0 0 0 .6vh #fff,0 0 0 1.1vh #0007"></div><div><div style="font:800 2.2vh 'Gothic A1';color:#a59fba">목표 색</div><div style="font:400 6vh/1 'Black Han Sans';color:#fff">${T.name}</div><div style="font:800 1.8vh 'Gothic A1';color:#ffd23f;margin-top:.6vh">💡 아이디어 제공: 최진헌</div></div></div>
+      <div style="display:flex;gap:1vw;flex-wrap:wrap;justify-content:center">${top.slice(0, 5).map((q, i) => `<div style="background:${i === 0 ? '#ffd23f' : '#ffffff14'};color:${i === 0 ? '#2a2000' : '#fff'};border-radius:1.4vh;padding:.8vh 1.2vw;font:400 2.8vh 'Black Han Sans'">${['🥇', '🥈', '🥉', '4', '5'][i]} ${E(q.n)} <span style="font-size:2.2vh">${q.sec.toFixed(1)}초</span></div>`).join('') || '<div style="font:400 3vh Black Han Sans;color:#a59fba">첫 정답자를 기다려요!</div>'}</div>
+      <div style="text-align:right"><div style="font:400 6vh/1 'Black Han Sans';color:${left <= 10 ? '#ff5a5f' : '#fff'}">${Math.ceil(left)}초</div><div style="font:800 2.2vh 'Gothic A1'">정답 <b style="color:#2fd18b">${top.length}</b> / ${(S.players || 0)}명</div></div></div>
+    <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1.2vh;overflow:hidden">${cards || '<div style="grid-column:1/-1;text-align:center;font:400 3.4vh Black Han Sans;color:#a59fba;margin-top:6vh">📸 학생들이 찍은 물건 사진이 여기에 나와요 · 물건만 화면에 담아 주세요</div>'}</div>
+    ${pages > 1 ? `<div style="flex:none;text-align:center;font:800 2vh 'Gothic A1';color:#a59fba">사진 ${HUEPG + 1} / ${pages}쪽 (6초마다 넘어가요)</div>` : ''}</div>`; }
 /* 🔫 딱총 서바이벌 경기장 */
 function gunView(gv, s) {
   if (!$('#gcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(20vw,280px);gap:12px;height:calc(100vh - 170px)"><canvas id="gcv" style="width:100%;height:100%;display:block;border-radius:18px"></canvas><div style="display:flex;flex-direction:column;gap:10px"><div id="gal2" style="font:400 4.4vh 'Black Han Sans';color:#ffd23f;text-align:center"></div><div id="gfd" style="display:flex;flex-direction:column;gap:6px;font:800 2.1vh 'Gothic A1'"></div></div></div>`;
@@ -243,6 +261,8 @@ else {
     lk: p => { if (S && S.session && p.sid === S.session.id && p.pid) TB.luckKick(p.sid, p.pid, +p.t); }, // 핀볼: 학생이 톡톡 친 공을 전광판에서도 튀게
     vs: p => { if (p && Array.isArray(p.t)) BALD = p; },
     gun: p => { if (p && Array.isArray(p.P)) GUND = p; },
+    hsnap: p => { if (!S || !S.session || p.sid !== S.session.id || !p.pid || typeof p.img !== 'string' || p.img.length > 30000 || !/^data:image\/jpeg;base64,/.test(p.img)) return; if (HUED.sid !== p.sid) HUED = { sid: p.sid, list: [], fix: {} }; HUED.list.unshift({ pid: p.pid, n: p.n || '?', ok: p.ok ? 1 : 0, sec: +p.sec || 0, img: p.img, at: Date.now() }); HUED.list = HUED.list.slice(0, 120); },
+    hfix: p => { if (HUED.sid === p.sid && p.pid) HUED.fix[p.pid] = { ok: !!p.ok, sec: +p.sec || 0 }; },
     luck: p => { if (p && Array.isArray(p.rolls)) { if (!LUCKD || LUCKD.sid !== p.sid) LUCKD = { sid: p.sid, plan: null, rolls: p.rolls }; } },
     spy: p => { if (Array.isArray(p.pids)) galSet(p.pids); }, // 갤러리에 띄울 학생 목록
     mirror: p => { try { if (GALD.on) galFrame(p); } catch (e) {} }
@@ -317,7 +337,7 @@ function joinedNames() { const el = $('#jn'); if (!el) return; if (Date.now() - 
   el.innerHTML = L.length ? `<div class="jnh">👥 들어온 친구 <b>${L.length}</b>명</div><div class="jnl">${(one ? [{ idx: S.teams[0] ? S.teams[0].idx : 0, color: '#ffd23f', name: '' }] : S.teams).map(t => { const M = L.filter(p => one || p.t === t.idx).sort((a, b) => a.n.localeCompare(b.n)); return M.length ? `<div class="jng">${one ? '' : `<b style="color:${E(t.color)}">${E(t.name)}</b>`}${M.map(p => `<span style="border-color:${E(one ? hcol(p.n) : t.color)}">${E(p.n)}</span>`).join('')}</div>` : ''; }).join('')}</div>` : '<div class="jnh">아직 아무도 들어오지 않았어요 · QR을 찍어 들어와요</div>'; }
 function intro(st) {
   const g = TB.byId(st.game) || TB.G[0], col = TB.COLS[TB.G.indexOf(g) % 12];
-  $('#m').innerHTML = `<div class="ilay"><div style="display:grid;place-items:center;gap:18px;text-align:center"><div class="gc" style="--gc:${col};min-height:0;width:130px;height:130px;place-items:center;justify-content:center;align-items:center"><div class="ic" style="width:90px;height:90px">${TB.icon(g.icon, col).replace('width="28" height="28"', 'width="60" height="60"')}</div></div><div class="gtitle">${E(g.n)}</div><p class="gd2">${TB.md(g.d)}</p><p class="msg" style="font-size:22px">${E(g.cat)} · ${g.team ? '모둠 협동전' : S.teams.length === 1 ? '전원 동시 참여 · 개인 순위' : '전원 동시 참여 · 모둠 평균'}</p></div><div class="qrbox"><div id="qr"></div><div class="code">${E(code)}</div><div class="u">QR을 찍고 들어오세요 · 참가 <b id="pc" style="color:var(--yel)">${S.players}</b>명</div></div></div>`;
+  $('#m').innerHTML = `<div class="ilay"><div style="display:grid;place-items:center;gap:18px;text-align:center"><div class="gc" style="--gc:${col};min-height:0;width:130px;height:130px;place-items:center;justify-content:center;align-items:center"><div class="ic" style="width:90px;height:90px">${TB.icon(g.icon, col).replace('width="28" height="28"', 'width="60" height="60"')}</div></div><div class="gtitle">${E(g.n)}</div>${g.credit ? `<div style="font:800 22px 'Gothic A1';color:#ffd23f">💡 ${E(g.credit)}</div>` : ''}<p class="gd2">${TB.md(g.d)}</p><p class="msg" style="font-size:22px">${E(g.cat)} · ${g.team ? '모둠 협동전' : S.teams.length === 1 ? '전원 동시 참여 · 개인 순위' : '전원 동시 참여 · 모둠 평균'}</p></div><div class="qrbox"><div id="qr"></div><div class="code">${E(code)}</div><div class="u">QR을 찍고 들어오세요 · 참가 <b id="pc" style="color:var(--yel)">${S.players}</b>명</div></div></div>`;
   drawQR($('#qr'), 300); $('#m').insertAdjacentHTML('beforeend', '<div id="jn" class="jn"></div>'); joinedNames();
 }
 function groups(st) {
@@ -327,7 +347,7 @@ function groups(st) {
 }
 function practice(st) {
   const g = TB.byId(st.game) || TB.G[0], col = TB.COLS[TB.G.indexOf(g) % 12];
-  $('#m').innerHTML = `<div class="ilay"><div style="display:grid;place-items:center;gap:16px;text-align:center"><div class="huge" style="font-size:clamp(40px,5vw,72px);color:#2fd18b">연습 시간!</div><div class="gtitle">${E(g.n)}</div><p class="gd2">${TB.md(g.d)}</p><p class="gd2" style="font-size:clamp(22px,2.2vw,32px)">폰에서 <mark>연습하기</mark>를 눌러 보세요 · 최대 <mark>3번</mark>! 연습 점수는 기록되지 않아요</p></div><div class="qrbox"><div id="qr"></div><div class="code">${E(code)}</div><div class="u">QR을 찍고 들어오세요 · 참가 <b id="pc" style="color:var(--yel)">${S.players}</b>명</div></div></div>`;
+  $('#m').innerHTML = `<div class="ilay"><div style="display:grid;place-items:center;gap:16px;text-align:center"><div class="huge" style="font-size:clamp(40px,5vw,72px);color:#2fd18b">연습 시간!</div><div class="gtitle">${E(g.n)}</div>${g.credit ? `<div style="font:800 22px 'Gothic A1';color:#ffd23f">💡 ${E(g.credit)}</div>` : ''}<p class="gd2">${TB.md(g.d)}</p><p class="gd2" style="font-size:clamp(22px,2.2vw,32px)">폰에서 <mark>연습하기</mark>를 눌러 보세요 · 최대 <mark>3번</mark>! 연습 점수는 기록되지 않아요</p></div><div class="qrbox"><div id="qr"></div><div class="code">${E(code)}</div><div class="u">QR을 찍고 들어오세요 · 참가 <b id="pc" style="color:var(--yel)">${S.players}</b>명</div></div></div>`;
   drawQR($('#qr'), 280);
 }
 /* 순서 정하기: 달리기 · 핀볼 (전광판에서 실행, 결과는 진행자에게 전송) */
@@ -465,6 +485,7 @@ function tick() {
   const st0 = S.stage || {}, g1 = TB.byId(s.game);
   if (g1.id === 'vs') { balView(gv, s); return; }
   if (g1.id === 'gun') { gunView(gv, s); return; }
+  if (g1.id === 'hue') { hueView(gv, s); return; }
   if (g1.id === 'swap') { swapView(gv, s); return; }
   if (g1.id === 'luck') { if (!$('#lcv')) { gv.innerHTML = `<canvas id="lcv" style="width:100%;height:calc(100vh - 170px);display:block;border-radius:18px"></canvas>`; luckLoop(); } return; }
   if (g1.id === 'run') { if (!$('#rcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(22vw,300px);gap:14px;height:calc(100vh - 170px)"><div style="position:relative"><canvas id="rcv" style="width:100%;height:100%;display:block;border-radius:18px;background:#1b1535"></canvas></div><div class="pnl" id="rrk" style="overflow:hidden"></div></div>`; runLoop(); } return; }
