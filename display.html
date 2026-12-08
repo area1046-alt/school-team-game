@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612081230">
+<link rel="stylesheet" href="style.css?v=202612081430">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -111,11 +111,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612081230"></script>
-<script src="games.js?v=202612081230"></script>
-<script src="bgm.js?v=202612081230"></script>
-<script src="api.js?v=202612081230"></script>
-<script src="fit.js?v=202612081230"></script>
+<script src="config.js?v=202612081430"></script>
+<script src="games.js?v=202612081430"></script>
+<script src="bgm.js?v=202612081430"></script>
+<script src="api.js?v=202612081430"></script>
+<script src="fit.js?v=202612081430"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -225,13 +225,13 @@ function gunView(gv, s) {
       GUNRAF = requestAnimationFrame(lp); }; lp(); } }
 /* 🔀 점수 바꾸기: 누적 순위표 → 체인지! 룰렛 → 바뀐 줄 강조 */
 function swapView(gv, s) {
-  const sw = s.content && s.content.swap, KIND = { top_bottom: '1등 ↔ 꼴등 맞바꾸기!', pair: '무작위 두 명 맞바꾸기!', rotate: '모두 한 칸씩 밀기!' }, multi = (S.teams || []).length > 1;
+  const sw = s.content && s.content.swap, KIND = { top_bottom: '1등 ↔ 꼴등 맞바꾸기!', pair: '무작위 두 명 맞바꾸기!', rotate: '모두 한 칸씩 밀기! (꼴등이 1등 점수)', rotate_up: '모두 한 칸씩 올리기! (1등이 꼴등 점수)', reverse: '순위 통째로 뒤집기!', shuffle: '모두 무작위로 섞기!', top_mid: '1등 ↔ 중간 등수 맞바꾸기!', top3: '상위 3등끼리 섞기!', bottom3: '하위 3등끼리 섞기!', halves: '위 절반 ↔ 아래 절반 맞바꾸기!' }, multi = (S.teams || []).length > 1;
   const sig = sw ? 'sw' + (API.now() - sw.at > 3000 ? 'done' : 'spin' + Math.floor(API.now() / 150)) : 'wait' + Math.floor(API.now() / 500); if (gv.dataset.sw === sig) return; gv.dataset.sw = sig;
   let rows;
   if (sw && API.now() - sw.at > 3000) rows = (sw.items || []).slice().sort((a, b) => b.a - a.a).map(i => ({ n: i.n, v: +i.a, b: +i.b, ch: +i.a !== +i.b }));
   else if (sw) rows = (sw.items || []).map(i => ({ n: i.n, v: +i.b }));
   else rows = multi ? (S.teams || []).map(t => ({ n: t.name, v: +(S.totals[t.idx] || 0) })).sort((a, b) => b.v - a.v) : (S.mvp || []).map(m => ({ n: m.name, v: +m.pts })).sort((a, b) => b.v - a.v);
-  const spin = sw && API.now() - sw.at <= 3000, head = !sw ? '🔀 언제 바뀔까… 두근두근' : spin ? '🎰 ' + ['1등 ↔ 꼴등?', '두 명 맞바꾸기?', '한 칸씩 밀기?'][Math.floor(API.now() / 150) % 3] : '💥 CHANGE! ' + (KIND[sw.kind] || '');
+  const spin = sw && API.now() - sw.at <= 3000, head = !sw ? '🔀 언제 바뀔까… 두근두근' : spin ? '🎰 ' + ['1등 ↔ 꼴등?', '두 명 맞바꾸기?', '한 칸씩 밀기?', '순위 뒤집기?', '모두 섞기?', '1등 ↔ 중간?', '상위 3등 섞기?', '하위 3등 섞기?', '절반 바꾸기?', '한 칸씩 올리기?'][Math.floor(API.now() / 150) % 10] : '💥 CHANGE! ' + (KIND[sw.kind] || '');
   const show = rows.length > 14 ? [...rows.slice(0, 10), null, ...rows.slice(-3)] : rows;
   gv.innerHTML = `<div style="text-align:center;font:400 6vh 'Black Han Sans';color:${sw && !spin ? '#ff5a5f' : '#ffd23f'};margin-bottom:2vh;${!sw ? 'animation:pulse 1s infinite' : ''}">${head}</div>
     <div style="display:grid;grid-template-columns:repeat(${show.length > 8 ? 2 : 1},1fr);gap:1vh 2vw;max-width:${show.length > 8 ? 90 : 60}vw;margin:0 auto">${show.map((r, i) => r ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:1vh 1.4vw;border-radius:1.4vh;background:${r.ch ? '#ffd23f33' : '#ffffff10'};border:2px solid ${r.ch ? '#ffd23f' : 'transparent'};font:400 3.4vh 'Black Han Sans'"><span>${rows.indexOf(r) + 1}. ${E(r.n)}</span><span style="color:#ffd23f">${r.ch ? `<s style="color:#a59fba">${r.b}</s> → ` : ''}${r.v}점</span></div>` : '<div style="text-align:center;color:#a59fba;font:400 3vh Black Han Sans">…</div>').join('')}</div>`; }

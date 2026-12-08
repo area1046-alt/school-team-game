@@ -48,7 +48,7 @@ TB.run = (g, ar, hT, hS, o) => {
   const r = TB.rng(o.seed || 1), paused = () => !!(o.paused && o.paused());
   const stopAll = () => { IV.forEach(clearInterval); TO.forEach(clearTimeout); stops.forEach(f => { try { f(); } catch (e) {} }); IV = []; TO = []; stops = []; document.onkeydown = null; };
   const c = {
-    ar, r, lv: o.lv || 2, D: o.dur || 0, sid: o.sid || null, pick: o.pick, seedRaw: o.seed || 1, t0: o.t0 || 0, now: o.now || (() => Date.now()), flag: f => o.flag && o.flag(f), content: o.content || null, ri: n => Math.floor(r() * n),
+    ar, r, lv: o.lv || 2, D: o.dur || 0, sid: o.sid || null, vsPick: o.pick, teamN: o.teamN || 0, myTeam: o.myTeam, /* 밸런스 게임 선택을 서버로 보내는 함수 (c.pick이라는 이름은 폭탄 해체의 '무작위 고르기'와 겹쳐서 바꿨어요) */ seedRaw: o.seed || 1, t0: o.t0 || 0, now: o.now || (() => Date.now()), flag: f => o.flag && o.flag(f), content: o.content || null, ri: n => Math.floor(r() * n),
     shuf(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
     $: s => ar.querySelector(s),
     every: (f, ms) => { const i = setInterval(() => { if (!paused()) f(); }, ms); IV.push(i); return i; },
@@ -252,7 +252,7 @@ TB.G = [
   c.time(dur, () => c.done(n, n + '회'));
 } },
 { id: 'shake', n: '흔들흔들', cat: '센서', icon: 'wave', kind: 'warm', est: 3, dur: 10, d: '폰을 꽉 쥐고 **힘껏 흔든 횟수** 대결! (센서가 없으면 버튼 연타)', run(c) {
-  let n = 0, arm = 1, got = 0, w = 0; const th = [18, 21, 24][c.lv - 1], dur = c.D || 10;
+  let n = 0, arm = 1, got = 0, w = 0; const base = [7, 8.5, 10][c.lv - 1], dur = c.D || 10; // 중력을 뺀 흔들림 세기(m/s²) 기준
   const m = TB.shell(c, `폰을 <b style="color:#ffd23f">꽉 쥐고 위아래로</b> 힘껏 흔들어요 · 한 번 흔들 때마다 1회`,
     `<div class="gs-big" id="v">0</div>
      <div id="ch" style="width:min(50vw,210px);aspect-ratio:1;transform-origin:50% 90%"><svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true"><ellipse cx="60" cy="112" rx="34" ry="6" fill="#0005"/><path id="bd" d="M60 14c30 0 46 24 46 52s-18 42-46 42-46-14-46-42 16-52 46-52z" fill="#2fd18b"/><circle cx="44" cy="56" r="9" fill="#fff"/><circle cx="76" cy="56" r="9" fill="#fff"/><circle id="e1" cx="45" cy="57" r="4.5" fill="#16141d"/><circle id="e2" cx="77" cy="57" r="4.5" fill="#16141d"/><path id="mo" d="M48 78q12 10 24 0" stroke="#16141d" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="34" cy="72" r="5" fill="#ff7aa8aa"/><circle cx="86" cy="72" r="5" fill="#ff7aa8aa"/></svg></div>
@@ -261,7 +261,16 @@ TB.G = [
   const ch = c.$('#ch'), BC = ['#2fd18b', '#25c7e8', '#3d8bff', '#b36bff', '#ff4fa3', '#ff7a1a', '#ffd23f'];
   const up = () => { c.score(n, n + '회'); c.$('#v').textContent = n; w = Math.min(28, w + 9); c.$('#bd').setAttribute('fill', BC[Math.floor(n / 10) % BC.length]); c.$('#mo').setAttribute('d', n % 2 ? 'M46 76q14 16 28 0' : 'M48 78q12 10 24 0'); if (n % 10 === 0) c.fb(`${n}회! 색이 바뀌었어요`, 'gold'); };
   let ph = 0; c.every(() => { ph += .9; w *= .9; c.$('#pw').style.width = Math.min(100, w / 28 * 100) + '%'; if (TB.calm) return; ch.style.transform = `rotate(${Math.sin(ph) * w}deg) translateY(${-Math.abs(Math.sin(ph)) * w * .6}px)`; const o = Math.sin(ph * 1.7) * w * .12; c.$('#e1').setAttribute('cx', 45 + o); c.$('#e2').setAttribute('cx', 77 + o); }, 30);
-  const h = e => { if (c.paused()) return; const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; got = 1; const mg = Math.hypot(a.x, a.y, a.z); if (arm && mg > th) { arm = 0; n++; up(); } else if (mg < 13) arm = 1; };
+  /* 폰마다 센서 세기가 달라요(최대값이 2g에서 잘리는 폰, 단위가 작게 나오는 폰). 그래서
+     ① 중력을 빼고(천천히 따라가는 평균) 흔들림만 보고 ② 이 폰에서 실제로 나온 세기에 맞춰 기준을 자동으로 낮춰요.
+     한 번 '세게' 넘었다가 기준의 40% 아래로 내려와야 다음 1회 (한 번 흔들 때 여러 번 세지 않게) */
+  let gx = 0, gy = 0, gz = 0, gInit = 0, peak = 0, lastHit = 0;
+  const h = e => { if (c.paused()) return; let a = e.acceleration, lin = a && a.x != null; if (!lin) a = e.accelerationIncludingGravity; if (!a || a.x == null) return; got = 1;
+    let x = +a.x || 0, y = +a.y || 0, z = +a.z || 0;
+    if (!lin) { if (!gInit) { gx = x; gy = y; gz = z; gInit = 1; } gx += (x - gx) * .08; gy += (y - gy) * .08; gz += (z - gz) * .08; x -= gx; y -= gy; z -= gz; }
+    const dv = Math.hypot(x, y, z); peak = Math.max(peak * .995, dv);
+    const th = Math.max(3.2, Math.min(base, peak * .55)), t = performance.now();
+    if (arm && dv > th && t - lastHit > 90) { arm = 0; lastHit = t; n++; up(); } else if (dv < th * .4) arm = 1; };
   addEventListener('devicemotion', h); c.onStop(() => removeEventListener('devicemotion', h));
   c.after(() => { if (!got && !c.over()) { const b = c.$('#alt'); b.hidden = false; c.fb('흔들기 센서가 꺼져 있어요 → 버튼을 연타!', ''); b.onpointerdown = e => { e.preventDefault(); if (!c.paused()) { n++; up(); } }; } }, 1500);
   c.time(dur, () => c.done(n, n + '회'));
@@ -334,20 +343,28 @@ TB.G = [
   c.every(() => { const nw = performance.now(), dt = nw - last; last = nw; if (lock || c.paused()) return; dl -= dt; const b = c.$('#bar'); b.style.width = Math.max(0, dl / lim * 100) + '%'; b.style.background = dl < lim * .3 ? '#ff5a5f' : '#ffd23f'; if (dl <= 0) judge(-1); }, 30);
   q(); c.time(dur, () => c.done(s, s + '점'));
 } },
-{ id: 'piano', n: '피아노', u: '음', cat: '두뇌', icon: 'music', kind: 'brain', est: 4, dur: 90, d: '**유명한 곡의 멜로디**가 한 음씩 늘어나며 연주돼요. 잘 듣고 **순서대로 똑같이 누르기**! 건반을 누르면 **피아노 소리**가 나요 (무음 모드는 꺼 주세요). 틀리면 끝!', run(c) {
-  // 곡은 모두 저작권이 끝난 옛 노래 멜로디 (0=도 1=레 2=미 3=파 4=솔 5=라 6=시)
+{ id: 'piano', n: '피아노', u: '음', cat: '두뇌', icon: 'music', kind: 'brain', est: 4, dur: 90, d: '**유명한 곡의 멜로디**가 **박자대로** 한 음씩 늘어나며 연주돼요. 한 곡을 다 치면 **다른 곡으로** 이어져요. 잘 듣고 **순서대로 똑같이 누르기**! 건반을 누르면 **피아노 소리**가 나요 (무음 모드는 꺼 주세요). 틀리면 끝!', run(c) {
+  // 곡은 모두 저작권이 끝난 옛 노래 (0=도 1=레 2=미 3=파 4=솔 5=라 6=시). '음:박자' (1 = 한 박, .5 = 반 박, 2 = 두 박)
+  const P = t => t.trim().split(/\s+/).map(q => { const [n, b] = q.split(':'); return [+n, +(b || 1)]; });
   const SONGS = [
-    ['나비야', [4, 2, 2, 3, 1, 1, 0, 1, 2, 3, 4, 4, 4, 4, 2, 2, 2, 3, 1, 1, 1, 0, 2, 4, 4, 2, 2, 2]],
-    ['비행기', [2, 1, 0, 1, 2, 2, 2, 1, 1, 1, 2, 4, 4, 2, 1, 0, 1, 2, 2, 2, 1, 1, 2, 1, 0]],
-    ['환희의 송가 (베토벤)', [2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 2, 1, 1, 2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 1, 0, 0]],
-    ['반짝반짝 작은 별', [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0, 4, 4, 3, 3, 2, 2, 1, 4, 4, 3, 3, 2, 2, 1, 0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0]],
-    ['징글벨', [2, 2, 2, 2, 2, 2, 2, 4, 0, 1, 2, 3, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 2, 1, 4, 2, 2, 2, 2, 2, 2, 2, 4, 0, 1, 2, 3, 3, 3, 3, 3, 2, 2, 2, 4, 4, 3, 1, 0]]
+    ['나비야', P('4 2 2:2 3 1 1:2 0 1 2 3 4 4 4:2 4 2 2 2 3 1 1 1 0 2 4 4 2 2 2:2')],
+    ['비행기', P('2:1.5 1:.5 0 1 2 2 2:2 1 1 1:2 2 4 4:2 2:1.5 1:.5 0 1 2 2 2:2 1 1 2:1.5 1:.5 0:4')],
+    ['환희의 송가', P('2 2 3 4 4 3 2 1 0 0 1 2 2:1.5 1:.5 1:2 2 2 3 4 4 3 2 1 0 0 1 2 1:1.5 0:.5 0:2')],
+    ['반짝반짝 작은 별', P('0 0 4 4 5 5 4:2 3 3 2 2 1 1 0:2 4 4 3 3 2 2 1:2 4 4 3 3 2 2 1:2')],
+    ['징글벨', P('2 2 2:2 2 2 2:2 2 4 0:1.5 1:.5 2:4 3 3 3:1.5 3:.5 3 2 2 2:.5 2:.5 2 1 1 2 1:2 4:2')],
+    ['런던 다리', P('4:1.5 5:.5 4 3 2 3 4:2 1 2 3:2 2 3 4:2 4:1.5 5:.5 4 3 2 3 4:2 1:2 4:2 2 0:2')],
+    ['거미가 줄을 타고', P('0:.5 0 0:.5 1 2:1.5 2:.5 2 1:.5 0 1:.5 2 0:2 2:1.5 2:.5 3 4:2 4:1.5 3:.5 2 3:.5 4 2:2')],
+    ['오 수재너', P('0:.5 1:.5 2 4 4:1.5 5:.5 4 2 0:1.5 1:.5 2 2 1 0 1:3 0:.5 1:.5 2 4 4:1.5 5:.5 4 2 0:1.5 1:.5 2 2 1 1 0:3')],
+    ['프레르 자크', P('0 1 2 0 0 1 2 0 2 3 4:2 2 3 4:2 4:.75 5:.25 4:.5 3:.5 2 0 4:.75 5:.25 4:.5 3:.5 2 0')]
   ];
   const nk = [5, 6, 7][c.lv - 1], F = [262, 294, 330, 349, 392, 440, 494], K = ['#ff5a5f', '#ff7a1a', '#ffb020', '#2fd18b', '#25c7e8', '#3d8bff', '#b36bff'], NM = ['도', '레', '미', '파', '솔', '라', '시'];
-  const pool = SONGS.filter(([, m]) => Math.max(...m) < nk), song = pool[c.ri(pool.length)], MEL = song[1];
-  let L = 2, k = 0, lock = 1, songs = 1;
-  const seq = () => { const out = []; for (let i = 0; i < L; i++) out.push(MEL[i % MEL.length]); return out; };
-  TB.shell(c, `🎵 오늘의 곡 <b style="color:#ffd23f">「${song[0]}」</b> · 잘 듣고 똑같이 눌러요 · 틀리면 끝`,
+  // 곡이 끝나면 다른 곡으로 이어져요 (무작위 순서). MEL = [음, 박자], NAME[i] = i번째 음이 속한 곡
+  const pool = c.shuf(SONGS.filter(([, m]) => Math.max(...m.map(q => q[0])) < nk)), MEL = [], NAME = [], START = [];
+  for (let r = 0; r < 3; r++) pool.forEach(([n, m]) => { START.push(MEL.length); m.forEach(q => { MEL.push(q); NAME.push(n); }); });
+  const song = [NAME[0]];
+  let L = 3, k = 0, lock = 1, songs = 1;
+  const seq = () => MEL.slice(0, L).map(q => q[0]);
+  TB.shell(c, `🎵 첫 곡 <b style="color:#ffd23f">「${song[0]}」</b> · 박자까지 잘 듣고 똑같이 눌러요 · 곡이 끝나면 다음 곡! · 틀리면 끝`,
     `<div class="gs-big" id="v">0</div><div class="gs-sub" id="m" style="margin-top:-6px">음 성공</div>
      <div id="dots" style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;min-height:16px;max-width:100%"></div>
      <div class="keys" style="width:100%;grid-template-columns:repeat(${nk},1fr)">${F.slice(0, nk).map((f, i) => `<button data-i="${i}" style="--k:${K[i]};display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font:800 15px 'Gothic A1';color:#16141d99" aria-label="${NM[i]}">${NM[i]}</button>`).join('')}</div>`);
@@ -355,14 +372,15 @@ TB.G = [
   const dots = (on, col) => { const q = seq(); c.$('#dots').innerHTML = q.map((v, j) => `<i style="width:12px;height:12px;border-radius:50%;background:${j < on ? (col || K[v]) : '#3a3550'}"></i>`).join(''); };
   const lit = (i, ms) => { bs[i].classList.add('lit'); TB.piano(F[i], Math.max(.4, Math.min(.8, ms / 500))); c.after(() => bs[i].classList.remove('lit'), ms); };
   const end = () => c.done(Math.max(0, L - 1), Math.max(0, L - 1) + '음 성공');
-  const round = () => { L++; k = 0; lock = 1; const q = seq(), gap = Math.max(230, 430 - L * 8);
-    c.fb(L === 3 ? `👂 「${song[0]}」 첫 ${L}음! 잘 들어요` : `👂 ${L}음을 잘 들어요`, ''); dots(0);
-    q.forEach((v, j) => c.after(() => { lit(v, gap * .75); dots(j + 1); }, 450 + j * gap));
-    c.after(() => { lock = 0; dots(0); c.fb('👉 이제 따라 치세요!', 'good'); }, 450 + q.length * gap); };
+  // 박자대로 연주해요: 한 박 길이는 난이도가 높을수록, 음이 늘수록 짧아져요 (리듬감!)
+  const round = () => { L++; k = 0; lock = 1; const q = seq(), beat = Math.max(170, [330, 290, 250][c.lv - 1] - L * 5), nm = NAME[L - 1], newSong = START.includes(L - 1);
+    c.fb(newSong && L > 4 ? `🎶 다음 곡 「${nm}」로 넘어가요!` : L === 4 ? `👂 「${nm}」 첫 ${L}음! 박자도 잘 들어요` : `👂 「${nm}」 ${L}음을 잘 들어요`, newSong && L > 4 ? 'gold' : ''); dots(0);
+    let t = 450; q.forEach((v, j) => { const len = beat * MEL[j][1]; c.after(() => { lit(v, Math.max(120, len * .8)); dots(j + 1); }, t); t += len; });
+    c.after(() => { lock = 0; dots(0); c.fb('👉 이제 따라 치세요!', 'good'); }, t + 80); };
   bs.forEach((b, i) => b.onpointerdown = () => { TB.unlock(); if (c.paused()) return; if (lock) { TB.piano(F[i], .35); return; }
     const q = seq(); lit(i, 170);
     if (i === q[k]) { k++; dots(k, '#2fd18b'); if (k === q.length) { lock = 1; const v = q.length; c.score(v, v + '음'); c.$('#v').textContent = v;
-        if (v % MEL.length === 0) { songs++; c.fb(`🎉 「${song[0]}」 한 곡 완주!`, 'gold'); } else c.fb(v % 5 === 0 ? `🎉 ${v}음 돌파!` : '정답! 한 음 더 늘어나요', v % 5 === 0 ? 'gold' : 'good'); c.after(round, 700); } }
+        if (START.includes(v)) { songs++; c.fb(`🎉 「${NAME[v - 1]}」 한 곡 완주! 다음 곡으로!`, 'gold'); } else c.fb(v % 5 === 0 ? `🎉 ${v}음 돌파!` : '정답! 한 음 더 늘어나요', v % 5 === 0 ? 'gold' : 'good'); c.after(round, 700); } }
     else { lock = 1; bs[q[k]].classList.add('lit'); c.fb(`앗! 정답은 ${NM[q[k]]}였어요`, 'bad'); c.after(end, 900); } });
   c.time(90, end); round();
 } },
@@ -636,7 +654,7 @@ TB.G = [
       return { type: 'sw', lit, want, st: lit.map(() => 0), text: kind === 'same' ? '파란 램프가 <b>켜진 자리</b>의 스위치만 올리고 확인!' : kind === 'inv' ? '램프가 <b>꺼진 자리</b>의 스위치만 올리고 확인!' : '램프 줄을 <b>좌우로 뒤집은 자리</b>의 스위치만 올리고 확인!' };
     }
   };
-  c.pick = c.pick || (a => a[c.ri(a.length)]);
+  c.pick = a => a[c.ri(a.length)]; // 폭탄 해체 전용 무작위 고르기
   const pg = (g, cls = '') => `<div class="pg ${cls}">${g.map(v => `<i class="${v ? 'on' : ''}"></i>`).join('')}</div>`;
   /* ---- 그리기 ---- */
   const draw = () => {
@@ -749,7 +767,15 @@ TB.G = [
   let d = 0, sp = 0, cx = W / 2, t = 0, last = performance.now(), done = 0, bump = 0, crash = 0, boost = 0, slip = 0, slipDir = 0, crashes = 0, wasGrass = false, note = '', noteT = 0, drift = 0, dg = 0, dDir = 0, tiltOn = 0, tilt = null, steerS = 0, bg = 0, pops = [], best = 0;
   // 맵 난이도: 커브 3겹, 뒤로 갈수록 굽이가 커지고 잦아져요 (길 폭은 그대로)
   const AMP = [1, 1.12, 1.25][c.lv - 1], ramp = y => .75 + .45 * Math.min(1, y / 7000);
-  const road = y => W / 2 + (Math.sin(y * .0045 + ph) * W * .2 + Math.sin(y * .0125 + ph * 2) * W * .09 * ramp(y) + Math.sin(y * .027 + ph * 3) * W * .035 * ramp(y)) * AMP;
+  /* 코스 구간: 🟦 직선(굽이가 거의 없음) · 🔁 헤어핀(크게 한쪽으로 꺾였다 돌아옴) · 〰 S자 시케인(좌우로 빠르게) 을 무작위로 섞어요.
+     바탕의 완만한 굽이에 구간 모양을 더하고, 화면 밖으로 나가지 않게 부드럽게 눌러 담아요 */
+  const SECS = []; { let y = 700; const nSec = [5, 6, 7][c.lv - 1]; while (y < FIN - 500 && SECS.length < 40) { const k = c.r(), t = k < .3 ? 'str' : k < .62 ? 'hair' : 'chi', len = t === 'str' ? 700 + c.r() * 500 : t === 'hair' ? 420 + c.r() * 260 - c.lv * 30 : 520 + c.r() * 200; SECS.push({ t, y0: y, len, A: (c.r() < .5 ? -1 : 1) }); y += len + Math.max(120, 600 / nSec * 4 * c.r()); } }
+  const win = (y, q) => { const u = (y - q.y0) / q.len; return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u); };
+  const base = y => Math.sin(y * .0045 + ph) * W * .2 + Math.sin(y * .0125 + ph * 2) * W * .09 * ramp(y) + Math.sin(y * .027 + ph * 3) * W * .035 * ramp(y);
+  const road = y => { let off = base(y), calm = 0; for (const q of SECS) { if (y < q.y0 - 10 || y > q.y0 + q.len + 10) continue; const w = win(y, q), u = (y - q.y0) / q.len;
+      if (q.t === 'str') calm = Math.max(calm, w); else if (q.t === 'hair') off += q.A * W * .26 * Math.pow(Math.sin(Math.PI * u), 2) * (u > 0 && u < 1 ? 1 : 0); else off += q.A * W * .13 * Math.sin(Math.PI * 3 * u) * w; }
+    off = off * (1 - .75 * Math.min(1, calm * 1.4)) * AMP; const M = W * .33; return W / 2 + M * Math.tanh(off / M); };
+  const secAt = y => SECS.find(q => y >= q.y0 && y < q.y0 + q.len), KSEC = { last: null };
   const slope = y => (road(y + 20) - road(y - 20)) / 40;
   const sharp = y => { let m = 0; for (let k = 0; k < 6; k++) m = Math.max(m, Math.abs(slope(y + k * 60))); return m; };
   const cones = [], pads = [], oils = []; for (let y = 450; y < FIN - 200; y += [210, 160, 120][c.lv - 1] + c.r() * 180) { const k = c.r(), o = (c.r() - .5) * .7; (k < .62 ? cones : k < .82 ? pads : oils).push({ y, o, hit: 0 }); }
@@ -846,6 +872,7 @@ TB.G = [
     if (crash > 0) { x.fillStyle = '#ff5a5f'; x.font = '400 34px "Black Han Sans",sans-serif'; x.textAlign = 'center'; x.fillText('💥 꽈당!', W / 2, H * .44); }
     if (t < 3.5) { x.fillStyle = '#16141ddd'; RR(W / 2 - 150, H * .3, 300, 58, 14); x.fill(); x.fillStyle = '#fff'; x.font = '800 14px "Gothic A1",sans-serif'; x.textAlign = 'center'; x.fillText('◀ ▶ 핸들 · 가속 버튼을 꾹!', W / 2, H * .3 + 24); x.fillText('커브에서 드리프트를 꾹 → 떼면 부스터', W / 2, H * .3 + 45); }
     c.score(Math.min(1199, d / 10), Math.floor(d / 10) + 'm');
+    { const nq = secAt(d + 260); if (nq && nq !== KSEC.last && noteT <= .3) { KSEC.last = nq; note = nq.t === 'str' ? '🟦 직선 구간! 가속!' : nq.t === 'hair' ? `🔁 헤어핀 ${nq.A > 0 ? '▶' : '◀'} 속도를 줄여요!` : '〰 S자 구간! 좌우로!'; noteT = 1.3; } } // 다음 구간 미리 알려 주기
     if (d >= FIN) { done = 1; TB.tone(1046, .2); c.done(1200 + Math.max(0, Math.round(1400 - t * 30)), `${t.toFixed(1)}초 완주!${crashes ? ` (꽈당 ${crashes}번)` : ''}`); }
   }, 16);
   if (window.__T) window.__T.kart = { get d() { return d; }, get sp() { return sp; }, get rel() { return cx - road(d); }, road, slope, btn, get crash() { return crash; }, get crashes() { return crashes; }, get t() { return t; }, VMAX, rw, sharp };
@@ -1149,7 +1176,7 @@ TB.G = [
   let s = 0, wr = 0, t1 = performance.now(), lockT = 0; const pt = () => s - wr;
   TB.shell(c, `<b style="color:#ffd23f">혼자 색이 살짝 다른 칸</b>을 찾아요 · 찾으면 +1, <b style="color:#ff5a5f">잘못 누르면 -1</b>`,
     `<div class="gs-sub" id="m">1단계 · 2×2</div><div class="cells" id="g" style="width:min(100%,62vh);aspect-ratio:1"></div><div class="gs-meter" aria-hidden="true"><i id="lv" style="width:0"></i></div>`);
-  const draw = () => { const n = Math.min(8, 2 + Math.floor(s / 2)), h = c.ri(360), l = 55, dl = Math.max(3, [26, 22, 16][c.lv - 1] - s * 1.2), o = c.ri(n * n), el = c.$('#g'); el.style.gridTemplateColumns = `repeat(${n},1fr)`; el.style.gap = n > 5 ? '4px' : '7px'; el.innerHTML = [...Array(n * n)].map((_, i) => `<button data-o="${i === o ? 1 : 0}" style="background:hsl(${h} 70% ${i === o ? l + dl : l}%);border:0;border-radius:${n > 5 ? 6 : 12}px;aspect-ratio:1;min-height:0" aria-label="칸"></button>`).join(''); c.$('#m').textContent = `${s + 1}번째 · ${n}×${n}`; c.$('#lv').style.width = Math.min(100, (26 - dl) / 23 * 100) + '%'; t1 = performance.now(); };
+  const draw = () => { const n = Math.min(8, 2 + Math.floor(s / 2)), h = c.ri(360), l = 55, dl = Math.max([8, 7, 6][c.lv - 1], [26, 22, 16][c.lv - 1] - (s < 12 ? s * 1.1 : 13.2 + (s - 12) * .6)), o = c.ri(n * n), el = c.$('#g'); el.style.gridTemplateColumns = `repeat(${n},1fr)`; el.style.gap = n > 5 ? '4px' : '7px'; el.innerHTML = [...Array(n * n)].map((_, i) => `<button data-o="${i === o ? 1 : 0}" style="background:hsl(${h} 70% ${i === o ? l + dl : l}%);border:0;border-radius:${n > 5 ? 6 : 12}px;aspect-ratio:1;min-height:0" aria-label="칸"></button>`).join(''); c.$('#m').textContent = `${s + 1}번째 · ${n}×${n}`; c.$('#lv').style.width = Math.min(100, (26 - dl) / 23 * 100) + '%'; t1 = performance.now(); };
   c.$('#g').onpointerdown = e => { const b = e.target.closest('button'); if (!b || c.paused() || performance.now() < lockT) return;
     if (b.dataset.o === '1') { s++; const dt = (performance.now() - t1) / 1000; c.score(pt(), pt() + '점'); c.fb(dt < 1.2 ? `⚡ ${dt.toFixed(1)}초! 눈이 매서워요` : `찾았다! ${s}개`, dt < 1.2 ? 'gold' : 'good'); TB.tone(990, .06); draw(); }
     else { wr++; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); c.fb('땡! 같은 색이에요 -1', 'bad'); lockT = performance.now() + 500; TB.vib(70); TB.tone(180, .12); c.score(pt(), pt() + '점'); } }; // 위치 알려 주기는 없어요
@@ -1217,7 +1244,7 @@ TB.G = [
       b.innerHTML = `<span style="display:block;font:800 14px 'Gothic A1';opacity:.85">${k ? 'B' : 'A'}${mine ? ' · 내 선택' : ''}</span>${TB.esc(q[k])}${tail}`; }); };
   const choose = k => { if (c.paused()) return; const t = c.t0 ? (c.now() - c.t0) / 1000 : -1; if (t < 0) return; const r = Math.floor(t / BL), off = t - r * BL; if (r >= BR || off >= BC) { c.fb('이번 문제는 고르기가 끝났어요', 'bad'); return; }
     picks[r] = k; paint(r, false); TB.tone(k ? 660 : 880, .06); TB.vib && TB.vib(20); c.fb('골랐어요! 시간 안에는 바꿀 수 있어요', 'good');
-    Promise.resolve(c.pick && c.pick(k)).then(x => { if (x && x.ok === false && x.why === 'closed') { if (picks[r] === k) delete picks[r]; paint(r, false); c.fb('조금 늦었어요 😢', 'bad'); } }).catch(() => c.fb('전송이 안 됐어요. 다시 눌러 주세요', 'bad')); };
+    Promise.resolve(c.vsPick && c.vsPick(k)).then(x => { if (x && x.ok === false && x.why === 'closed') { if (picks[r] === k) delete picks[r]; paint(r, false); c.fb('조금 늦었어요 😢', 'bad'); } }).catch(() => c.fb('전송이 안 됐어요. 다시 눌러 주세요', 'bad')); };
   bA.onclick = () => choose(0); bB.onclick = () => choose(1);
   c.every(() => { const t = c.t0 ? (c.now() - c.t0) / 1000 : -1; if (t < 0) return; const r = Math.min(BR - 1, Math.floor(t / BL)), off = t - r * BL, rev = off >= BC || t >= BR * BL;
     if (r !== lastR) { lastR = r; c.$('#bno').textContent = `⚖️ ${r + 1} / ${BR}`; paint(r, false); }
@@ -1231,7 +1258,7 @@ TB.G = [
     if (t >= BR * BL && sentR < 0) { sentR = 1; c.$('#bst').textContent = `끝! 내 점수 ${my}점 (선생님이 확정해요)`; } }, 150);
   c.score(0, '0점'); c.time(c.D || 66, () => {});
 } },
-{ id: 'croc', n: '악어 이빨', u: '점', cat: '운', icon: 'tap', kind: 'tense', est: 3, dur: 60, d: '악어 도전 **5회**! 이빨을 누를수록 이번 판 점수가 커져요. 함정을 누르면 이번 판 점수를 잃고, 💰 챙기면 안전하게 저금해요. 매 도전이 끝날 때마다 횟수가 올라가요.', run(c) {
+{ id: 'croc', n: '악어 이빨', u: '점', cat: '운', icon: 'tap', kind: 'tense', est: 3, dur: 60, d: '악어 도전 **5회**! 이빨을 누를수록 이번 판 점수가 커져요. 함정을 누르면 이번 판 점수를 잃고, 💰 챙기면 안전하게 저금해요. 매 도전이 끝날 때마다 횟수가 올라가요. **모둠전이면 모둠마다 악어 한 마리**를 함께 써요: 모둠원이 **돌아가며 한 번씩만** 눌러요 (공동 책임!)', run(c) {
   const NT = [10, 12, 12][c.lv - 1], NTRAP = [1, 1, 2][c.lv - 1];
   const MAX_TURNS = 5;
   let bank = 0, pot = 0, step = 0, trap = new Set(), pressed = new Set(), busy = 0, crocs = 0;
@@ -1302,6 +1329,43 @@ TB.G = [
     if (pressed.size >= NT - NTRAP) { busy = 1; bank += pot + 10; c.fb(`🎉 함정 빼고 전부! ${pot}점 + 보너스 10점 저금`, 'gold'); TB.tone(1200, .2); pot = 0; upd(); c.after(next, 900); return; }
     c.fb(step >= 6 ? `두근두근… 이번 판 ${pot}점! 챙길까?` : `+${step}점!`, step >= 6 ? 'gold' : 'good'); upd(); };
   c.$('#cbk').onclick = () => { if (busy || !pot) return; busy = 1; bank += pot; c.fb(`💰 ${pot}점 저금!`, 'gold'); TB.tone(1046, .12); pot = 0; upd(); c.after(next, 650); };
+  /* 👥 모둠전: 모둠마다 악어 한 마리를 함께 써요 (공동 책임). 진행자 화면이 차례·함정·점수를 관리하고,
+     모둠원이 돌아가며 이빨을 '한 번씩만' 눌러요. 내 차례가 아니면 지켜보며 응원! 차례에 10초 넘게 안 누르면 다음 친구로 넘어가요 */
+  if (c.t0 && c.teamN > 1) {
+    const turnEl = document.createElement('div'); turnEl.id = 'ctn'; turnEl.style.cssText = "width:min(94vw,440px);margin:0 auto;padding:8px 10px;border-radius:14px;text-align:center;font:400 20px/1.3 'Black Han Sans';background:#ffffff10;border:2px solid #ffffff22";
+    cr.parentNode.insertBefore(turnEl, cr); cr.style.maxHeight = 'max(170px, min(38vh, calc(100dvh - 455px)))'; // 차례 안내가 들어간 만큼 악어를 조금 작게 (한 화면에)
+    const sh = c.ar.querySelector('.gs-goal'); if (sh) sh.innerHTML = '👥 <b style="color:#ffd23f">모둠 공동 책임!</b> 모둠원이 <b style="color:#ffd23f">돌아가며 한 번씩</b> 눌러요 · 💰 챙기기도 차례인 사람이';
+    let built = -1, shownEv = -1, lastHi = 0, fin = 0;
+    const hi = () => { c.send({ ck: { a: 'hi' } }); lastHi = performance.now(); };
+    const mineT = st => st && st.turn === TB.MYPID;
+    const render = st => {
+      if (st.crocs !== built) { built = st.crocs; const NTt = st.NT;
+        const teeth = [...Array(NTt)].map((_, i) => { const a = Math.PI * (.06 + .88 * i / (NTt - 1)), x = 50 - Math.cos(a) * 37, y = 60 + Math.sin(a) * 21; return `<button class="ck-t" data-t="${i}" aria-label="${i + 1}번 이빨" style="left:${x}%;top:${y}%">${TOOTH}</button>`; }).join('');
+        cr.className = 'ck-stage'; cr.innerHTML = JAW + teeth + `<div id="ckup">${HEAD}</div>`;
+        cr.querySelectorAll('[data-t]').forEach(b => b.onpointerdown = e => { e.preventDefault(); const S0 = TB.CKST, q = S0 && S0.sid === c.sid ? S0.T[String(c.myTeam)] : null; if (c.paused() || !mineT(q) || q.wait || q.pressed.includes(+b.dataset.t)) { if (q && !mineT(q)) c.fb(`지금은 ${q.turnN || '다른 친구'} 차례예요!`, ''); return; }
+          TB.tone(520, .04); c.send({ ck: { a: 't', i: +b.dataset.t } }); q.turn = null; render(q); }); }
+      const mine = mineT(st);
+      cr.querySelectorAll('[data-t]').forEach(b => { const i = +b.dataset.t; b.classList.toggle('ok', st.pressed.includes(i)); b.classList.toggle('bad', st.bad === i); b.style.pointerEvents = mine && !st.wait && !st.pressed.includes(i) ? '' : 'none'; b.style.opacity = mine || st.pressed.includes(i) || st.bad === i ? '1' : '.75'; });
+      cr.querySelectorAll('.pup').forEach(e => e.setAttribute('ry', String(Math.max(4, 13 - st.step))));
+      c.$('#cb').textContent = st.bank; c.$('#cp').textContent = st.pot; c.$('#cn').textContent = '+' + (st.step + 1); c.$('#cc').textContent = Math.min(st.crocs, MAX_TURNS);
+      [...c.ar.querySelectorAll('#cdots span')].forEach((d, i) => { d.className = i < st.crocs - 1 ? 'on' : i === st.crocs - 1 ? 'cur' : ''; });
+      const bk = c.$('#cbk'); bk.textContent = `💰 챙기기 (+${st.pot}점 모둠 저금)`; bk.disabled = !mine || !st.pot || !!st.wait; bk.style.opacity = bk.disabled ? '.55' : '1';
+      turnEl.style.borderColor = mine ? '#ffd23f' : '#ffffff22'; turnEl.style.background = mine ? '#ffd23f22' : '#ffffff10';
+      turnEl.innerHTML = st.done ? '🏁 우리 모둠 도전 끝!' : mine ? '👉 <span style="color:#ffd23f">내 차례!</span> 이빨 하나를 누르거나 💰 챙기기' : `⏳ 지금 차례: <span style="color:#ffd23f">${TB.esc(st.turnN || '…')}</span><small style="display:block;font:800 13px 'Gothic A1';color:#a59fba">다음: ${TB.esc(st.nextN || '')} · 모둠원 ${st.ids.length}명이 돌아가며 눌러요</small>`;
+      if (st.ev !== shownEv) { const first = shownEv < 0; shownEv = st.ev; if (!first) {
+        if (st.last === 'bite') { const up = c.$('#ckup'); if (up) up.classList.add('bite'); cr.classList.remove('sh'); void cr.offsetWidth; cr.classList.add('sh'); TB.vib && TB.vib([120, 50, 160]); TB.tone(140, .3); c.fb(`앙! ${st.lastBy}이(가) 함정을 눌렀어요 · 이번 판 ${st.lastPot}점 날아감`, 'bad'); }
+        else if (st.last === 'ok') { TB.tone(500 + st.step * 60, .05); c.fb(`${st.lastBy} +${st.step}점! 이번 판 ${st.pot}점`, st.step >= 6 ? 'gold' : 'good'); }
+        else if (st.last === 'bank') { TB.tone(1046, .12); c.fb(`💰 ${st.lastBy}이(가) ${st.lastPot}점 저금!`, 'gold'); }
+        else if (st.last === 'clear') { TB.tone(1200, .2); c.fb('🎉 함정 빼고 전부! 보너스 10점 저금', 'gold'); }
+        else if (st.last === 'skip') c.fb('⏰ 시간이 지나서 다음 친구 차례로 넘어갔어요', '');
+        if (mine) TB.vib && TB.vib(30); } }
+      c.score(st.bank, st.bank + '점');
+      if (st.done && !fin) { fin = 1; c.after(() => c.done(st.bank, `모둠 ${st.bank}점 · 도전 ${MAX_TURNS}회`), 900); } };
+    c.$('#cbk').onclick = () => { const S0 = TB.CKST, q = S0 && S0.sid === c.sid ? S0.T[String(c.myTeam)] : null; if (mineT(q) && q.pot && !q.wait && !c.paused()) { c.send({ ck: { a: 'b' } }); q.turn = null; render(q); } };
+    turnEl.textContent = '모둠 악어를 불러오는 중…'; hi();
+    c.every(() => { const S0 = TB.CKST, q = S0 && S0.sid === c.sid ? S0.T[String(c.myTeam)] : null; if (!q || !q.ids.includes(TB.MYPID)) { if (performance.now() - lastHi > 1500) hi(); if (!q) return; } render(q); }, 150);
+    c.time(c.D || 60, () => { const S0 = TB.CKST, q = S0 && S0.sid === c.sid ? S0.T[String(c.myTeam)] : null, v = q ? q.bank : 0; c.fb(`시간 종료 · 모둠 ${v}점`, 'gold'); c.done(v, `모둠 ${v}점`); });
+    return; }
   build(); c.time(c.D || 60, () => { c.fb(`시간 종료 · ${Math.min(crocs, MAX_TURNS)}회 도전`, 'gold'); c.done(bank, `${bank}점 · ${Math.min(crocs, MAX_TURNS)}회 도전`); });
 } },
 { id: 'bowl', n: '볼링', u: '점', cat: '조작', icon: 'star', kind: 'tense', est: 5, dur: 150, d: '**진짜 볼링 규칙** 그대로! **10프레임**, 프레임마다 **2번** 굴려요. 아래 **⬅ 왼쪽 · 🎯 가운데 · 오른쪽 ➡** 버튼으로 **조준**하고, 레인 아래쪽에서 **위로 짧게 쓱** 밀면 굴러가요. **빠르게 밀수록 세게**, 밀면서 **옆으로 그으면 그쪽으로 회전(훅)**이 걸려 휘어 들어가요(안 그어도 돼요). **스트라이크**는 다음 2구, **스페어**는 다음 1구 점수를 더 받고, 10프레임에서 스트라이크·스페어면 보너스 투구! 최고 300점 · 시간 안에 못 끝낸 프레임은 0점', run(c) {
@@ -1314,7 +1378,7 @@ TB.G = [
     c.ar.style.justifyContent = 'flex-start'; let ch = Math.max(200, Math.min(600, (innerHeight || 700) - Math.max(0, c.ar.getBoundingClientRect().top) - others - 12)); cv.style.height = ch + 'px';
     const over = c.ar.querySelector('#baim').getBoundingClientRect().bottom - (innerHeight || 700) + 36; if (over > 0) cv.style.height = Math.max(200, ch - over) + 'px'; } // 한 번 더 재서 넘치면 줄여요
   const W = cv.clientWidth, H = cv.clientHeight, dp = devicePixelRatio || 1; cv.width = W * dp; cv.height = H * dp; const x = cv.getContext('2d'); x.scale(dp, dp); cv.style.touchAction = 'none';
-  const L = Math.min(W * .62, H * .42), cx = W / 2, lx0 = cx - L / 2, lx1 = cx + L / 2, foul = H * .9, S = L * .289, headY = H * .06 + S * .866 * 3 + L * .06, BR = L * .102, PR = L * .057, gut = L * .09;
+  const L = Math.min(W * .62, H * .42), cx = W / 2, lx0 = cx - L / 2, lx1 = cx + L / 2, foul = H * .9, S = L * .215, headY = H * .06 + S * .866 * 3 + L * .1, BR = L * .102, PR = L * .064, gut = L * .09; // 핀 간격을 좁혀(빈틈 ≈ 핀 1.4개) 쓰러진 핀이 옆 핀을 잘 넘어뜨려요
   const home = []; for (let k = 0; k < 4; k++) for (let i = 0; i <= k; i++) home.push([cx + (i - k / 2) * S, headY - k * S * .866]);
   let pins = [], ball = null, rolls = [], frame = 0, inFrame = 0, phase = 'aim', drag = null, msgT = 0, settle = 0, standBefore = 10, aim = 1, wasGut = 0;
   const AIM_T = [cx - S * .62, cx + S * .14, cx + S * .62], AIM_S = [cx - L * .14, cx, cx + L * .14]; // 조준별 목표(핀 쪽)와 출발 위치
@@ -1462,25 +1526,26 @@ TB.G = [
   gj.onpointerdown = e => { e.preventDefault(); if (jid !== null) return; jid = e.pointerId; [bx, by] = put(e); gb.style.left = bx + 'px'; gb.style.top = by + 'px'; try { gj.setPointerCapture(e.pointerId); } catch (er) {} jset(e); };
   gj.onpointermove = e => { if (e.pointerId === jid) jset(e); };
   gj.onpointerup = gj.onpointercancel = e => { if (e.pointerId !== jid) return; jid = null; jx = jy = 0; gk.style.transform = 'translate(-50%,-50%)'; push(); };
-  gf.onpointerdown = e => { e.preventDefault(); fire = 1; gf.style.filter = 'brightness(1.3)'; push(true); TB.vib && TB.vib(15); };
-  gf.onpointerup = gf.onpointercancel = gf.onpointerleave = () => { if (!fire) return; fire = 0; gf.style.filter = ''; push(true); };
+  gf.onpointerdown = e => { e.preventDefault(); try { gf.setPointerCapture(e.pointerId); } catch (er) {} fire = 1; gf.style.filter = 'brightness(1.3)'; push(true); TB.vib && TB.vib(15); }; // 손가락이 버튼 밖으로 살짝 밀려도 계속 쏴요
+  gf.onpointerup = gf.onpointercancel = () => { if (!fire) return; fire = 0; gf.style.filter = ''; push(true); };
+  gf.oncontextmenu = e => e.preventDefault();
    // 이동 방향·세기는 바뀔 때만, 0.33초에 한 번까지 보내요 (30명이 쉬지 않고 방향을 바꿔도 초당 약 90개). 발사 버튼은 바로.
    const push = (force) => { const m = Math.hypot(jx, jy); let qx = 0, qy = 0; if (m > .08) { const a = Math.round(Math.atan2(jy, jx) / (Math.PI / 24)) * Math.PI / 24, mm = Math.min(1, Math.round(m * 5) / 5); qx = +(Math.cos(a) * mm).toFixed(2); qy = +(Math.sin(a) * mm).toFixed(2); } // 방향 7.5° · 세기 5단계로 묶어서, 손떨림으로 신호가 늘지 않게
-     const k = qx + ',' + qy + ',' + fire, n = performance.now(); if (!force && k === sent && n - lastS < 2100) return; if (!force && n - lastS < 200) { if (!queued) { queued = 1; c.after(() => { queued = 0; push(); }, 205 - (n - lastS)); } return; } sent = k; lastS = n; c.send({ x: qx, y: qy, f: fire }); };
-   c.every(() => { if (performance.now() - lastS > 2100) push(true);
+     const k = qx + ',' + qy + ',' + fire, n = performance.now(); if (!force && k === sent && n - lastS < 900) return; if (!force && n - lastS < 200) { if (!queued) { queued = 1; c.after(() => { queued = 0; push(); }, 205 - (n - lastS)); } return; } sent = k; lastS = n; c.send({ x: qx, y: qy, f: fire }); };
+   c.every(() => { if (performance.now() - lastS > 900) push(true); // 같은 방향으로 계속 밀고 있어도 1초마다 다시 알려서, 진행자 화면이 '손 뗐다'고 착각하지 않게
     const G = TB.GUNS, me = G && G.sid === c.sid && G.L ? G.L[TB.MYPID] : undefined, st = c.$('#gst');
     if (me === undefined) st.textContent = '❤️❤️❤️'; else if (me <= 0) { st.innerHTML = '💀 아웃! <span style="font-size:18px">관전하며 응원해 주세요</span>'; gf.disabled = true; gf.style.opacity = '.4'; } else st.textContent = '❤️'.repeat(me) + '🖤'.repeat(Math.max(0, 3 - me));
     if (G && G.sid === c.sid && G.alive != null) c.score(G.alive, `생존 ${G.alive}명`);
     if (G && G.sid === c.sid && Array.isArray(G.P)) { const m = G.P.find(q => q.k === TB.MYPID), e = c.$('#gme'); if (m && e && !e.dataset.ok) { e.dataset.ok = 1; e.innerHTML = `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${m.c};vertical-align:middle"></span> ${TB.esc(m.n)}`; } } }, 250);
   c.time(c.D || 60, () => {});
 } },
-{ id: 'swap', n: '점수 바꾸기', u: '', cat: '운', icon: 'star', kind: 'all', est: 2, dur: 30, fixDur: 30, noAuto: 1, d: '**긴장의 30초!** 언제인지 아무도 모르는 순간 **"체인지!"**가 울리면 룰렛이 돌아가고 **행사 누적 점수가 바뀌어요**. ① **1등 ↔ 꼴등** 점수 맞바꾸기 ② **무작위 두 명(모둠)** 맞바꾸기 ③ **모두 한 칸씩 밀기**(꼴등이 1등 점수를!) 중 하나. 폰은 보면서 기도만 하면 돼요 🙏', run(c) {
+{ id: 'swap', n: '점수 바꾸기', u: '', cat: '운', icon: 'star', kind: 'all', est: 2, dur: 30, fixDur: 30, noAuto: 1, d: '**긴장의 30초!** 언제인지 아무도 모르는 순간 **"체인지!"**가 울리면 룰렛이 돌아가고 **행사 누적 점수가 바뀌어요**. 바꾸는 방법은 **10가지 중 무작위**: 1등↔꼴등, 무작위 두 명, 한 칸씩 밀기·올리기, **순위 통째로 뒤집기**, 모두 섞기, 1등↔중간, 상위 3등 섞기, 하위 3등 섞기, 위·아래 절반 바꾸기. 폰은 보면서 기도만 하면 돼요 🙏', run(c) {
   if (!c.t0) { c.ar.innerHTML = '<div class="ar"><div style="font-size:64px">🔀</div><h2>점수 바꾸기는 연습이 없어요</h2></div>'; c.time(3, () => c.done(0, '연습 없음')); return; }
   let pray = 0, shown = 0;
   c.ar.innerHTML = `<div class="ar" style="gap:14px"><div id="swi" style="font-size:80px">🔀</div><h2 id="swh" style="font-size:30px;text-align:center">언제 바뀔까…</h2><p class="msg" id="swm" style="font-size:18px;text-align:center">큰 화면을 보세요! 갑자기 "체인지!"가 울려요</p>
     <button id="swp" style="width:min(84vw,340px);min-height:84px;border-radius:22px;background:#b36bff;color:#fff;font:400 26px 'Black Han Sans'">🙏 제발! <span id="swn">0</span></button><p class="msg" style="font-size:14px;color:#a59fba">기도는 결과에 영향이 없어요 (기분만 좋아져요)</p></div>`;
   c.$('#swp').onclick = () => { pray++; c.$('#swn').textContent = pray; TB.tone(600 + (pray % 8) * 60, .04); };
-  const KIND = { top_bottom: '1등 ↔ 꼴등 맞바꾸기!', pair: '무작위 두 명 맞바꾸기!', rotate: '모두 한 칸씩 밀기!' };
+  const KIND = { top_bottom: '1등 ↔ 꼴등 맞바꾸기!', pair: '무작위 두 명 맞바꾸기!', rotate: '모두 한 칸씩 밀기! (꼴등이 1등 점수)', rotate_up: '모두 한 칸씩 올리기! (1등이 꼴등 점수)', reverse: '순위 통째로 뒤집기!', shuffle: '모두 무작위로 섞기!', top_mid: '1등 ↔ 중간 등수 맞바꾸기!', top3: '상위 3등끼리 섞기!', bottom3: '하위 3등끼리 섞기!', halves: '위 절반 ↔ 아래 절반 맞바꾸기!' };
   c.every(() => { const sw = TB.SWAP && TB.SWAP.sid === c.sid ? TB.SWAP.v : null; if (!sw) { c.$('#swi').style.transform = `rotate(${Math.sin(performance.now() / 200) * 12}deg) scale(${1 + Math.sin(performance.now() / 150) * .06})`; return; }
     if (shown) return; const el = (c.now() - (sw.at || 0)) / 1000; if (el < 3) { c.$('#swh').textContent = '🎰 룰렛이 돌아가요…'; c.$('#swi').textContent = ['🔀', '🎲', '🎰', '💫'][Math.floor(performance.now() / 120) % 4]; return; }
     shown = 1; const key = sw.multi ? String(TB.MYTEAM) : String(TB.MYPID), it = (sw.items || []).find(q => String(q.k) === key);
