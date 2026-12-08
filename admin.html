@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612071721">
+<link rel="stylesheet" href="style.css?v=202612080955">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,11 +157,11 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612071721"></script>
-<script src="games.js?v=202612071721"></script>
-<script src="scripts.js?v=202612071721"></script>
-<script src="api.js?v=202612071721"></script>
-<script src="fit.js?v=202612071721"></script>
+<script src="config.js?v=202612080955"></script>
+<script src="games.js?v=202612080955"></script>
+<script src="scripts.js?v=202612080955"></script>
+<script src="api.js?v=202612080955"></script>
+<script src="fit.js?v=202612080955"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -695,16 +695,18 @@ function gunTick() { const s = ST && ST.session; if (!s || s.game !== 'gun' || (
       p.vx = (p.vx || 0) + ((mx * G.SP) - (p.vx || 0)) * Math.min(1, dt * accel); p.vy = (p.vy || 0) + ((my * G.SP) - (p.vy || 0)) * Math.min(1, dt * accel); p.mv = Math.hypot(p.vx, p.vy) > 18 ? 1 : 0;
       if (m > .08) p.d = Math.atan2(my, mx);
       const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt; if (!hitBox(nx, p.y, G.PR)) p.x = nx; else p.vx = 0; if (!hitBox(p.x, ny, G.PR)) p.y = ny; else p.vy = 0;
-      if (fresh && (tl.f || tl.shot) && p.cd <= 0) { tl.shot = 0; p.cd = G.CD; gsim.B.push({ x: p.x + Math.cos(p.d) * 24, y: p.y + Math.sin(p.d) * 24, vx: Math.cos(p.d) * G.BS, vy: Math.sin(p.d) * G.BS, o: p.k, t: G.BL }); } }
-    gsim.B = gsim.B.filter(b => { b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt; if (b.t <= 0 || b.x < 0 || b.x > G.W || b.y < 0 || b.y > G.H || gsim.C.some(q => b.x > q.x && b.x < q.x + q.w && b.y > q.y && b.y < q.y + q.h)) return false;
-      for (const p of Object.values(gsim.P)) { if (p.l <= 0 || p.k === b.o || p.inv > 0 || Math.hypot(p.x - b.x, p.y - b.y) > G.HR) continue; p.l--; p.inv = 1.1; const sh = gsim.P[b.o];
-        if (p.l <= 0) { p.outAt = el; if (sh) sh.kills++; gsim.F.unshift(`${sh ? sh.n : '?'} 🔫 ${p.n} 아웃!`); gsim.F = gsim.F.slice(0, 5); } return false; } return true; });
+      if (fresh && (tl.f || tl.shot) && p.cd <= 0) { tl.shot = 0; p.cd = G.CD; gsim.B.push({ x: p.x + Math.cos(p.d) * 26, y: p.y - 14 + Math.sin(p.d) * 26, vx: Math.cos(p.d) * G.BS, vy: Math.sin(p.d) * G.BS, o: p.k, t: G.BL }); } }
+    // 탄환이 빨라서 한 번에 30px 넘게 움직여요 → 지나온 선분과의 거리로 명중을 판정해요(뚫고 지나가지 않게)
+    const segD = (px, py, ax, ay, bx2, by2) => { const vx = bx2 - ax, vy = by2 - ay, L2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / L2)); return Math.hypot(px - ax - vx * t, py - ay - vy * t); };
+    gsim.B = gsim.B.filter(b => { const ox = b.x, oy = b.y; b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt; const wall = b.t <= 0 || b.x < 0 || b.x > G.W || b.y < 0 || b.y > G.H || gsim.C.some(q => b.x > q.x && b.x < q.x + q.w && b.y > q.y && b.y < q.y + q.h);
+      for (const p of Object.values(gsim.P)) { if (p.l <= 0 || p.k === b.o || p.inv > 0 || segD(p.x, p.y - 12, ox, oy, b.x, b.y) > G.HR) continue; p.l--; p.inv = 1.1; const sh = gsim.P[b.o];
+        if (p.l <= 0) { p.outAt = el; if (sh) sh.kills++; gsim.F.unshift(`${sh ? sh.n : '?'} 🔫 ${p.n} 아웃!`); gsim.F = gsim.F.slice(0, 5); } return false; } return !wall; });
     const alive = Object.values(gsim.P).filter(p => p.l > 0), total = Object.keys(gsim.P).length;
     if (el > 4 && total >= 2 && alive.length <= 1 && !gsim.done) { gsim.done = 1; gsim.F.unshift(alive[0] ? `🏆 ${alive[0].n} 최후의 생존자!` : '모두 아웃!'); if (!autoClosed[s.id]) { autoClosed[s.id] = 1; API.rpc('stg_close', { p_session: s.id }).then(() => { ping(); refresh(); }).catch(() => { delete autoClosed[s.id]; }); } }
     LS.set('stg_gun_' + s.id, gunRows(s));
   }
   if (Date.now() - gsim.last > 120) { gsim.last = Date.now(); const P = Object.values(gsim.P).map(p => ({ k: p.k, n: p.n, c: p.c, x: Math.round(p.x), y: Math.round(p.y), d: +p.d.toFixed(2), l: p.l, i: p.inv > 0 ? 1 : 0, m: p.mv ? 1 : 0 }));
-    CH && CH.sendTV('gun', { sid: s.id, P, B: gsim.B.map(b => [Math.round(b.x), Math.round(b.y)]), F: gsim.F });
+    CH && CH.sendTV('gun', { sid: s.id, P, B: gsim.B.map(b => [Math.round(b.x), Math.round(b.y), +Math.atan2(b.vy, b.vx).toFixed(2)]), F: gsim.F });
     if (Date.now() - gsim.lastH > 1000) { gsim.lastH = Date.now(); const L = {}; P.forEach(p => L[p.k] = p.l); CH && CH.send('gun', { sid: s.id, L, alive: P.filter(p => p.l > 0).length, total: P.length, F: gsim.F, P }); } } }
 setInterval(gunTick, 33);
 /* 순위 점수: 끝까지 살아남으면 경기 시간 전체, 아니면 버틴 시간(초). 같으면 맞힌 수, 그다음 남은 목숨 */
