@@ -80,7 +80,7 @@ TB.run = (g, ar, hT, hS, o) => {
 };
 
 /* 🔫 딱총 서바이벌: 경기장(1000×600)과 상자 배치는 시드로 정해서 진행자·전광판이 똑같이 그려요 */
-TB.GUN = { W: 1000, H: 600, SP: 340, BS: 1500, BL: .6, CD: .12, HR: 20, PR: 16 }; // 이동 초속 340, 탄환 초속 1500(사거리 900), 0.12초마다 발사
+TB.GUN = { W: 1000, H: 600, SP: 420, BS: 1500, BL: .6, CD: .05, HR: 20, PR: 16 }; // 이동 초속 420, 탄환 초속 1500(사거리 900), 0.05초마다 발사
 TB.gunMap = seed => { const R = TB.rng((seed || 1) ^ 0x2c1b3c6d), C = []; let g = 0;
   while (C.length < 7 && g++ < 200) { const w = 60 + R() * 70, h = 40 + R() * 60, x = 80 + R() * (1000 - 160 - w), y = 70 + R() * (600 - 140 - h); if (Math.hypot(x + w / 2 - 500, y + h / 2 - 300) < 90) continue; if (C.some(q => x < q.x + q.w + 50 && x + w + 50 > q.x && y < q.y + q.h + 50 && y + h + 50 > q.y)) continue; C.push({ x, y, w, h }); }
   return C; };
@@ -1454,7 +1454,7 @@ TB.G = [
   gf.onpointerup = gf.onpointercancel = gf.onpointerleave = () => { if (!fire) return; fire = 0; gf.style.filter = ''; push(true); };
    // 이동 방향·세기는 바뀔 때만, 0.33초에 한 번까지 보내요 (30명이 쉬지 않고 방향을 바꿔도 초당 약 90개). 발사 버튼은 바로.
    const push = (force) => { const m = Math.hypot(jx, jy); let qx = 0, qy = 0; if (m > .08) { const a = Math.round(Math.atan2(jy, jx) / (Math.PI / 24)) * Math.PI / 24, mm = Math.min(1, Math.round(m * 5) / 5); qx = +(Math.cos(a) * mm).toFixed(2); qy = +(Math.sin(a) * mm).toFixed(2); } // 방향 7.5° · 세기 5단계로 묶어서, 손떨림으로 신호가 늘지 않게
-     const k = qx + ',' + qy + ',' + fire, n = performance.now(); if (!force && k === sent && n - lastS < 2100) return; if (!force && n - lastS < 330) { if (!queued) { queued = 1; c.after(() => { queued = 0; push(); }, 335 - (n - lastS)); } return; } sent = k; lastS = n; c.send({ x: qx, y: qy, f: fire }); };
+     const k = qx + ',' + qy + ',' + fire, n = performance.now(); if (!force && k === sent && n - lastS < 2100) return; if (!force && n - lastS < 200) { if (!queued) { queued = 1; c.after(() => { queued = 0; push(); }, 205 - (n - lastS)); } return; } sent = k; lastS = n; c.send({ x: qx, y: qy, f: fire }); };
    c.every(() => { if (performance.now() - lastS > 2100) push(true);
     const G = TB.GUNS, me = G && G.sid === c.sid && G.L ? G.L[TB.MYPID] : undefined, st = c.$('#gst');
     if (me === undefined) st.textContent = '❤️❤️❤️'; else if (me <= 0) { st.innerHTML = '💀 아웃! <span style="font-size:18px">관전하며 응원해 주세요</span>'; gf.disabled = true; gf.style.opacity = '.4'; } else st.textContent = '❤️'.repeat(me) + '🖤'.repeat(Math.max(0, 3 - me));

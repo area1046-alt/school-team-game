@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612081150">
+<link rel="stylesheet" href="style.css?v=202612081200">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,11 +157,11 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612081150"></script>
-<script src="games.js?v=202612081150"></script>
-<script src="scripts.js?v=202612081150"></script>
-<script src="api.js?v=202612081150"></script>
-<script src="fit.js?v=202612081150"></script>
+<script src="config.js?v=202612081200"></script>
+<script src="games.js?v=202612081200"></script>
+<script src="scripts.js?v=202612081200"></script>
+<script src="api.js?v=202612081200"></script>
+<script src="fit.js?v=202612081200"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -707,7 +707,7 @@ function gunTick() { const s = ST && ST.session; if (!s || s.game !== 'gun' || (
     LS.set('stg_gun_' + s.id, gunRows(s));
   }
   if (Date.now() - gsim.last > 100) { gsim.last = Date.now(); const P = Object.values(gsim.P).map(p => ({ k: p.k, n: p.n, c: p.c, x: Math.round(p.x), y: Math.round(p.y), d: +p.d.toFixed(2), l: p.l, i: p.inv > 0 ? 1 : 0, m: p.mv ? 1 : 0 }));
-    CH && CH.sendTV('gun', { sid: s.id, P, B: gsim.B.map(b => [Math.round(b.x), Math.round(b.y), +Math.atan2(b.vy, b.vx).toFixed(2)]), F: gsim.F });
+    CH && CH.sendTV('gun', { sid: s.id, P, B: gsim.B.slice(-240).map(b => [Math.round(b.x), Math.round(b.y), +Math.atan2(b.vy, b.vx).toFixed(2)]), F: gsim.F });
     if (Date.now() - gsim.lastH > 1000) { gsim.lastH = Date.now(); const L = {}; P.forEach(p => L[p.k] = p.l); CH && CH.send('gun', { sid: s.id, L, alive: P.filter(p => p.l > 0).length, total: P.length, F: gsim.F, P }); } } }
 setInterval(gunTick, 33);
 /* 순위 점수: 끝까지 살아남으면 경기 시간 전체, 아니면 버틴 시간(초). 같으면 맞힌 수, 그다음 남은 목숨 */
