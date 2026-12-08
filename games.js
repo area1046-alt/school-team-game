@@ -80,7 +80,7 @@ TB.run = (g, ar, hT, hS, o) => {
 };
 
 /* 🔫 딱총 서바이벌: 경기장(1000×600)과 상자 배치는 시드로 정해서 진행자·전광판이 똑같이 그려요 */
-TB.GUN = { W: 1000, H: 600, SP: 220, BS: 980, BL: .9, CD: .22, HR: 20, PR: 16 }; // 탄환: 초속 980(화면을 1초 안에 가로질러요), 0.22초마다 발사
+TB.GUN = { W: 1000, H: 600, SP: 340, BS: 1500, BL: .6, CD: .12, HR: 20, PR: 16 }; // 이동 초속 340, 탄환 초속 1500(사거리 900), 0.12초마다 발사
 TB.gunMap = seed => { const R = TB.rng((seed || 1) ^ 0x2c1b3c6d), C = []; let g = 0;
   while (C.length < 7 && g++ < 200) { const w = 60 + R() * 70, h = 40 + R() * 60, x = 80 + R() * (1000 - 160 - w), y = 70 + R() * (600 - 140 - h); if (Math.hypot(x + w / 2 - 500, y + h / 2 - 300) < 90) continue; if (C.some(q => x < q.x + q.w + 50 && x + w + 50 > q.x && y < q.y + q.h + 50 && y + h + 50 > q.y)) continue; C.push({ x, y, w, h }); }
   return C; };

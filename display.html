@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612081140">
+<link rel="stylesheet" href="style.css?v=202612081150">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -34,7 +34,7 @@ html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:fl
 .gth{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#ffffff10;font:800 clamp(14px,1.05vw,20px) sans-serif;line-height:1.2}.gth i{width:12px;height:12px;border-radius:3px;background:var(--tc,#5b5675);flex:none}.gth span{overflow-wrap:anywhere}
 .gtb{flex:1;min-height:0;position:relative;overflow:hidden;transition:opacity .35s}
 .gphone{position:absolute;left:50%;top:50%;transform-origin:0 0;margin:0;padding:0;translate:-50% -50%}
-.gtb .gphone{transform-origin:center}
+.gtb .gphone{transform-origin:center;min-height:0;justify-content:safe center;overflow:visible}
 .gwait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:10px;color:#a59fba;font-weight:700;font-size:clamp(13px,1vw,18px)}
 .gover{background:#000a;color:#fff}.gtile.stale .gphone{filter:grayscale(1) brightness(.6)}
 .gsc{position:absolute;right:6px;bottom:6px;background:#000b;color:var(--yel);font:400 clamp(14px,1.1vw,20px) "Black Han Sans";padding:2px 8px;border-radius:8px}
@@ -111,11 +111,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612081140"></script>
-<script src="games.js?v=202612081140"></script>
-<script src="bgm.js?v=202612081140"></script>
-<script src="api.js?v=202612081140"></script>
-<script src="fit.js?v=202612081140"></script>
+<script src="config.js?v=202612081150"></script>
+<script src="games.js?v=202612081150"></script>
+<script src="bgm.js?v=202612081150"></script>
+<script src="api.js?v=202612081150"></script>
+<script src="fit.js?v=202612081150"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -161,6 +161,7 @@ function raceDraw(rows, o) {
 }
 /* 우리반 달리기: 폰이 보낸 위치·속도와 서버 시계로 모두의 위치를 계산해 그려요 */
 const RUNV = { raf: 0, pos: {}, yp: {}, cam: { pack: 30 }, seed: 0, rc: null, rk: 0 };
+const GUNV = { p: {}, t: 0 };
 let LUCKD = null, LUCKRAF = 0, BALD = null, GUND = null, GUNRAF = 0, HUED = { sid: null, list: [], fix: {} }, HUEPG = 0, HUEPGAT = 0;
 /* 🎨 색깔 찾기 전광판: 위 = 목표 색·남은 시간·정답자 수·TOP 5, 아래 = 제출한 학생 모두의 사진(학생마다 최근 1장).
    페이지 넘김 없이 한 화면에: 제출자가 늘면 칸을 나눠 모든 카드를 같은 크기로 다시 배치해요(최대 34명 기준).
@@ -207,7 +208,14 @@ function hueView(gv, s) {
 /* 🔫 딱총 서바이벌 경기장 */
 function gunView(gv, s) {
   if (!$('#gcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(20vw,280px);gap:12px;flex:1 1 0;min-height:0"><canvas id="gcv" style="width:100%;height:100%;display:block;border-radius:18px"></canvas><div style="display:flex;flex-direction:column;gap:10px"><div id="gal2" style="font:400 4.4vh 'Black Han Sans';color:#ffd23f;text-align:center"></div><div id="gfd" style="display:flex;flex-direction:column;gap:6px;font:800 2.1vh 'Gothic A1'"></div></div></div>`;
-    cancelAnimationFrame(GUNRAF); const C = TB.gunMap(s.seed); const lp = () => { const cv = $('#gcv'); if (!cv) return; const D = GUND && S && S.session && GUND.sid === S.session.id ? GUND : null; TB.gunDraw(cv, { sid: s.id, C, P: D ? D.P : [], B: D ? D.B : [] }, null);
+    cancelAnimationFrame(GUNRAF); const C = TB.gunMap(s.seed); const lp = () => { const cv = $('#gcv'); if (!cv) return; const D = GUND && S && S.session && GUND.sid === S.session.id ? GUND : null;
+      /* 부드럽게: 진행자 화면이 0.1초마다 보내는 위치 사이를 이어서 그려요 (사람은 목표 위치로 빠르게 따라가고, 총알은 날아가던 방향으로 계속 움직여요) */
+      const now = performance.now(), fdt = Math.min(.1, (now - (GUNV.t || now)) / 1000); GUNV.t = now; let PP = [], BB = [];
+      if (D) { const age = Math.min(.15, (now - (D.at || now)) / 1000), seen = {};
+        PP = D.P.map(p => { const o = GUNV.p[p.k], a = 1 - Math.exp(-fdt * 18); seen[p.k] = 1; if (!o || Math.hypot(o.x - p.x, o.y - p.y) > 160) { GUNV.p[p.k] = { x: p.x, y: p.y }; return p; } o.x += (p.x - o.x) * a; o.y += (p.y - o.y) * a; return Object.assign({}, p, { x: o.x, y: o.y }); });
+        Object.keys(GUNV.p).forEach(k => { if (!seen[k]) delete GUNV.p[k]; });
+        BB = (D.B || []).map(b => [b[0] + Math.cos(b[2]) * TB.GUN.BS * age, b[1] + Math.sin(b[2]) * TB.GUN.BS * age, b[2]]).filter(b => b[0] > 0 && b[0] < TB.GUN.W && b[1] > 0 && b[1] < TB.GUN.H); }
+      TB.gunDraw(cv, { sid: s.id, C, P: PP, B: BB }, null);
       if (D) { const al = (D.P || []).filter(p => p.l > 0).length; $('#gal2').textContent = `생존 ${al} / ${(D.P || []).length}`; const f = (D.F || []).join('|'); const fd = $('#gfd'); if (fd.dataset.f !== f) { fd.dataset.f = f; fd.innerHTML = (D.F || []).map(t => `<div style="background:#ffffff12;border-radius:10px;padding:6px 10px">${E(t)}</div>`).join(''); } }
       GUNRAF = requestAnimationFrame(lp); }; lp(); } }
 /* 🔀 점수 바꾸기: 누적 순위표 → 체인지! 룰렛 → 바뀐 줄 강조 */
@@ -289,7 +297,7 @@ else {
     star: p => { star = p; star.at = Date.now(); },
     lk: p => { if (S && S.session && p.sid === S.session.id && p.pid) TB.luckKick(p.sid, p.pid, +p.t); }, // 핀볼: 학생이 톡톡 친 공을 전광판에서도 튀게
     vs: p => { if (p && Array.isArray(p.t)) BALD = p; },
-    gun: p => { if (p && Array.isArray(p.P)) GUND = p; },
+    gun: p => { if (p && Array.isArray(p.P)) { p.at = performance.now(); GUND = p; } },
     hsnap: p => { if (!S || !S.session || p.sid !== S.session.id || !/^(playing|paused)$/.test(S.session.status) || !p.pid || typeof p.img !== 'string' || p.img.length > 30000 || !/^data:image\/jpeg;base64,/.test(p.img)) return; if (HUED.sid !== p.sid) HUED = { sid: p.sid, list: [], fix: {} }; HUED.list.unshift({ pid: p.pid, n: p.n || '?', ok: p.ok ? 1 : 0, sec: +p.sec || 0, img: p.img, at: Date.now() }); HUED.list = HUED.list.slice(0, 120); },
     hfix: p => { if (HUED.sid === p.sid && p.pid) HUED.fix[p.pid] = { ok: !!p.ok, sec: +p.sec || 0 }; },
     luck: p => { if (p && Array.isArray(p.rolls)) { if (!LUCKD || LUCKD.sid !== p.sid) LUCKD = { sid: p.sid, plan: null, rolls: p.rolls }; } },
@@ -462,7 +470,7 @@ function fitRule() { const el = document.querySelector('.grule'); if (!el) retur
   while (el.scrollHeight > el.clientHeight + 2 && f > 13) { f -= 1; el.style.fontSize = f + 'px'; } }
 function galLayout() { const box = $('#gtiles'); if (!box) return; const h = box.clientHeight, w = box.clientWidth, gap = Math.max(10, Math.min(28, w * .014)), minW = Math.max(130, Math.min(220, h * .42));
   const n = Math.max(1, Math.min(5, Math.floor((w + gap) / (minW + gap)))); box.style.setProperty('--gn', n); box.style.setProperty('--gg', gap + 'px'); if (GALD.slots.length === n) return; // 가용 폭 전체를 n칸으로 똑같이 나눠요
-  box.innerHTML = ''; GALD.slots = []; for (let i = 0; i < n; i++) { const t = document.createElement('div'); t.className = 'gtile'; t.innerHTML = '<div class="gth"><i></i><span>화면 대기 중</span></div><div class="gtb"><div class="gwait">학생을 고르는 중…</div></div>'; box.appendChild(t); GALD.slots.push({ el: t, pid: null }); }
+  box.innerHTML = ''; GALD.slots = []; for (let i = 0; i < n; i++) { const t = document.createElement('div'); t.className = 'gtile'; t.innerHTML = '<div class="gth"><i></i><span>화면 대기 중</span></div><div class="gtb"><div class="gwait">학생을 고르는 중…</div></div>'; box.appendChild(t); if (GALRO) GALRO.observe(t.querySelector('.gtb')); GALD.slots.push({ el: t, pid: null }); }
   galSet(GALD.pids); }
 function galSet(pids) { GALD.pids = (pids || []).slice(0, 5); if (!GALD.on) return; galLayout();
   const want = GALD.pids.slice(0, GALD.slots.length), free = [];
@@ -478,10 +486,15 @@ function galFrame(p) { let sl = GALD.slots.find(x => x.pid && x.pid === p.pid);
     sl.pid = p.pid; sl.el.classList.remove('stale'); galHead(sl); } const root = cleanHTML(p.html); if (!root) return;
   const imgs = (p.cv || []).filter(u => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 200000);
   root.querySelectorAll('canvas').forEach((cv, i) => { const im = document.createElement('img'); if (imgs[i]) im.src = imgs[i]; im.style.cssText = (cv.getAttribute('style') || '') + ';object-fit:fill'; im.style.width = cv.style.width || '100%'; im.style.height = cv.style.height || 'auto'; cv.replaceWith(im); });
-  const W = Math.max(260, Math.min(600, +p.w || 380)), H = Math.max(300, Math.min(1400, +p.h || 640)), b = sl.el.querySelector('.gtb'), k = Math.min(b.clientWidth / W, b.clientHeight / H);
-  const wrap = document.createElement('div'); wrap.className = 'ar gphone'; wrap.style.cssText = `width:${W}px;height:${H}px;transform:scale(${k});`; while (root.firstChild) wrap.appendChild(root.firstChild);
-  b.style.opacity = 1; b.replaceChildren(wrap); if (p.sc) { const sc = document.createElement('div'); sc.className = 'gsc'; sc.textContent = String(p.sc).slice(0, 20); b.appendChild(sc); }
+  const W = Math.max(260, Math.min(600, +p.w || 380)), H = Math.max(300, Math.min(2000, +p.h || 640)), b = sl.el.querySelector('.gtb');
+  const wrap = document.createElement('div'); wrap.className = 'ar gphone'; wrap.style.cssText = `width:${W}px;height:${H}px;`; while (root.firstChild) wrap.appendChild(root.firstChild);
+  b.style.opacity = 1; b.replaceChildren(wrap); galFit(b); if (p.sc) { const sc = document.createElement('div'); sc.className = 'gsc'; sc.textContent = String(p.sc).slice(0, 20); b.appendChild(sc); }
   sl.at = performance.now(); sl.el.classList.remove('stale'); }
+/* 학생 폰 화면이 칸 밖으로 잘리지 않게: 실제 내용 크기(넘친 부분 포함)를 재서 칸 안에 다 들어가는 배율로 줄여요. 칸 크기가 바뀌면 다시 맞춰요 */
+function galFit(b) { const w = b && b.querySelector('.gphone'); if (!w) return; w.style.transform = 'none';
+  const W = Math.max(w.offsetWidth, w.scrollWidth), H = Math.max(w.offsetHeight, w.scrollHeight); if (H > w.offsetHeight) w.style.height = H + 'px';
+  const k = Math.min(b.clientWidth / W, b.clientHeight / H) * .97; if (!(k > 0)) return; w.style.transform = `scale(${k.toFixed(4)})`; }
+const GALRO = (() => { try { return new ResizeObserver(es => es.forEach(e => galFit(e.target))); } catch (e) { return null; } })();
 function galTick(s, left, pre) {
   const gl = $('#gl'), gs = $('#gs'), gm = $('#gment'); if (!gl) return;
   if (pre > 0 && s.status === 'playing') { gl.textContent = '시작 ' + Math.ceil(pre / 1000); gm.textContent = '곧 시작해요! 준비하세요 🙌'; }
