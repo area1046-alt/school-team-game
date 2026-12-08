@@ -397,6 +397,11 @@ function autoProgram(minutes, form, mood, played) { // played: 이 행사에서 
   plan.sort((a, b) => (rank[a.phase] - rank[b.phase]));
   // 🎱 중간 쉬어가기: 운빨 핀볼을 가운데쯤(무작위 자리)에 넣어요. 점수는 서버가 무작위로 정해서 누구나 역전할 수 있어요
   if (TB.byId('luck') && plan.length >= 2) { const lo = Math.max(1, Math.floor(plan.length / 3)), hi = Math.max(lo, Math.ceil(plan.length * 2 / 3)), at = lo + Math.floor(Math.random() * (hi - lo + 1)); plan.splice(at, 0, { id: 'luck', phase: 'all', dur: 30, lv: 1, luck: 1 }); }
+  // 🔀 점수 바꾸기: 가운데쯤 또는 끝나기 2~3판 전에 무작위로 넣어요 (운빨 핀볼 바로 옆은 피해요). 마지막 판 뒤에 바뀌면 만회할 기회가 없으니 끝에는 안 둬요
+  if (TB.byId('swap') && plan.length >= 3) { const L = plan.length, li = plan.findIndex(p => p.id === 'luck'), cand = [];
+    const mid = Math.round(L / 2); for (const at of [mid - 1, mid, mid + 1, L - 3, L - 2]) if (at >= 1 && at <= L - 2 && !cand.includes(at)) cand.push(at);
+    const ok = cand.filter(at => li < 0 || (at !== li && at !== li + 1)), pool = ok.length ? ok : cand, at = pool[Math.floor(Math.random() * pool.length)];
+    if (at != null) plan.splice(at, 0, { id: 'swap', phase: 'all', dur: 30, lv: 1, swap: 1 }); }
   return plan;
 }
 function programMinutes(plan) { return 10 + plan.reduce((s, p) => s + (TB.byId(p.id) ? TB.byId(p.id).est + Math.max(0, (p.dur - TB.byId(p.id).dur) / 60) : 0), 0); }
