@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612081125">
+<link rel="stylesheet" href="style.css?v=202612081140">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,11 +157,11 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612081125"></script>
-<script src="games.js?v=202612081125"></script>
-<script src="scripts.js?v=202612081125"></script>
-<script src="api.js?v=202612081125"></script>
-<script src="fit.js?v=202612081125"></script>
+<script src="config.js?v=202612081140"></script>
+<script src="games.js?v=202612081140"></script>
+<script src="scripts.js?v=202612081140"></script>
+<script src="api.js?v=202612081140"></script>
+<script src="fit.js?v=202612081140"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -538,7 +538,7 @@ function connect() {
     mirror: p => { const im = (p.cv || []).find(u => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 200000); if (p.pid) GTH[p.pid] = { img: im || (GTH[p.pid] || {}).img, at: Date.now() }; },
     live: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } live[p.pid] = { t: R.t, s: Math.max(-1e5, Math.min(1e5, +p.s || 0)), n: R.n, at: Date.now(), fin: p.fin ? 1 : 0, f: p.f && typeof p.f === 'object' ? p.f : (live[p.pid] || {}).f }; },
     funres: p => { FUNRES = p; const f = $('#fres'); if (f) { f.innerHTML = funResHtml(p); const b = f.querySelector('#fcp'); if (b) b.onclick = () => { navigator.clipboard.writeText(p.order.map((n, i) => `${i + 1}. ${n}`).join('\n')); API.toast('복사했어요'); }; } },
-    hsnap: p => { if (!ST || !ST.session || p.sid !== ST.session.id || !p.pid || typeof p.img !== 'string' || p.img.length > 30000 || !/^data:image\/jpeg;base64,/.test(p.img)) return; hueAdd(p); },
+    hsnap: p => { if (!ST || !ST.session || p.sid !== ST.session.id || !/^(playing|paused)$/.test(ST.session.status) || !p.pid || typeof p.img !== 'string' || p.img.length > 30000 || !/^data:image\/jpeg;base64,/.test(p.img)) return; hueAdd(p); },
     tilt: p => { if (!ST || !ST.session || p.sid !== ST.session.id) return; const R = API.RO[p.pid]; if (!R) { API.roster(EV.code); return; } tilts[p.pid] = { t: unitOf(p.pid, R.t), x: Math.max(-1, Math.min(1, +p.x || 0)), y: Math.max(-1, Math.min(1, +p.y || 0)), f: p.f ? 1 : 0, shot: p.f ? 1 : ((tilts[p.pid] || {}).shot || 0), at: Date.now() }; }
   }, s => { chOK = s === 'SUBSCRIBED'; }, { tv: TVK && TVK.key });
 }
@@ -692,11 +692,9 @@ function gunTick() { const s = ST && ST.session; if (!s || s.game !== 'gun' || (
     for (const pid in tilts) if (!gsim.P[pid] && API.RO[pid] && !isOutA(pid) && el < 15 && Date.now() - tilts[pid].at < 2000) { const R = API.RO[pid]; gsim.P[pid] = { k: pid, n: R.n, c: (ST.teams || []).length <= 1 ? TB.hcol(R.n) : (team(R.t) || {}).color, x: 500, y: 300, vx: 0, vy: 0, mv: 0, d: 0, l: 3, inv: 1.5, cd: 0, kills: 0, outAt: null }; } // 늦게 들어온 학생도 15초까지는 참가
     const hitBox = (px, py, r) => px < r || px > G.W - r || py < r || py > G.H - r || gsim.C.some(q => px > q.x - r && px < q.x + q.w + r && py > q.y - r && py < q.y + q.h + r);
     for (const p of Object.values(gsim.P)) { if (p.l <= 0) continue; p.inv = Math.max(0, p.inv - dt); p.cd = Math.max(0, p.cd - dt);
-      const tl = tilts[p.k], fresh = tl && Date.now() - tl.at < 2400, rx = fresh ? tl.x : 0, ry = fresh ? tl.y : 0, rm = Math.hypot(rx, ry);
-      // 반응 곡선: 살짝 민 입력은 더 작게(섬세하게), 끝까지 밀면 그대로 최고 속도. 가속은 조금 부드럽게, 손을 떼면 천천히 미끄러지듯 멈춰요
-      const cm = rm < .1 ? 0 : Math.pow(Math.min(1, (rm - .1) / .85), 1.4), mx = rm ? rx / rm * cm : 0, my = rm ? ry / rm * cm : 0, m = cm, accel = m > .02 ? 5.5 : 4.5;
+      const tl = tilts[p.k], fresh = tl && Date.now() - tl.at < 2400, mx = fresh ? tl.x : 0, my = fresh ? tl.y : 0, m = Math.hypot(mx, my), accel = m > .08 ? 8 : 11;
       p.vx = (p.vx || 0) + ((mx * G.SP) - (p.vx || 0)) * Math.min(1, dt * accel); p.vy = (p.vy || 0) + ((my * G.SP) - (p.vy || 0)) * Math.min(1, dt * accel); p.mv = Math.hypot(p.vx, p.vy) > 18 ? 1 : 0;
-      if (m > .02) { const want = Math.atan2(my, mx), dd = Math.atan2(Math.sin(want - p.d), Math.cos(want - p.d)); p.d += dd * Math.min(1, dt * (8 + 10 * m)); } // 방향도 급하게 꺾지 않고 부드럽게 돌아요 (조준은 현재 바라보는 쪽)
+      if (m > .08) p.d = Math.atan2(my, mx);
       const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt; if (!hitBox(nx, p.y, G.PR)) p.x = nx; else p.vx = 0; if (!hitBox(p.x, ny, G.PR)) p.y = ny; else p.vy = 0;
       if (fresh && (tl.f || tl.shot) && p.cd <= 0) { tl.shot = 0; p.cd = G.CD; gsim.B.push({ x: p.x + Math.cos(p.d) * 26, y: p.y - 14 + Math.sin(p.d) * 26, vx: Math.cos(p.d) * G.BS, vy: Math.sin(p.d) * G.BS, o: p.k, t: G.BL }); } }
     // 탄환이 빨라서 한 번에 30px 넘게 움직여요 → 지나온 선분과의 거리로 명중을 판정해요(뚫고 지나가지 않게)
@@ -718,7 +716,7 @@ function gunRows(s) { if (!gsim) return []; const full = (s.end - s.start) / 100
 /* 🎨 색깔 찾기: 학생 사진 미리보기는 이 화면 메모리에만 잠깐 (DB 저장 없음, 다른 게임이 시작되면 지워요). 선생님이 보고 판정을 바로잡아요 */
 let HUE = { sid: null, list: [], fix: {} };
 function hueAdd(p) { if (HUE.sid !== p.sid) HUE = { sid: p.sid, list: [], fix: {} }; HUE.list.unshift({ pid: p.pid, n: p.n || (API.RO[p.pid] || {}).n || '?', ok: p.ok ? 1 : 0, sec: +p.sec || 0, r: +p.r || 0, img: p.img, at: Date.now() }); HUE.list = HUE.list.slice(0, 120); hueDraw(); }
-function hueDraw() { let box = $('#huep'); const s = ST && ST.session, on = s && s.game === 'hue' && s.status !== 'cancelled' && HUE.sid === s.id && !$('#v-con').hidden;
+function hueDraw() { let box = $('#huep'); const s = ST && ST.session, on = s && s.game === 'hue' && (s.status === 'playing' || s.status === 'paused') && HUE.sid === s.id && !$('#v-con').hidden;
   if (!on) { if (box) box.hidden = true; return; }
   if (!box) { box = document.createElement('div'); box.id = 'huep'; box.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:50;width:min(460px,94vw);max-height:60vh;overflow:auto;background:#1a1828f2;border:1px solid #ffffff2a;border-radius:16px;padding:10px;box-shadow:0 10px 30px #0008'; document.body.appendChild(box); }
   box.hidden = false; const last = {}; HUE.list.forEach(q => { if (!last[q.pid]) last[q.pid] = q; });
@@ -728,7 +726,7 @@ function hueDraw() { let box = $('#huep'); const s = ST && ST.session, on = s &&
       <div style="display:flex;gap:4px;margin-top:4px"><button class="sm" data-hf="${q.pid}" data-ok="1" style="flex:1;white-space:nowrap;padding:5px 2px;font-size:12px">✅ 정답</button><button class="sm" data-hf="${q.pid}" data-ok="0" style="flex:1;white-space:nowrap;padding:5px 2px;font-size:12px">❌ 오답</button></div></div>`; }).join('')}</div>`;
   box.querySelectorAll('[data-hf]').forEach(b => b.onclick = async () => { const pid = b.dataset.hf, ok = b.dataset.ok === '1', q = last[pid]; if (!q) return;
     try { await API.rpc('stg_hue_fix', { p_session: s.id, p_pid: pid, p_ok: ok, p_sec: q.sec }); HUE.fix[pid] = { ok }; CH && CH.send('hfix', { sid: s.id, pid, ok: ok ? 1 : 0, sec: q.sec }); API.toast(`${q.n}: ${ok ? '정답' : '오답'}으로 바꿨어요`); hueDraw(); refresh(); } catch (e) { API.toast(API.err(e)); } }); }
-setInterval(() => { const s = ST && ST.session; if (HUE.sid && (!s || s.id !== HUE.sid)) HUE = { sid: null, list: [], fix: {} }; hueDraw(); }, 1500);
+setInterval(() => { const s = ST && ST.session; if (HUE.sid && (!s || s.id !== HUE.sid || !(s.status === 'playing' || s.status === 'paused'))) HUE = { sid: null, list: [], fix: {} }; hueDraw(); }, 1500); // 게임이 끝나면 패널을 닫고 사진도 지워요
 function moveFlow(d) {
   if (!RUN) return; const items = flowItems(); const n = Math.max(0, Math.min(items.length - 1, RUN.fp + d)); if (n === RUN.fp && d > 0) { API.toast('모든 순서가 끝났어요. 수고하셨어요!'); return; }
   RUN.fp = n; sp = 0; const it = items[n];

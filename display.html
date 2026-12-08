@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612081125">
+<link rel="stylesheet" href="style.css?v=202612081140">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -18,7 +18,7 @@ html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:fl
 .ilay{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(20px,4vw,60px);align-items:center;max-width:1400px;margin:0 auto}
 @media(max-width:900px){.ilay{grid-template-columns:1fr}}
 /* 학생 화면 갤러리 */
-.gal{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1.05fr);gap:1.6vh;width:100%}
+.gal{flex:1;min-height:0;padding-bottom:30px;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1.05fr);gap:1.6vh;width:100%}
 .gtop{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:2vw;min-height:0}
 .gguide{display:flex;flex-direction:column;gap:1vh;min-height:0;overflow:hidden}
 .gname{font:400 clamp(40px,4.6vw,84px)/1.05 "Black Han Sans";color:var(--yel)}
@@ -29,8 +29,8 @@ html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:fl
 .gtop5{background:#15122acc;border-radius:18px;padding:1.4vh 1.4vw;min-height:0;overflow:hidden}.gtop5 h2{font:400 clamp(24px,2vw,38px) "Black Han Sans";color:var(--yel);margin-bottom:.6vh}
 .g5{display:flex;align-items:center;gap:12px;padding:.55vh 0;border-bottom:1px solid #ffffff14;font-size:clamp(20px,1.7vw,32px)}.g5 b{font:400 1.2em "Black Han Sans";width:1.4em;color:#fff}.g5 b.r0{color:var(--yel)}
 .g5 .nm{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.2;font-weight:800}.g5 .tm{font-size:.7em;white-space:nowrap}.g5 .sc{font:400 1.15em "Black Han Sans";color:var(--yel)}
-.gtiles{display:flex;justify-content:center;align-items:stretch;gap:1.2vw;min-height:0}
-.gtile{height:100%;aspect-ratio:9/17;display:flex;flex-direction:column;background:#100d1f;border:3px solid var(--tc,#5b5675);border-radius:16px;overflow:hidden;min-width:0}
+.gtiles{display:grid;grid-template-columns:repeat(var(--gn,5),minmax(0,1fr));gap:var(--gg,1.2vw);min-height:0;width:100%}
+.gtile{height:100%;width:100%;display:flex;flex-direction:column;background:#100d1f;border:3px solid var(--tc,#5b5675);border-radius:16px;overflow:hidden;min-width:0}
 .gth{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#ffffff10;font:800 clamp(14px,1.05vw,20px) sans-serif;line-height:1.2}.gth i{width:12px;height:12px;border-radius:3px;background:var(--tc,#5b5675);flex:none}.gth span{overflow-wrap:anywhere}
 .gtb{flex:1;min-height:0;position:relative;overflow:hidden;transition:opacity .35s}
 .gphone{position:absolute;left:50%;top:50%;transform-origin:0 0;margin:0;padding:0;translate:-50% -50%}
@@ -94,6 +94,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 .tsum{display:flex;flex-wrap:wrap;gap:.6vw;justify-content:center;font:800 clamp(15px,1.25vw,22px) 'Gothic A1'}.tsum span{border:2px solid var(--tc);border-radius:999px;padding:.2em .8em}.tsum em{color:var(--green);font-style:normal}
 .race.mini .lane{padding:.3vh 0}
 .jn{margin-top:1.2vh;max-height:24vh;overflow:hidden}.jnh{font:800 clamp(16px,1.4vw,24px) 'Gothic A1';color:#cfc9e6;margin-bottom:.5vh}.jnl{display:flex;flex-wrap:wrap;gap:.6vh 1.4vw}.jng{display:flex;flex-wrap:wrap;gap:.5vh .5vw;align-items:center}.jng b{font:400 clamp(16px,1.3vw,22px) 'Black Han Sans';margin-right:.3vw}.jng span{padding:.25vh .7vw;border-radius:999px;border:2px solid #888;background:#ffffff10;font:800 clamp(14px,1.15vw,20px) 'Gothic A1';color:#fff}
+/* 게임 화면(#gv)은 제목·남은 시간 줄을 뺀 나머지 높이를 모두 써요 (전체 화면 전환·창 크기 변경에도 스크롤 없이) */
+#gv{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+#gv>#arena,#gv>#rc{flex:1 1 0;min-height:0;height:auto}
+#gv>.race{flex:1 1 0;min-height:0;justify-content:center}
+.gtitle,.meta,.grule,.gname,.gd2,.gdesc{word-break:keep-all;overflow-wrap:break-word}
 </style>
 </head>
 <body>
@@ -106,11 +111,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612081125"></script>
-<script src="games.js?v=202612081125"></script>
-<script src="bgm.js?v=202612081125"></script>
-<script src="api.js?v=202612081125"></script>
-<script src="fit.js?v=202612081125"></script>
+<script src="config.js?v=202612081140"></script>
+<script src="games.js?v=202612081140"></script>
+<script src="bgm.js?v=202612081140"></script>
+<script src="api.js?v=202612081140"></script>
+<script src="fit.js?v=202612081140"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -157,27 +162,51 @@ function raceDraw(rows, o) {
 /* 우리반 달리기: 폰이 보낸 위치·속도와 서버 시계로 모두의 위치를 계산해 그려요 */
 const RUNV = { raf: 0, pos: {}, yp: {}, cam: { pack: 30 }, seed: 0, rc: null, rk: 0 };
 let LUCKD = null, LUCKRAF = 0, BALD = null, GUND = null, GUNRAF = 0, HUED = { sid: null, list: [], fix: {} }, HUEPG = 0, HUEPGAT = 0;
-/* 🎨 색깔 찾기: 위쪽 = 목표 색·남은 시간·정답자 수·TOP 5, 아래 = 학생 사진 카드(최근 것 먼저, 12장씩 6초마다 다음 장). 사진은 이 화면 메모리에만, 다른 게임이 시작되면 지워요 */
-function hueView(gv, s) { if (HUED.sid && HUED.sid !== s.id) { HUED = { sid: null, list: [], fix: {} }; HUEPG = 0; HUEPGAT = 0; }
-  const T = TB.hueTarget(s.seed), left = Math.max(0, (s.end - API.now()) / 1000), list = HUED.sid === s.id ? HUED.list : [];
+/* 🎨 색깔 찾기 전광판: 위 = 목표 색·남은 시간·정답자 수·TOP 5, 아래 = 제출한 학생 모두의 사진(학생마다 최근 1장).
+   페이지 넘김 없이 한 화면에: 제출자가 늘면 칸을 나눠 모든 카드를 같은 크기로 다시 배치해요(최대 34명 기준).
+   사진은 이 화면 메모리에만, 다른 게임이 시작되면 지워요 */
+function hueCards(list) { const by = {}, ord = []; for (let i = list.length - 1; i >= 0; i--) { const q = list[i]; if (!by[q.pid]) ord.push(q.pid); by[q.pid] = q; } return ord.map(pid => by[pid]); } // 먼저 낸 학생이 앞, 사진은 그 학생의 최근 것
+function hueGrid(W, H, n) { const gap = Math.max(6, Math.min(16, Math.min(W, H) * .012)); let best = null;
+  for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), cw = (W - gap * (c - 1)) / c, ch = (H - gap * (r - 1)) / r; if (cw < 40 || ch < 40) continue;
+    const f = Math.max(11, Math.min(28, Math.min(cw * .085, ch * .1))), side = Math.min(cw - 10, ch - f * 2.9 - 12);
+    if (!best || side > best.side + .5) best = { c, r, cw, ch, f, side, gap }; }
+  return best || { c: Math.ceil(Math.sqrt(n)), r: Math.ceil(n / Math.ceil(Math.sqrt(n))), f: 11, gap }; }
+function hueLayout() { const g = $('#hugal'); if (!g || !g.children.length || g.dataset.empty === '1') return; const n = g.children.length, W = g.clientWidth, H = g.clientHeight; if (!W || !H) return;
+  const L = hueGrid(W, H, n), sig = [W, H, n].join('x'); if (g.dataset.lay === sig) return; g.dataset.lay = sig;
+  const cw = Math.floor(Math.min(L.cw || 1e9, (L.ch || 1e9) * 1.5)); g.style.gridTemplateColumns = `repeat(${L.c},${cw}px)`; g.style.gridTemplateRows = `repeat(${L.r},${Math.floor(L.ch)}px)`; g.style.justifyContent = 'center'; g.style.alignContent = 'center'; g.style.gap = L.gap + 'px';
+  g.style.setProperty('--hf', L.f.toFixed(1) + 'px'); }
+function hueView(gv, s) {
+  if (HUED.sid && HUED.sid !== s.id) HUED = { sid: null, list: [], fix: {} };
+  const T = TB.hueTarget(s.seed), left = s.status === 'paused' ? (s.left || 0) : Math.max(0, (s.end - API.now()) / 1000), list = HUED.sid === s.id ? HUED.list : [];
+  if (!$('#huev') || $('#huev').dataset.sid !== s.id) {
+    const mt = $('#m .meta'); if (mt) mt.hidden = true; const gt = $('#m .gtitle'); if (gt) gt.hidden = true;
+    gv.innerHTML = `<div id="huev" data-sid="${E(s.id)}" style="flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:1.4vh">
+    <div style="flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2vw;align-items:center;background:#ffffff0a;border-radius:2vh;padding:1.2vh 1.6vw">
+      <div style="display:flex;align-items:center;gap:1.2vw"><div style="width:9vh;height:9vh;border-radius:1.6vh;background:${T.css};box-shadow:0 0 0 .5vh #fff,0 0 0 .9vh #0007;flex:none"></div><div><div style="font:800 1.9vh 'Gothic A1';color:#a59fba">🎨 색깔 찾기 · 목표 색</div><div style="font:400 5vh/1.05 'Black Han Sans';color:#fff;white-space:nowrap">${T.name}</div><div style="font:800 1.7vh 'Gothic A1';color:#ffd23f;margin-top:.4vh;white-space:nowrap">💡 아이디어 제공: 최진헌</div></div></div>
+      <div id="hutop" style="display:flex;gap:.6vh 1vw;flex-wrap:wrap;justify-content:center;min-width:0"></div>
+      <div style="text-align:right;white-space:nowrap"><div id="hutm" style="font:400 5.4vh/1 'Black Han Sans'">-</div><div id="hucnt" style="font:800 2vh 'Gothic A1';margin-top:.4vh"></div></div></div>
+    <div id="hugal" style="flex:1 1 0;min-height:0;display:grid"></div><div style="flex:none;height:28px"></div></div>`;
+    HUEPG = 0; }
+  const tm = $('#hutm'); tm.textContent = s.status === 'paused' ? '⏸ ' + Math.ceil(left) + '초' : Math.ceil(left) + '초'; tm.style.color = left <= 10 ? '#ff5a5f' : '#fff';
   const okOf = q => { const f = HUED.fix[q.pid]; return f ? f.ok : q.ok; }, best = {};
-  list.forEach(q => { if (okOf(q)) { const sec = HUED.fix[q.pid] && HUED.fix[q.pid].ok ? (HUED.fix[q.pid].sec || q.sec) : q.sec; if (!best[q.pid] || sec < best[q.pid].sec) best[q.pid] = { n: q.n, sec }; } });
+  list.forEach(q => { if (okOf(q)) { const f = HUED.fix[q.pid], sec = f && f.ok ? (f.sec || q.sec) : q.sec; if (!best[q.pid] || sec < best[q.pid].sec) best[q.pid] = { n: q.n, sec }; } });
   Object.keys(HUED.fix).forEach(pid => { if (!HUED.fix[pid].ok) delete best[pid]; });
-  const top = Object.values(best).sort((a, b) => a.sec - b.sec), per = 12, pages = Math.max(1, Math.ceil(list.length / per));
-  if (!HUEPGAT) HUEPGAT = Date.now(); else if (Date.now() - HUEPGAT > 6000) { HUEPGAT = Date.now(); HUEPG = (HUEPG + 1) % pages; } if (HUEPG >= pages) HUEPG = 0;
-  const sig = [s.id, Math.ceil(left), list.length, JSON.stringify(HUED.fix), HUEPG].join('|'); if (gv.dataset.hue === sig) return; gv.dataset.hue = sig;
-  const cards = list.slice(HUEPG * per, HUEPG * per + per).map(q => { const ok = okOf(q), fx = HUED.fix[q.pid];
-    return `<div style="background:#ffffff0f;border-radius:1.4vh;padding:.8vh;display:flex;flex-direction:column;gap:.5vh;min-height:0;border:3px solid ${ok ? '#2fd18b' : '#ff5a5f'}"><img src="${q.img}" alt="${E(q.n)} 사진" style="width:100%;flex:1;min-height:0;object-fit:cover;border-radius:1vh"><div style="font:800 2vh 'Gothic A1';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${E(q.n)}</div><div style="font:800 1.8vh 'Gothic A1';color:${ok ? '#2fd18b' : '#ff8a8e'}">${ok ? '✅ 정답' : '🔁 다시 촬영'} · ${q.sec.toFixed(1)}초${fx ? ' ✏️' : ''}</div></div>`; }).join('');
-  gv.innerHTML = `<div style="display:flex;flex-direction:column;gap:1.6vh;height:calc(100vh - 170px)">
-    <div style="flex:none;display:grid;grid-template-columns:auto 1fr auto;gap:2vw;align-items:center;background:#ffffff0a;border-radius:2vh;padding:1.4vh 2vw">
-      <div style="display:flex;align-items:center;gap:1.4vw"><div style="width:11vh;height:11vh;border-radius:2vh;background:${T.css};box-shadow:0 0 0 .6vh #fff,0 0 0 1.1vh #0007"></div><div><div style="font:800 2.2vh 'Gothic A1';color:#a59fba">목표 색</div><div style="font:400 6vh/1 'Black Han Sans';color:#fff">${T.name}</div><div style="font:800 1.8vh 'Gothic A1';color:#ffd23f;margin-top:.6vh">💡 아이디어 제공: 최진헌</div></div></div>
-      <div style="display:flex;gap:1vw;flex-wrap:wrap;justify-content:center">${top.slice(0, 5).map((q, i) => `<div style="background:${i === 0 ? '#ffd23f' : '#ffffff14'};color:${i === 0 ? '#2a2000' : '#fff'};border-radius:1.4vh;padding:.8vh 1.2vw;font:400 2.8vh 'Black Han Sans'">${['🥇', '🥈', '🥉', '4', '5'][i]} ${E(q.n)} <span style="font-size:2.2vh">${q.sec.toFixed(1)}초</span></div>`).join('') || '<div style="font:400 3vh Black Han Sans;color:#a59fba">첫 정답자를 기다려요!</div>'}</div>
-      <div style="text-align:right"><div style="font:400 6vh/1 'Black Han Sans';color:${left <= 10 ? '#ff5a5f' : '#fff'}">${Math.ceil(left)}초</div><div style="font:800 2.2vh 'Gothic A1'">정답 <b style="color:#2fd18b">${top.length}</b> / ${(S.players || 0)}명</div></div></div>
-    <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1.2vh;overflow:hidden">${cards || '<div style="grid-column:1/-1;text-align:center;font:400 3.4vh Black Han Sans;color:#a59fba;margin-top:6vh">📸 학생들이 찍은 물건 사진이 여기에 나와요 · 물건만 화면에 담아 주세요</div>'}</div>
-    ${pages > 1 ? `<div style="flex:none;text-align:center;font:800 2vh 'Gothic A1';color:#a59fba">사진 ${HUEPG + 1} / ${pages}쪽 (6초마다 넘어가요)</div>` : ''}</div>`; }
+  const top = Object.values(best).sort((a, b) => a.sec - b.sec), cards = hueCards(list);
+  const tsig = top.slice(0, 5).map(q => q.n + q.sec).join('|') + '#' + top.length + '/' + (S.players || 0) + '/' + cards.length, ht = $('#hutop');
+  if (ht.dataset.sig !== tsig) { ht.dataset.sig = tsig;
+    ht.innerHTML = top.slice(0, 5).map((q, i) => `<div style="background:${i === 0 ? '#ffd23f' : '#ffffff14'};color:${i === 0 ? '#2a2000' : '#fff'};border-radius:1.2vh;padding:.6vh 1vw;font:400 2.6vh 'Black Han Sans';white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis">${['🥇', '🥈', '🥉', '4', '5'][i]} ${E(q.n)} <span style="font-size:2vh">${q.sec.toFixed(1)}초</span></div>`).join('') || `<div style="font:400 2.8vh 'Black Han Sans';color:#a59fba">첫 정답자를 기다려요!</div>`;
+    $('#hucnt').innerHTML = `✅ 정답 <b style="color:#2fd18b">${top.length}</b>명 · 📸 제출 ${cards.length} / ${S.players || 0}명`; }
+  const g = $('#hugal'), gsig = cards.map(q => q.pid + ':' + q.at + ':' + (HUED.fix[q.pid] ? (HUED.fix[q.pid].ok ? 1 : 0) : '-')).join('|');
+  if (g.dataset.sig !== gsig) { g.dataset.sig = gsig; g.dataset.lay = '';
+    if (!cards.length) { g.dataset.empty = '1'; g.style.cssText = 'flex:1 1 0;min-height:0;display:grid;place-items:center';
+      g.innerHTML = `<div style="text-align:center;display:grid;gap:2.4vh;justify-items:center"><div style="width:22vh;height:22vh;border-radius:3vh;background:${T.css};box-shadow:0 0 0 1vh #fff,0 0 0 1.8vh #0007"></div><div style="font:400 6vh/1.2 'Black Han Sans';color:#fff;word-break:keep-all">교실에서 <span style="color:${T.css}">${T.name}</span> 물건을 찾아 폰으로 찍어요!</div><div style="font:800 2.8vh/1.5 'Gothic A1';color:#cfc9e6;word-break:keep-all">📸 물건만 화면에 담아 주세요 · 가운데 네모를 꽉 채우면 정답이에요 · 빨리 찾을수록 높은 순위!</div></div>`; }
+    else { g.dataset.empty = ''; g.style.cssText = 'flex:1 1 0;min-height:0;display:grid;--hf:16px';
+      g.innerHTML = cards.map(q => { const ok = okOf(q), fx = HUED.fix[q.pid];
+        return `<div style="min-width:0;min-height:0;display:flex;flex-direction:column;gap:.25em;background:#ffffff0f;border-radius:.7em;padding:.35em;border:max(2px,.18em) solid ${ok ? '#2fd18b' : '#ff5a5f'};font-size:var(--hf)"><img src="${q.img}" alt="${E(q.n)}이 찍은 사진" style="flex:1 1 0;min-height:0;width:100%;object-fit:cover;border-radius:.45em;background:#000"><div style="flex:none;font:800 1em/1.25 'Gothic A1';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${E(q.n)}</div><div style="flex:none;display:flex;align-items:center;gap:.3em;font:800 .82em/1.25 'Gothic A1';white-space:nowrap;overflow:hidden;color:${ok ? '#2fd18b' : '#ff8a8e'}"><i role="img" aria-label="목표 색 ${T.name}" title="목표 색 ${T.name}" style="flex:none;width:.9em;height:.9em;border-radius:.2em;background:${T.css};box-shadow:0 0 0 1px #fff8"></i><span style="overflow:hidden;text-overflow:ellipsis">${ok ? '✅ 정답' : '🔁 다시 촬영'} ${q.sec.toFixed(1)}초${fx ? ' ✏️' : ''}</span></div></div>`; }).join(''); } }
+  hueLayout(); }
 /* 🔫 딱총 서바이벌 경기장 */
 function gunView(gv, s) {
-  if (!$('#gcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(20vw,280px);gap:12px;height:calc(100vh - 170px)"><canvas id="gcv" style="width:100%;height:100%;display:block;border-radius:18px"></canvas><div style="display:flex;flex-direction:column;gap:10px"><div id="gal2" style="font:400 4.4vh 'Black Han Sans';color:#ffd23f;text-align:center"></div><div id="gfd" style="display:flex;flex-direction:column;gap:6px;font:800 2.1vh 'Gothic A1'"></div></div></div>`;
+  if (!$('#gcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(20vw,280px);gap:12px;flex:1 1 0;min-height:0"><canvas id="gcv" style="width:100%;height:100%;display:block;border-radius:18px"></canvas><div style="display:flex;flex-direction:column;gap:10px"><div id="gal2" style="font:400 4.4vh 'Black Han Sans';color:#ffd23f;text-align:center"></div><div id="gfd" style="display:flex;flex-direction:column;gap:6px;font:800 2.1vh 'Gothic A1'"></div></div></div>`;
     cancelAnimationFrame(GUNRAF); const C = TB.gunMap(s.seed); const lp = () => { const cv = $('#gcv'); if (!cv) return; const D = GUND && S && S.session && GUND.sid === S.session.id ? GUND : null; TB.gunDraw(cv, { sid: s.id, C, P: D ? D.P : [], B: D ? D.B : [] }, null);
       if (D) { const al = (D.P || []).filter(p => p.l > 0).length; $('#gal2').textContent = `생존 ${al} / ${(D.P || []).length}`; const f = (D.F || []).join('|'); const fd = $('#gfd'); if (fd.dataset.f !== f) { fd.dataset.f = f; fd.innerHTML = (D.F || []).map(t => `<div style="background:#ffffff12;border-radius:10px;padding:6px 10px">${E(t)}</div>`).join(''); } }
       GUNRAF = requestAnimationFrame(lp); }; lp(); } }
@@ -195,7 +224,7 @@ function swapView(gv, s) {
     <div style="display:grid;grid-template-columns:repeat(${show.length > 8 ? 2 : 1},1fr);gap:1vh 2vw;max-width:${show.length > 8 ? 90 : 60}vw;margin:0 auto">${show.map((r, i) => r ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:1vh 1.4vw;border-radius:1.4vh;background:${r.ch ? '#ffd23f33' : '#ffffff10'};border:2px solid ${r.ch ? '#ffd23f' : 'transparent'};font:400 3.4vh 'Black Han Sans'"><span>${rows.indexOf(r) + 1}. ${E(r.n)}</span><span style="color:#ffd23f">${r.ch ? `<s style="color:#a59fba">${r.b}</s> → ` : ''}${r.v}점</span></div>` : '<div style="text-align:center;color:#a59fba;font:400 3vh Black Han Sans">…</div>').join('')}</div>`; }
 /* ⚖️ 밸런스 게임 전광판: 문제 두 개를 크게, 고르는 동안은 몇 명이 골랐는지만, 끝나면 막대로 결과 공개 */
 function balView(gv, s) {
-  if (!$('#balv')) gv.innerHTML = `<div id="balv" style="height:calc(100vh - 170px);display:flex;flex-direction:column;gap:2vh;justify-content:center"><div style="display:flex;justify-content:space-between;align-items:baseline"><b id="bvn" style="font:400 4.2vh 'Black Han Sans';color:#ffd23f"></b><b id="bvs" style="font:400 3.6vh 'Black Han Sans'"></b></div><div style="display:grid;grid-template-columns:1fr auto 1fr;gap:2vw;align-items:stretch;flex:1;max-height:62vh"><div id="bv0"></div><div style="align-self:center;font:400 8vh 'Black Han Sans';color:#ffd23f">VS</div><div id="bv1"></div></div><div id="bvf" style="text-align:center;font:400 3.4vh 'Black Han Sans';color:#cfc9e6;min-height:4vh"></div></div>`;
+  if (!$('#balv')) gv.innerHTML = `<div id="balv" style="flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:2vh;justify-content:center"><div style="display:flex;justify-content:space-between;align-items:baseline"><b id="bvn" style="font:400 4.2vh 'Black Han Sans';color:#ffd23f"></b><b id="bvs" style="font:400 3.6vh 'Black Han Sans'"></b></div><div style="display:grid;grid-template-columns:1fr auto 1fr;gap:2vw;align-items:stretch;flex:1;max-height:62vh"><div id="bv0"></div><div style="align-self:center;font:400 8vh 'Black Han Sans';color:#ffd23f">VS</div><div id="bv1"></div></div><div id="bvf" style="text-align:center;font:400 3.4vh 'Black Han Sans';color:#cfc9e6;min-height:4vh"></div></div>`;
   const Q = TB.balQs(s.seed, s.content), t = (API.now() - s.start) / 1000, r = Math.max(0, Math.min(TB.BALR - 1, Math.floor(t / TB.BALL))), off = t - r * TB.BALL, end = t >= TB.BALR * TB.BALL, rev = end || off >= TB.BALC;
   const D = BALD && BALD.sid === s.id ? BALD : null, T = D && D.t && D.t[r], q = Q[r] || ['', ''];
   $('#bvn').textContent = `⚖️ ${r + 1} / ${TB.BALR}`; $('#bvs').textContent = end ? '끝! 다수파가 점수를 얻어요' : rev ? (T ? '결과 공개!' : '집계 중…') : `고르는 중 · ${Math.ceil(TB.BALC - off)}초`;
@@ -261,7 +290,7 @@ else {
     lk: p => { if (S && S.session && p.sid === S.session.id && p.pid) TB.luckKick(p.sid, p.pid, +p.t); }, // 핀볼: 학생이 톡톡 친 공을 전광판에서도 튀게
     vs: p => { if (p && Array.isArray(p.t)) BALD = p; },
     gun: p => { if (p && Array.isArray(p.P)) GUND = p; },
-    hsnap: p => { if (!S || !S.session || p.sid !== S.session.id || !p.pid || typeof p.img !== 'string' || p.img.length > 30000 || !/^data:image\/jpeg;base64,/.test(p.img)) return; if (HUED.sid !== p.sid) HUED = { sid: p.sid, list: [], fix: {} }; HUED.list.unshift({ pid: p.pid, n: p.n || '?', ok: p.ok ? 1 : 0, sec: +p.sec || 0, img: p.img, at: Date.now() }); HUED.list = HUED.list.slice(0, 120); },
+    hsnap: p => { if (!S || !S.session || p.sid !== S.session.id || !/^(playing|paused)$/.test(S.session.status) || !p.pid || typeof p.img !== 'string' || p.img.length > 30000 || !/^data:image\/jpeg;base64,/.test(p.img)) return; if (HUED.sid !== p.sid) HUED = { sid: p.sid, list: [], fix: {} }; HUED.list.unshift({ pid: p.pid, n: p.n || '?', ok: p.ok ? 1 : 0, sec: +p.sec || 0, img: p.img, at: Date.now() }); HUED.list = HUED.list.slice(0, 120); },
     hfix: p => { if (HUED.sid === p.sid && p.pid) HUED.fix[p.pid] = { ok: !!p.ok, sec: +p.sec || 0 }; },
     luck: p => { if (p && Array.isArray(p.rolls)) { if (!LUCKD || LUCKD.sid !== p.sid) LUCKD = { sid: p.sid, plan: null, rolls: p.rolls }; } },
     spy: p => { if (Array.isArray(p.pids)) galSet(p.pids); }, // 갤러리에 띄울 학생 목록
@@ -354,7 +383,7 @@ function practice(st) {
 function fun(st) {
   const names = (st.names || []).slice(0, 80), N = names.length, R = TB.rng(st.seed || 1), mode = st.mode === 'pinball' ? 'pinball' : 'race';
   const col = i => TB.COLS[i % 12];
-  $('#m').innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(25vw,320px);gap:18px;align-items:stretch;height:calc(100vh - 150px)"><div style="position:relative"><canvas id="fc" style="width:100%;height:100%;display:block;border-radius:18px;background:#121022"></canvas><div id="fcm" style="position:absolute;left:0;right:0;top:12px;text-align:center;font:400 clamp(26px,3vw,44px) 'Black Han Sans';color:#ffd23f;text-shadow:0 3px 0 #000a;pointer-events:none"></div></div><div class="pnl" style="overflow:auto;margin:0"><b style="font:400 26px 'Black Han Sans'">${mode === 'race' ? '🏃 달리기 순위' : '🎱 핀볼 순서'}</b><ol id="fco" style="margin-top:10px;padding-left:1.6em;font-size:clamp(16px,1.5vw,24px);font-weight:800;line-height:1.7"></ol></div></div>`;
+  $('#m').innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(25vw,320px);gap:18px;align-items:stretch;flex:1 1 0;min-height:0"><div style="position:relative"><canvas id="fc" style="width:100%;height:100%;display:block;border-radius:18px;background:#121022"></canvas><div id="fcm" style="position:absolute;left:0;right:0;top:12px;text-align:center;font:400 clamp(26px,3vw,44px) 'Black Han Sans';color:#ffd23f;text-shadow:0 3px 0 #000a;pointer-events:none"></div></div><div class="pnl" style="overflow:auto;margin:0"><b style="font:400 26px 'Black Han Sans'">${mode === 'race' ? '🏃 달리기 순위' : '🎱 핀볼 순서'}</b><ol id="fco" style="margin-top:10px;padding-left:1.6em;font-size:clamp(16px,1.5vw,24px);font-weight:800;line-height:1.7"></ol></div></div>`;
   if (!N) { $('#fcm').textContent = '명단이 비어 있어요'; return; }
   const cv = $('#fc'), x = cv.getContext('2d'), order = [], msg = t => { $('#fcm').textContent = t; };
   const fit = () => { const d = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * d)) { cv.width = W * d; cv.height = H * d; } x.setTransform(d, 0, 0, d, 0, 0); return [W, H]; };
@@ -431,8 +460,8 @@ function galView(g, s) {
 /* 게임 설명이 칸에 다 들어가도록 글자 크기를 줄여요 (잘리지 않게) */
 function fitRule() { const el = document.querySelector('.grule'); if (!el) return; el.style.fontSize = ''; let f = parseFloat(getComputedStyle(el).fontSize) || 28;
   while (el.scrollHeight > el.clientHeight + 2 && f > 13) { f -= 1; el.style.fontSize = f + 'px'; } }
-function galLayout() { const box = $('#gtiles'); if (!box) return; const h = box.clientHeight, w = box.clientWidth, gap = Math.max(10, w * .012), tw = Math.max(60, (h - 4) * 9 / 17);
-  const n = Math.max(1, Math.min(5, Math.floor((w + gap) / (tw + gap)))); if (GALD.slots.length === n) return;
+function galLayout() { const box = $('#gtiles'); if (!box) return; const h = box.clientHeight, w = box.clientWidth, gap = Math.max(10, Math.min(28, w * .014)), minW = Math.max(130, Math.min(220, h * .42));
+  const n = Math.max(1, Math.min(5, Math.floor((w + gap) / (minW + gap)))); box.style.setProperty('--gn', n); box.style.setProperty('--gg', gap + 'px'); if (GALD.slots.length === n) return; // 가용 폭 전체를 n칸으로 똑같이 나눠요
   box.innerHTML = ''; GALD.slots = []; for (let i = 0; i < n; i++) { const t = document.createElement('div'); t.className = 'gtile'; t.innerHTML = '<div class="gth"><i></i><span>화면 대기 중</span></div><div class="gtb"><div class="gwait">학생을 고르는 중…</div></div>'; box.appendChild(t); GALD.slots.push({ el: t, pid: null }); }
   galSet(GALD.pids); }
 function galSet(pids) { GALD.pids = (pids || []).slice(0, 5); if (!GALD.on) return; galLayout();
@@ -472,6 +501,7 @@ addEventListener('resize', () => { if (GALD.on) { GALD.slots = []; galLayout(); 
 function cdOverlay(n) { let o = $('#cdo'); if (!n) { if (o) o.hidden = true; return; } if (!o) { o = document.createElement('div'); o.id = 'cdo'; o.innerHTML = '<div class="cdl">준비!</div><div class="cdn"></div>'; document.body.appendChild(o); }
   o.hidden = false; const e = o.querySelector('.cdn'); if (e.textContent !== String(n)) { e.textContent = n; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } }
 function tick() {
+  if (HUED.sid && !(S && S.session && S.session.id === HUED.sid && /^(playing|paused)$/.test(S.session.status))) HUED = { sid: null, list: [], fix: {} }; // 색깔 찾기 사진은 게임이 끝나면 바로 지워요
   if (!S) { cdOverlay(0); return; } const s = S.session; if (view !== 'game' || !s || (s.status !== 'playing' && s.status !== 'paused')) { cdOverlay(0); try { BGM2.setUrgent(false); } catch (e) {} return; }
   const left = s.status === 'paused' ? (s.left || 0) * 1000 : s.end - API.now(), pre = s.start - API.now();
   cdOverlay(pre > 0 && s.status === 'playing' ? Math.ceil(pre / 1000) : 0); // 시작 카운트다운: 화면 한가운데 아주 크게
@@ -487,8 +517,8 @@ function tick() {
   if (g1.id === 'gun') { gunView(gv, s); return; }
   if (g1.id === 'hue') { hueView(gv, s); return; }
   if (g1.id === 'swap') { swapView(gv, s); return; }
-  if (g1.id === 'luck') { if (!$('#lcv')) { gv.innerHTML = `<canvas id="lcv" style="width:100%;height:calc(100vh - 170px);display:block;border-radius:18px"></canvas>`; luckLoop(); } return; }
-  if (g1.id === 'run') { if (!$('#rcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(22vw,300px);gap:14px;height:calc(100vh - 170px)"><div style="position:relative"><canvas id="rcv" style="width:100%;height:100%;display:block;border-radius:18px;background:#1b1535"></canvas></div><div class="pnl" id="rrk" style="overflow:hidden"></div></div>`; runLoop(); } return; }
+  if (g1.id === 'luck') { if (!$('#lcv')) { gv.innerHTML = `<canvas id="lcv" style="width:100%;flex:1 1 0;min-height:0;display:block;border-radius:18px"></canvas>`; luckLoop(); } return; }
+  if (g1.id === 'run') { if (!$('#rcv')) { gv.innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) min(22vw,300px);gap:14px;flex:1 1 0;min-height:0"><div style="position:relative"><canvas id="rcv" style="width:100%;height:100%;display:block;border-radius:18px;background:#1b1535"></canvas></div><div class="pnl" id="rrk" style="overflow:hidden"></div></div>`; runLoop(); } return; }
   if (!g1.team && (st0.race || g1.id === 'kart')) { if (!$('#rc')) { gv.innerHTML = `<div style="font:400 30px 'Black Han Sans';color:#ffd23f;margin-bottom:8px;text-align:center">${g1.id === 'kart' ? '🏎 각자 자기 코스를 혼자 달려요 · 지금 몇 m까지 왔는지 (빨리 골인할수록 높은 기록)' : S.teams.length === 1 ? '🏁 TOP 5 레이스' : '🏁 모둠 레이스'}</div><canvas id="rc"></canvas>`; raceLoop(raceRows); } return; }
   if ($('#rc')) { cancelAnimationFrame(RC.raf); gv.innerHTML = '<div class="race" id="race"></div>'; }
   const race = $('#race'); if (!race) return;
