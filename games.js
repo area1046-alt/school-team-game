@@ -33,7 +33,7 @@ TB.sfx = k => { if (k === 'go') { TB.tone(660, .12); TB.tone(990, .25, (TB.ac ? 
 /* 게임마다 필요한 것: 권한(센서·마이크), 대체 조작, 전광판 필요 여부 — 진행자·학생 화면이 같이 써요 */
 TB.NEED = { shake: { p: '📳 흔들기', alt: '버튼 연타로 대신' }, kart: { tv: 1 }, luck: { tv: 1 }, star: { p: '📱 기울기', alt: '원 안을 끌어서 대신', tv: 1 }, cheer: { p: '🎤 마이크', alt: '응원 버튼으로 대신' }, run: { tv: 1 }, vs: { tv: 1 }, loyal: { tv: 1 }, sum21: { tv: 1 }, mugung: { tv: 1 }, gun: { tv: 1 }, swap: { tv: 1 }, hue: { tv: 1 } };
 /* 🔀 점수 바꾸기 시간표 (진행자·전광판·폰이 똑같이 계산): C = 카운트다운이 끝나는 순간(시작 5초 뒤 ~ 끝나기 8초 전 사이, 시드로 무작위), R = 1.5초 긴장 뒤 실제로 바꾸는 순간 */
-TB.swapPlan = (seed, start, dur) => { const D = dur || 30, fr = (((seed || 1) * 9301 + 49297) % 233280) / 233280, C = start + (5 + fr * Math.max(1, D - 13)) * 1000; return { C, R: C + 1500 }; };
+TB.swapPlan = (seed, start, dur) => { const D = dur || 30, fr = (((seed || 1) * 9301 + 49297) % 233280) / 233280, C = start + (5 + fr * Math.max(1, D - 17)) * 1000; return { C, R: C + 1500, E: C + 1500 + 7000 }; }; // E: 결과를 7초 보여 준 뒤 게임을 끝내는 순간 (시간이 다 되기 전에 꼭 결과가 나오게)
 TB.calm = (() => { try { return localStorage.getItem('stg_calm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 /* 게임 공통 틀: 목표 한 줄 + 게임 칸 + 피드백 한 줄. 다시 만든 게임은 모두 이 틀을 써요 */
 TB.shell = (c, goal, inner) => {
@@ -1696,7 +1696,8 @@ TB.G = [
     shown = 1; sI.style.transform = ''; const key = sw.multi ? String(TB.MYTEAM) : String(TB.MYPID), it = (sw.items || []).find(q => String(q.k) === key);
     c.$('#swi').textContent = '💥'; c.$('#swh').textContent = 'CHANGE! ' + (KIND[sw.kind] || '');
     if (it && +it.a !== +it.b) { const up = +it.a > +it.b; c.$('#swm').innerHTML = `${sw.multi ? '우리 모둠' : '내'} 누적 점수 <b style="color:#ffd23f;font-size:24px">${+it.b} → ${+it.a}</b><br>${up ? '🎉 대박! 점수가 올랐어요!' : '😱 으악! 점수가 내려갔어요…'}`; TB.vib && TB.vib(up ? [60, 40, 160] : [200]); TB.tone(up ? 1200 : 160, .3); }
-    else c.$('#swm').innerHTML = `${sw.multi ? '우리 모둠' : '내'} 점수는 <b>그대로</b>예요. 휴~`; c.score(0, '체인지!'); }, 120);
+    else c.$('#swm').innerHTML = `${sw.multi ? '우리 모둠' : '내'} 점수는 <b>그대로</b>예요. 휴~`; c.score(0, '체인지!');
+    c.$('#swp').insertAdjacentHTML('afterend', '<p class="msg" style="font-size:15px;color:#ffd23f">⏳ 잠시 뒤 결과 화면으로 넘어가요</p>'); }, 120);
   c.time(c.D || 30, () => {});
 } },
 { id: 'hue', n: '색깔 찾기', u: '초', cat: '눈치', icon: 'star', kind: 'speed', est: 3, dur: 60, credit: '아이디어 제공: 최진헌', d: '큰 화면과 폰에 **목표 색깔**이 떠요(모두 같은 색). 교실에서 그 색 **물건을 찾아** 폰 카메라 **가운데 네모**에 꽉 차게 비추고 **📸 촬영**! 색 판정은 기기 안에서 해요(AI 없음). 찍은 사진은 **작은 미리보기만** 큰 화면에 잠깐 보여 주고, 게임이 끝나면 사라져요(저장 안 함). 맞으면 **정답까지 걸린 시간**이 기록되고, **빠를수록 높은 순위**. 틀리면 다시 찾아 찍으면 돼요. **물건만** 화면에 담아 주세요', run(c) {
@@ -2074,7 +2075,7 @@ TB.G.push({ id: 'mugung', n: '무궁화 꽃이 피었습니다', u: '점', cat: 
       if (A.g === 1 || (A.g === 0 && t - A.s < M.GRACE)) { d = Math.min(M.LEN, d + V * dt); ph += dt * 10; if (d >= M.LEN && !finT) { finT = t - M.START; st = 'fin'; hold = 0; btn.disabled = true; TB.tone(1046, .15); TB.tone(1318, .2, .12); c.score(score(), label()); report(); endCard('🏁 완주!', `걸린 시간 <b style="color:#ffd23f">${finT.toFixed(1)}초</b><br>전광판에서 순위를 확인해요`); c.after(() => c.done(score(), label()), 600); } }
       else if (A.g === 0) { st = 'out'; outT = t - M.START; hold = 0; btn.disabled = true; boom(); c.score(score(), label()); report(); c.after(() => { endCard('💥 탈락!', `빨간불에 움직였어요 (빨간불 ${(t - A.s).toFixed(1)}초 뒤)<br>버틴 시간 ${outT.toFixed(1)}초 · 거리 ${Math.floor(d)}m<br>끝까지 전광판에서 응원해요!`); c.done(score(), label()); }, 900); } }
     // 내 캐릭터 (우리반 달리기와 같은 둥근 캐릭터)
-    me.style.bottom = (d / M.LEN * 100) + '%'; mx.setTransform(1, 0, 0, 1, 0, 0); mx.clearRect(0, 0, 88, 88); mx.translate(44, 70); mx.scale(2, 2); TB.chibi(mx, 15, { color: '#ffd23f', me: true, stun: st === 'out' }, ph, { still: !(hold && st === 'run') }); mx.setTransform(1, 0, 0, 1, 0, 0);
+    me.style.bottom = (d / M.LEN * 100) + '%'; mx.setTransform(1, 0, 0, 1, 0, 0); mx.clearRect(0, 0, 88, 88); mx.translate(44, 70); mx.scale(2, 2); TB.chibiBack(mx, 15, { color: '#ffd23f', me: true, stun: st === 'out' }, ph, { still: !(hold && st === 'run') }); mx.setTransform(1, 0, 0, 1, 0, 0);
     c.$('#mgp').style.height = (d / M.LEN * 100) + '%'; c.$('#mgd').textContent = `${Math.floor(d)}m / ${M.LEN}m`; c.$('#mgt').textContent = `⏱ ${Math.max(0, Math.ceil((c.D || 75) - (now - T0) / 1000))}초`;
     c.$('#mggt').textContent = st === 'run' ? (hold ? (A.g === 0 ? '손 떼요!!' : '달리는 중…') : '꾹 누르면 전진') : st === 'fin' ? '완주!' : '탈락';
     if (st === 'run') c.score(score(), label()); report(); }, 50);
@@ -2137,6 +2138,30 @@ TB.chibi = (x, sz, p, ph, o) => { o = o || {}; const RR = (a, b, w, h, r) => { x
     x.save(); x.translate(ex, ey); x.rotate(a); x.fillStyle = '#e8edf5'; RR(-sz * .05, -sz * .1, sz * .5, sz * .2, sz * .06); x.fill(); x.strokeStyle = '#2a1f3d'; x.lineWidth = Math.max(1, sz * .05); x.stroke(); x.fillStyle = '#ffd23f'; x.fillRect(sz * .4, -sz * .06, sz * .1, sz * .12); x.restore();
     if (!o.still) { const sw = Math.sin(ph * 1.6) * .5; x.strokeStyle = '#2a1f3d'; x.lineWidth = Math.max(2, sz * .14); x.beginPath(); x.moveTo(-sz * .25, -sz * .6); x.lineTo(-sz * .25 + Math.sin(sw) * sz * .35, -sz * .6 + Math.cos(sw) * sz * .3); x.stroke(); } }
 };
+/* 🌸 무궁화용: 술래 쪽(화면 위)을 바라보며 달리는 뒷모습. 탈락하면 깜짝 놀라 앞으로 돌아봐요(× 눈) */
+TB.chibiBack = (x, sz, p, ph, o) => { o = o || {}; const RR = (a, b, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); };
+  const run = !o.still && !p.stun, s1 = run ? Math.sin(ph * 1.6) : 0, bob = run ? Math.abs(s1) * sz * .08 : 0;
+  x.fillStyle = '#0004'; x.beginPath(); x.ellipse(0, sz * .06, sz * .55, sz * .14, 0, 0, 7); x.fill();
+  x.save(); x.translate(0, -bob);
+  // 다리: 번갈아 들어 올려요 (뒤에서 보면 발바닥이 보였다 사라졌다)
+  x.strokeStyle = '#2a1f3d'; x.lineCap = 'round'; x.lineWidth = Math.max(2, sz * .17);
+  const lA = run ? Math.max(0, s1) * sz * .22 : 0, lB = run ? Math.max(0, -s1) * sz * .22 : 0;
+  x.beginPath(); x.moveTo(-sz * .2, -sz * .2); x.lineTo(-sz * .2, sz * .04 - lA); x.moveTo(sz * .2, -sz * .2); x.lineTo(sz * .2, sz * .04 - lB); x.stroke();
+  x.fillStyle = '#f4f1ea'; x.beginPath(); x.ellipse(-sz * .2, sz * .05 - lA, sz * .13, sz * .07, 0, 0, 7); x.ellipse(sz * .2, sz * .05 - lB, sz * .13, sz * .07, 0, 0, 7); x.fill();
+  // 팔: 몸 양옆에서 앞뒤로 흔들어요
+  const aA = run ? s1 * sz * .25 : 0; x.lineWidth = Math.max(2, sz * .14);
+  x.beginPath(); x.moveTo(-sz * .5, -sz * .7); x.lineTo(-sz * .72, -sz * .42 + aA); x.moveTo(sz * .5, -sz * .7); x.lineTo(sz * .72, -sz * .42 - aA); x.stroke();
+  // 몸 (뒷모습: 얼굴 대신 등과 뒤통수)
+  const g = x.createLinearGradient(0, -sz * 1.45, 0, 0); g.addColorStop(0, p.color); g.addColorStop(1, p.color);
+  x.fillStyle = g; RR(-sz * .55, -sz * 1.45, sz * 1.1, sz * 1.32, sz * .55); x.fill(); x.strokeStyle = p.me || p.hi ? '#fff' : '#2a1f3d'; x.lineWidth = p.me || p.hi ? 3 : Math.max(1.2, sz * .08); x.stroke();
+  if (p.stun) { // 탈락: 돌아본 얼굴
+    x.fillStyle = '#fff'; x.beginPath(); x.ellipse(-sz * .17, -sz * .95, sz * .17, sz * .2, 0, 0, 7); x.ellipse(sz * .17, -sz * .95, sz * .17, sz * .2, 0, 0, 7); x.fill();
+    x.fillStyle = '#1a1530'; x.font = `800 ${sz * .32}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('×', -sz * .17, -sz * .95); x.fillText('×', sz * .17, -sz * .95);
+    x.beginPath(); x.ellipse(0, -sz * .58, sz * .1, sz * .08, 0, 0, 7); x.fill(); }
+  else { // 뒤통수 머리카락 + 등 줄무늬(번호표 느낌)
+    x.fillStyle = '#2a1f3d'; x.beginPath(); x.ellipse(0, -sz * 1.2, sz * .44, sz * .25, 0, Math.PI, 0); x.lineTo(sz * .44, -sz * 1.05); x.quadraticCurveTo(0, -sz * .92, -sz * .44, -sz * 1.05); x.closePath(); x.fill();
+    x.fillStyle = '#ffffffd9'; RR(-sz * .26, -sz * .72, sz * .52, sz * .34, sz * .08); x.fill(); x.fillStyle = p.color; x.fillRect(-sz * .16, -sz * .6, sz * .32, sz * .1); }
+  x.restore(); };
 TB.runDraw = (cv, RC, P, t, cam) => {
   const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = W * dpr; cv.height = H * dpr; } const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
   const FIN = RC.fin, act = P.length ? P : [{ d: 0 }], lead = Math.max(...act.map(p => p.d)), tail = Math.min(...act.map(p => p.d));

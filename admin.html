@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612091200">
+<link rel="stylesheet" href="style.css?v=202612091400">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,11 +157,11 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612091200"></script>
-<script src="games.js?v=202612091200"></script>
-<script src="scripts.js?v=202612091200"></script>
-<script src="api.js?v=202612091200"></script>
-<script src="fit.js?v=202612091200"></script>
+<script src="config.js?v=202612091400"></script>
+<script src="games.js?v=202612091400"></script>
+<script src="scripts.js?v=202612091400"></script>
+<script src="api.js?v=202612091400"></script>
+<script src="fit.js?v=202612091400"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -680,8 +680,10 @@ let SURVA = null, survAtA = 0;
 async function survRefresh(force) { if (!EV || (!force && Date.now() - survAtA < 5000)) return; survAtA = Date.now(); try { SURVA = await API.rpc('stg_survival_state', { p_code: EV.code }); } catch (e) {} const b = $('#survh'); if (b) { b.hidden = !(SURVA && SURVA.on); if (SURVA && SURVA.on) b.textContent = SURVA.winner ? `🏆 우승: ${SURVA.winner}` : `🏆 서바이벌 남은 ${SURVA.left}/${SURVA.total}명`; } }
 setInterval(() => survRefresh(), 2500);
 /* 🔀 점수 바꾸기: 무작위 순간에 3·2·1 카운트다운(폰·전광판) → 1.5초 긴장(룰렛) → 그때 서버가 점수를 바꾸고, 결과를 폰·전광판에 바로 보내요 */
-setInterval(async () => { const s = ST && ST.session; if (!EV || !s || s.game !== 'swap' || s.status !== 'playing' || $('#v-con').hidden) return; if (s.content && s.content.swap) return;
-  const P = TB.swapPlan(s.seed, s.start, s.duration); if (API.now() < P.R || SWAPB) return; SWAPB = 1; // 바꿀 순간 전에는 아무것도 하지 않아요
+setInterval(async () => { const s = ST && ST.session; if (!EV || !s || s.game !== 'swap' || s.status !== 'playing') return; // 진행자가 다른 탭(학생·설정 등)을 보고 있어도 꼭 바꿔요
+  const P = TB.swapPlan(s.seed, s.start, s.duration);
+  if (s.content && s.content.swap) { // 결과를 7초 보여 준 뒤 바로 종료(결과 화면)로 넘어가요
+    if (API.now() >= P.E && !autoClosed[s.id] && !SWAPB) { autoClosed[s.id] = 1; SWAPB = 1; try { await API.rpc('stg_close', { p_session: s.id }); ping(); await refresh(); } catch (e) { delete autoClosed[s.id]; } finally { SWAPB = 0; } } return; } if (API.now() < P.R || SWAPB) return; SWAPB = 1; // 바꿀 순간 전에는 아무것도 하지 않아요
   try { const v = await API.rpc('stg_swap_roll', { p_session: s.id }); if (v && CH) { CH.send('swap', { sid: s.id, v }); CH.sendTV && CH.sendTV('swap', { sid: s.id, v }); } ping(); await refresh(); API.toast('🔀 체인지! 누적 점수가 바뀌었어요 (결과 취소로 되돌릴 수 있어요)'); } catch (e) { API.toast(API.err(e)); } finally { SWAPB = 0; } }, 200);
 let SWAPB = 0;
 /* ---------- 🔫 딱총 서바이벌 계산 (진행자 화면이 담당) ---------- */
