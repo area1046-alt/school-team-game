@@ -6,7 +6,7 @@
 <title>참가하기 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612081430">
+<link rel="stylesheet" href="style.css?v=202612091200">
 <style>
 .howto{background:#ffffff0d;border-radius:14px;padding:12px 14px;line-height:1.6;font-weight:700;max-width:30em;margin:0 auto 6px;text-align:center}
 body.calm *{animation:none!important;transition:none!important}
@@ -94,10 +94,10 @@ body{min-height:100dvh;display:flex;flex-direction:column}
 <div class="pz" id="pz" hidden>잠시 멈춤<br><span style="font:600 16px 'Gothic A1';color:#fff">선생님이 다시 시작할 때까지 기다려 주세요</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612081430"></script>
-<script src="games.js?v=202612081430"></script>
-<script src="api.js?v=202612081430"></script>
-<script src="fit.js?v=202612081430"></script>
+<script src="config.js?v=202612091200"></script>
+<script src="games.js?v=202612091200"></script>
+<script src="api.js?v=202612091200"></script>
+<script src="fit.js?v=202612091200"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc, LS = API.LS;
@@ -169,7 +169,7 @@ async function start() {
   if (code.length !== 6) { show('s-code'); return; }
   history.replaceState(null, '', '?c=' + code);
   try { opts = (await API.rpc('stg_opts', { p_code: code })) || {}; } catch (e) {}
-  ch = API.channel(code, { luck: p => { if (p && Array.isArray(p.rolls)) TB.LUCK = p; }, gun: p => { if (p && p.L) TB.GUNS = p; }, hfix: p => { if (p && p.pid) TB.HFIX = p; }, ckst: p => { if (p && p.T) TB.CKST = p; }, vs: p => { if (p && Array.isArray(p.t)) TB.BALT = p; }, runs: p => { TB.RUNO = p; TB.RUNO.rcv = Date.now(); TB.MYPID = me && me.pid; }, spy: p => { SPYME = !!(me && Array.isArray(p.pids) && p.pids.includes(me.pid)); }, ping: () => refresh(), star: p => { if (!run || !me) return; if (p.units) { const k = unitKey(), u = p.units.find(u => String(u.k) === String(k)); if (u) run.host({ name: u.name, color: u.color, n: u.n }); } else if (p.cnt) run.host(p.cnt[me.team]); } }, s => { chOK = s === 'SUBSCRIBED'; setConn(); if (chOK) refresh(); });
+  ch = API.channel(code, { luck: p => { if (p && Array.isArray(p.rolls)) TB.LUCK = p; }, gun: p => { if (p && p.L) TB.GUNS = p; }, hfix: p => { if (p && p.pid) TB.HFIX = p; }, ckst: p => { if (p && p.T) TB.CKST = p; }, swap: p => { if (p && p.v && p.sid) TB.SWAP = { sid: p.sid, v: p.v }; }, vs: p => { if (p && (Array.isArray(p.t) || Array.isArray(p.v))) TB.BALT = p; }, runs: p => { TB.RUNO = p; TB.RUNO.rcv = Date.now(); TB.MYPID = me && me.pid; }, spy: p => { SPYME = !!(me && Array.isArray(p.pids) && p.pids.includes(me.pid)); }, ping: () => refresh(), star: p => { if (!run || !me) return; if (p.units) { const k = unitKey(), u = p.units.find(u => String(u.k) === String(k)); if (u) run.host({ name: u.name, color: u.color, n: u.n }); } else if (p.cnt) run.host(p.cnt[me.team]); } }, s => { chOK = s === 'SUBSCRIBED'; setConn(); if (chOK) refresh(); });
   await loadMe(); await refresh();
   /* 상태 조회 간격을 상황에 맞춰 조절해요 (서버 부하 줄이기)
      · 실시간 연결이 정상: 5초 (시작 신호는 실시간으로 바로 와요, 조회는 놓쳤을 때 대비)
@@ -181,7 +181,7 @@ async function start() {
   pollT = setTimeout(poll, pollGap());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); flushPending(); } });
   addEventListener('online', () => { poll(); flushPending(); });
-  let lastLive = 0; setInterval(() => { if (liveVal != null && run && me) { const c0 = cur(), isRun = c0 && c0.game === 'run', lim = c0 && c0.game === 'kart' ? 450 : 1500; if (isRun) { if (!liveDirty && Date.now() - lastLive < 1000) return; if (Date.now() - lastLive < 120) return; liveDirty = false; } else if (Date.now() - lastLive < lim) return; lastLive = Date.now(); ch.send('live', { sid: runSid, pid: me.pid, team: me.team, s: liveVal, n: me.nick, f: liveFlag }); liveVal = null; } }, 150);
+  let lastLive = 0; setInterval(() => { if (liveVal != null && run && me) { const c0 = cur(), isRun = c0 && (c0.game === 'run' || c0.game === 'mugung'), lim = c0 && c0.game === 'kart' ? 450 : 1500; if (isRun) { if (!liveDirty && Date.now() - lastLive < 1000) return; if (Date.now() - lastLive < 120) return; liveDirty = false; } else if (Date.now() - lastLive < lim) return; lastLive = Date.now(); ch.send('live', { sid: runSid, pid: me.pid, team: me.team, s: liveVal, n: me.nick, f: liveFlag }); liveVal = null; } }, 150);
   setInterval(() => { if (LS.get('stg_pending', null)) flushPending(); }, 2500); // 보낼 기록이 남아 있을 때만 다시 보내요
   // 선생님이 내보냈는지 확인 (내보내지면 처음 화면으로)
   let meAt = 0; setInterval(async () => { if (!me || !tok) return; if (Date.now() - meAt < (document.hidden ? 30000 : 10000)) return; meAt = Date.now(); let m; try { m = await API.rpc('stg_me', { p_token: tok }); } catch (e) { return; } if (m === null) { LS.del('stg_tok_' + code); tok = null; me = null; try { stopRun(); } catch (e) {} lockPage(false); API.toast('선생님이 참가를 취소했어요. 별명을 바꿔 다시 들어올 수 있어요'); refresh(); } else if (m) { me = m; myHist = m.history || []; } }, 2000); // 실제 조회는 10초(화면 꺼짐 30초)마다
