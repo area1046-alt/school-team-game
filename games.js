@@ -1881,7 +1881,7 @@ TB.G.push({ id: 'recycle', n: '분리수거 스피드', u: '점', cat: '순발�
     .rc-card{position:relative;width:min(56vw,210px);aspect-ratio:1/1.12;border-radius:22px;background:#fff;box-shadow:0 14px 0 #0002,0 20px 30px #0003;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:none;animation:rcin .3s cubic-bezier(.2,1.4,.4,1)}
     .rc-card b{font:400 22px 'Black Han Sans';color:#2a3a33}.rc-card .tm{position:absolute;left:14px;right:14px;bottom:10px;height:6px;border-radius:3px;background:#e3e8ee;overflow:hidden}.rc-card .tm i{display:block;height:100%;background:#2fd18b}
     @keyframes rcin{0%{transform:translateY(-40px) scale(.7);opacity:0}100%{transform:none;opacity:1}}
-    .rc-card.go{transition:transform .35s cubic-bezier(.5,0,.8,.6),opacity .35s;opacity:0}.rc-card.no{animation:rcno .45s}@keyframes rcno{20%{transform:translateX(-14px) rotate(-6deg)}60%{transform:translateX(12px) rotate(5deg)}}
+    .rc-card.go{transition:transform .38s cubic-bezier(.45,0,.75,.5),opacity .38s ease-in;opacity:0}.rc-card.no{animation:rcno .45s}@keyframes rcno{20%{transform:translateX(-14px) rotate(-6deg)}60%{transform:translateX(12px) rotate(5deg)}}
     .rc-fb{position:absolute;top:6px;left:0;right:0;text-align:center;font:400 22px 'Black Han Sans';pointer-events:none;text-shadow:0 2px 0 #fff}
     .rc-bins{position:relative;flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 8px 10px}
     .rc-bin{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .15s}
@@ -1889,20 +1889,25 @@ TB.G.push({ id: 'recycle', n: '분리수거 스피드', u: '점', cat: '순발�
     .rc-bin.hot{transform:translateY(-8px) scale(1.06)}.rc-bin.ok{animation:rcok .45s}.rc-bin.hint{filter:drop-shadow(0 0 10px #ffd23f)}@keyframes rcok{40%{transform:translateY(-12px) scale(1.12)}}
   </style><div class="rc-w"><div class="rc-hud"><span id="rcs">0점</span><span class="rc-cb" id="rcc">콤보 0</span><span id="rcn">0개</span></div><div class="rc-zone" id="rcz"><div class="rc-fb" id="rcf"></div></div>
     <div class="rc-bins" id="rcb">${R.BIN.map((b, i) => `<button class="rc-bin" data-i="${i}" style="--c:${b.c}" aria-label="${b.n}"><div class="bx">${R.binSvg(b)}</div><span>${b.n}</span></button>`).join('')}</div></div>`;
-  let idx = 0, score = 0, combo = 0, best = 0, ok = 0, lock = 0, card = null, it = null, tLeft = 0, tMax = 0, fin = 0, drag = null;
+  let idx = 0, score = 0, combo = 0, best = 0, ok = 0, lock = 0, card = null, it = null, tLeft = 0, tMax = 0, fin = 0, drag = null, off = { x: 0, y: 0 };
   const zone = c.$('#rcz'), bins = [...c.ar.querySelectorAll('.rc-bin')], fb = (t, col) => { const e = c.$('#rcf'); e.textContent = t; e.style.color = col; };
   const hud = () => { c.$('#rcs').textContent = score + '점'; c.$('#rcc').textContent = `콤보 ${combo}`; c.$('#rcn').textContent = ok + '개'; c.score(score, `${ok}개 · 최고 콤보 ${best}`); };
   const next = () => { it = R.IT[ORDER[idx++ % ORDER.length]]; tMax = Math.max(1.8, 4.2 - idx * .06); tLeft = tMax; // 갈수록 빨라져요
     if (card) card.remove(); card = document.createElement('div'); card.className = 'rc-card'; card.innerHTML = `${it.svg(Math.min(150, zone.clientHeight * .55))}<b>${it.n}</b><div class="tm"><i></i></div>`; zone.appendChild(card); lock = 0;
-    card.onpointerdown = e => { if (lock) return; e.preventDefault(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { card.setPointerCapture(e.pointerId); } catch (er) {} };
-    card.onpointermove = e => { if (!drag || e.pointerId !== drag.id) return; card.style.transform = `translate(${e.clientX - drag.x}px,${e.clientY - drag.y}px) scale(.8)`; bins.forEach(b => { const r = b.getBoundingClientRect(); b.classList.toggle('hot', e.clientX > r.left && e.clientX < r.right && e.clientY > r.top - 40); }); };
-    card.onpointerup = card.onpointercancel = e => { if (!drag) return; drag = null; const hot = bins.findIndex(b => b.classList.contains('hot')); bins.forEach(b => b.classList.remove('hot')); if (hot >= 0) pick(hot); else card.style.transform = ''; }; };
+    off = { x: 0, y: 0 };
+    card.onpointerdown = e => { if (lock) return; e.preventDefault(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; card.style.transition = 'none'; try { card.setPointerCapture(e.pointerId); } catch (er) {} };
+    card.onpointermove = e => { if (!drag || e.pointerId !== drag.id) return; off = { x: e.clientX - drag.x, y: e.clientY - drag.y };
+      // 통 쪽으로 내려갈수록 카드가 점점 작아지고, 통 위에 오면 쏙 들어갈 크기로 작아져요
+      const zr = zone.getBoundingClientRect(), br0 = bins[0].getBoundingClientRect(), near = Math.max(0, Math.min(1, (e.clientY - (zr.top + zr.height * .45)) / Math.max(40, br0.top - (zr.top + zr.height * .45))));
+      let hotI = -1; bins.forEach((b, i) => { const r = b.getBoundingClientRect(), on = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top - 40; b.classList.toggle('hot', on); if (on) hotI = i; });
+      const sc = hotI >= 0 ? .26 : .85 - near * .45; card.style.transform = `translate(${off.x}px,${off.y}px) scale(${sc.toFixed(3)}) rotate(${(off.x / 30).toFixed(1)}deg)`; };
+    card.onpointerup = card.onpointercancel = e => { if (!drag) return; drag = null; card.style.transition = ''; const hot = bins.findIndex(b => b.classList.contains('hot')); bins.forEach(b => b.classList.remove('hot')); if (hot >= 0) pick(hot); else { off = { x: 0, y: 0 }; card.style.transform = ''; } }; };
   const pick = i => { if (lock || fin || c.paused() || !card) return; lock = 1; const b = R.BIN[i], right = b.k === it.k, el = bins[i], cr = card.getBoundingClientRect(), br = el.getBoundingClientRect();
     if (right) { combo++; best = Math.max(best, combo); ok++; const bonus = combo >= 10 ? 6 : combo >= 6 ? 4 : combo >= 3 ? 2 : 0; score += 10 + bonus;
-      el.querySelector('.bx').innerHTML = R.binSvg(b, 1); el.classList.add('ok'); card.classList.add('go'); card.style.transform = `translate(${br.left + br.width / 2 - cr.left - cr.width / 2}px,${br.top - cr.top - cr.height * .3}px) scale(.25)`;
+      el.querySelector('.bx').innerHTML = R.binSvg(b, 1); el.classList.add('ok'); card.classList.add('go'); /* 통 입구로 쏙: 점점 작아지며 빨려 들어가요 (끌어서 놓았을 때도 놓은 자리에서 이어서) */ const ocx = cr.left + cr.width / 2 - off.x, ocy = cr.top + cr.height / 2 - off.y; card.style.transform = `translate(${br.left + br.width / 2 - ocx}px,${br.top + br.height * .22 - ocy}px) scale(.08) rotate(${off.x > 0 ? 25 : -25}deg)`;
       fb(`✅ 정답! +10${bonus ? ` · 콤보 +${bonus}` : ''}`, '#1f8a52'); TB.tone(700 + Math.min(combo, 10) * 40, .07); TB.vib && TB.vib(15); const cb = c.$('#rcc'); cb.classList.add('up'); c.after(() => cb.classList.remove('up'), 200);
       c.after(() => { el.classList.remove('ok'); el.querySelector('.bx').innerHTML = R.binSvg(b); next(); }, 330); }
-    else { combo = 0; score = Math.max(0, score - 2); const ri = R.BIN.findIndex(x => x.k === it.k); bins[ri].classList.add('hint'); card.classList.add('no'); fb(`❌ ${it.n}은(는) ${R.BIN[ri].n}!`, '#c0392b'); TB.tone(170, .15); TB.vib && TB.vib(60);
+    else { combo = 0; score = Math.max(0, score - 2); const ri = R.BIN.findIndex(x => x.k === it.k); bins[ri].classList.add('hint'); off = { x: 0, y: 0 }; card.style.transform = ''; card.classList.add('no'); fb(`❌ ${it.n}은(는) ${R.BIN[ri].n}!`, '#c0392b'); TB.tone(170, .15); TB.vib && TB.vib(60);
       c.after(() => { bins[ri].classList.remove('hint'); next(); }, 700); }
     hud(); };
   bins.forEach((b, i) => b.onclick = () => pick(i));
@@ -1946,7 +1951,8 @@ TB.G.push({ id: 'bag', n: '책가방 준비왕', u: '점', cat: '관찰', icon: 
     .bp-desk{flex:1 1 0;min-height:150px;position:relative;border-radius:18px;background:linear-gradient(180deg,#f7e7cf 0,#f1dcbc 44%,#c48a52 44%,#a8703f 100%);box-shadow:inset 0 -8px 0 #8a5a2f;overflow:hidden}
     .bp-list{position:absolute;left:4%;top:5%;width:52%;bottom:60%;min-height:0}
     .bp-card{position:absolute;inset:0;background:#fffef8;border-radius:10px;box-shadow:0 6px 12px #0003;padding:8px 10px;transform-origin:50% 0;transition:transform .45s cubic-bezier(.5,0,.3,1.2),opacity .4s}
-    .bp-card h5{margin:0 0 4px;font:400 15px 'Black Han Sans';color:#c0392b}.bp-card ul{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+    .bp-card{overflow:hidden;display:flex;flex-direction:column}.bp-card h5{flex:none;margin:0 0 4px;font:400 15px 'Black Han Sans';color:#c0392b}.bp-card ul{flex:1 1 0;min-height:0;margin:0;padding:0;list-style:none;display:grid;gap:2px 8px;align-content:start}.bp-card ul.two{grid-template-columns:1fr 1fr}
+    .bp-card li{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bp-card li svg{flex:none}.bp-card li.x{color:#c0392b;text-decoration:line-through}.bp-card h5 small{font:800 10.5px 'Gothic A1';color:#7a6a5a;margin-left:4px}
     .bp-card li{display:flex;align-items:center;gap:6px;font:800 13px 'Gothic A1';color:#3b2a1a;animation:bpli .3s both}.bp-card li.ok{color:#1f8a52}.bp-card li.no{color:#c0392b}
     @keyframes bpli{0%{transform:translateX(-14px);opacity:0}100%{transform:none;opacity:1}}
     .bp-card.fold{transform:rotateX(88deg);opacity:.2}
@@ -1970,11 +1976,15 @@ TB.G.push({ id: 'bag', n: '책가방 준비왕', u: '점', cat: '관찰', icon: 
   const hud = () => { c.$('#bpr').textContent = `라운드 ${Math.min(r + 1, 4)}/4`; c.$('#bps').textContent = score + '점'; c.score(score, score + '점'); };
   const drawBag = () => { bagIn.innerHTML = inBag.map(k => { const it = I.IT.find(x => x.k === k); return `<button data-k="${k}" aria-label="${it.n} 빼기">${it.svg(34)}</button>`; }).join('');
     bagIn.querySelectorAll('button').forEach(b => b.onclick = () => { if (phase !== 'pick') return; inBag = inBag.filter(k => k !== b.dataset.k); TB.tone(300, .06); drawBag(); paintGrid(); }); };
+  // 목록이 흰 종이 밖으로 나가지 않게: 많으면 두 줄로, 그래도 넘치면 글자를 줄여요
+  const fitCard = () => { const ul = card.querySelector('ul'); if (!ul) return; const n = ul.children.length; ul.classList.toggle('two', n > 4); let f = 13; ul.style.fontSize = ''; ul.querySelectorAll('li').forEach(li => li.style.fontSize = f + 'px');
+    while (f > 8 && (ul.scrollHeight > ul.clientHeight + 1 || [...ul.children].some(li => li.scrollWidth > li.clientWidth + 1))) { f -= .5; ul.querySelectorAll('li').forEach(li => { li.style.fontSize = f + 'px'; const sv = li.querySelector('svg'); if (sv) { sv.setAttribute('width', Math.round(f * 1.6)); sv.setAttribute('height', Math.round(f * 1.6)); } }); } };
   const paintGrid = () => grid.querySelectorAll('.bp-it').forEach(b => b.classList.toggle('in', inBag.includes(b.dataset.k)));
   const round = () => { if (r >= 4) { fin = 1; msg(`🏁 모두 끝! ${score}점`); c.after(() => c.done(score, `${score}점`), 900); return; }
-    const n = SIZES[r], all = c.shuf(I.IT.map(x => x.k)); need = all.slice(0, n); const size = n <= 4 ? 8 : 12; pool = c.shuf([...need, ...all.slice(n, size)]); // 필요한 것 + 헷갈리는 다른 물건 (모두 8칸 또는 12칸) inBag = []; drawBag();
+    const n = SIZES[r], all = c.shuf(I.IT.map(x => x.k)); need = all.slice(0, n); const size = n <= 4 ? 8 : 12; pool = c.shuf([...need, ...all.slice(n, size)]); // 필요한 것 + 헷갈리는 다른 물건 (모두 8칸 또는 12칸)
+    inBag = []; drawBag(); paintGrid(); // 지난 라운드에 담은 물건은 모두 비워요
     phase = 'show'; hud(); grid.innerHTML = ''; go.disabled = true; go.style.opacity = '.5'; cover.classList.remove('on'); card.classList.remove('fold'); bag.innerHTML = I.BAG(1);
-    card.innerHTML = `<h5>📋 내일 준비물 ${n}개</h5><ul>${need.map((k, i) => { const it = I.IT.find(x => x.k === k); return `<li style="animation-delay:${i * .25}s">${it.svg(22)}${it.n}</li>`; }).join('')}</ul>`;
+    card.innerHTML = `<h5>📋 내일 준비물 ${n}개</h5><ul>${need.map((k, i) => { const it = I.IT.find(x => x.k === k); return `<li style="animation-delay:${i * .25}s">${it.svg(22)}${it.n}</li>`; }).join('')}</ul>`; fitCard();
     const showT = Math.min(5, 3 + n * .35); let left = showT; msg(''); TB.tone(660, .1);
     const tick = () => { if (phase !== 'show') return; c.$('#bpt').textContent = `👀 외우기 ${Math.ceil(left)}초`; left -= .25; if (left <= 0) { cover.classList.add('on'); card.classList.add('fold'); TB.tone(440, .12); startPick(); return; } c.after(tick, 250); }; tick(); };
   const startPick = () => { phase = 'pick'; rt0 = performance.now(); go.disabled = false; go.style.opacity = '1'; c.$('#bpt').textContent = '🎒 골라 담아요!'; msg('');
@@ -1988,7 +1998,7 @@ TB.G.push({ id: 'bag', n: '책가방 준비왕', u: '점', cat: '관찰', icon: 
     const sec = (performance.now() - rt0) / 1000, hit = inBag.filter(k => need.includes(k)), wrong = inBag.filter(k => !need.includes(k)), miss = need.filter(k => !inBag.includes(k));
     const bonus = hit.length === need.length && !wrong.length ? Math.max(0, Math.round(15 - sec)) : 0, got = hit.length * 20 - wrong.length * 5 + bonus; score = Math.max(0, score + got); hud();
     cover.classList.remove('on'); card.classList.remove('fold');
-    card.innerHTML = `<h5>✅ 확인!</h5><ul>${need.map((k, i) => { const it = I.IT.find(x => x.k === k), ok = inBag.includes(k); return `<li class="${ok ? 'ok' : 'no'}" style="animation-delay:${i * .2}s">${ok ? '✔' : '✘'} ${it.n}${ok ? '' : ' (빠뜨림)'}</li>`; }).join('')}${wrong.map(k => `<li class="no">↩ ${I.IT.find(x => x.k === k).n} (필요 없음)</li>`).join('')}</ul>`;
+    card.innerHTML = `<h5>✅ 확인!</h5><ul>${need.map((k, i) => { const it = I.IT.find(x => x.k === k), ok = inBag.includes(k); return `<li class="${ok ? 'ok' : 'no'}" style="animation-delay:${i * .2}s">${ok ? '✔' : '✘'} ${it.n}</li>`; }).join('')}${wrong.map(k => `<li class="x">↩ ${I.IT.find(x => x.k === k).n}</li>`).join('')}</ul>`; fitCard();
     grid.querySelectorAll('.bp-it').forEach(b => { if (wrong.includes(b.dataset.k)) b.classList.add('wr'); });
     const perfect = !miss.length && !wrong.length; if (perfect) { bag.innerHTML = I.BAG(0); bag.classList.add('done'); msg(`🏅 등교 준비 완료! +${got}`); TB.tone(784, .12); TB.tone(1046, .15, .1); } else { msg(`+${got}점 · 맞힘 ${hit.length}/${need.length}`); TB.tone(440, .12); }
     c.after(() => { bag.classList.remove('done'); r++; round(); }, 2200); };
