@@ -327,12 +327,20 @@ TB.G = [
     const end = kx <= L + ez ? 0 : kx >= R - ez ? 1 : -1;
     if (end >= 0 && end !== lastEnd) { if (lastEnd >= 0) { half++; if (half % 2 === 0) { n++; const t = performance.now(); streak = t - lastTrip < 700 ? streak + 1 : 1; lastTrip = t; c.score(n, n + '왕복'); c.$('#v').textContent = n; if (streak && streak % 5 === 0) c.fb(`🔥 ${streak}연속 쾌속 왕복!`, 'gold'); } } lastEnd = end; flash[end] = 10; }
     trail.push(kx); if (trail.length > 10) trail.shift();
-    x.clearRect(0, 0, W, H); x.lineCap = 'round'; x.strokeStyle = '#3a3550'; x.lineWidth = 18; x.beginPath(); x.moveTo(L, Y); x.lineTo(R, Y); x.stroke();
-    [[L - 20, L + ez], [R - ez, R + 20]].forEach(([a2, b2], i) => { x.fillStyle = flash[i] ? '#2fd18b33' : i === lastEnd ? '#ffd23f1f' : '#ffffff0d'; x.fillRect(a2, Y - 40, b2 - a2, 80); });
-    [L, R].forEach((ex, i) => { flash[i] = Math.max(0, flash[i] - 1); x.fillStyle = flash[i] ? '#2fd18b' : (i === lastEnd ? '#ffd23f' : '#5a5470'); x.beginPath(); x.arc(ex, Y, 24 + flash[i], 0, 7); x.fill(); x.fillStyle = '#16141d'; x.font = '800 13px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i ? '끝' : '끝', ex, Y); });
-    if (!TB.calm) trail.forEach((t2, i) => { x.fillStyle = `rgba(255,79,163,${i / trail.length * .35})`; x.beginPath(); x.arc(t2, Y, 26, 0, 7); x.fill(); });
-    x.fillStyle = '#ff4fa3'; x.beginPath(); x.arc(kx, Y, 30, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 4; x.stroke();
-    x.fillStyle = '#fff'; x.beginPath(); x.arc(kx - 8, Y - 6, 5, 0, 7); x.arc(kx + 8, Y - 6, 5, 0, 7); x.fill();
+    /* 🎳 12/11 그림 고도화(문질문질): 금속 레일 위를 구르는 고무공. 양 끝은 체크무늬 기둥이 있는 도착 구역(찍으면 초록으로 켜져요),
+       공은 움직인 만큼 굴러서 줄무늬가 돌아가고, 빠르면 잔상이 늘어나요. 판정 구역(L+ez, R-ez)은 그대로예요 */
+    x.clearRect(0, 0, W, H); x.lineCap = 'round';
+    [[L - 26, L + ez], [R - ez, R + 26]].forEach(([a2, b2], i) => { const on = flash[i] > 0, cur = i === lastEnd; const g = x.createLinearGradient(0, Y - 44, 0, Y + 44); g.addColorStop(0, on ? '#2fd18b55' : cur ? '#ffd23f30' : '#ffffff10'); g.addColorStop(1, '#0000'); x.fillStyle = g; x.beginPath(); if (x.roundRect) x.roundRect(a2, Y - 44, b2 - a2, 88, 14); else x.rect(a2, Y - 44, b2 - a2, 88); x.fill();
+      x.strokeStyle = on ? '#2fd18b' : cur ? '#ffd23f99' : '#ffffff22'; x.lineWidth = 2; x.setLineDash([6, 5]); x.stroke(); x.setLineDash([]);
+      const px = i ? R + 4 : L - 4; for (let k = 0; k < 6; k++) { x.fillStyle = (k + i) % 2 ? '#fff' : '#1b1b22'; x.fillRect(px - 5, Y - 42 + k * 9, 10, 9); }
+      x.fillStyle = on ? '#2fd18b' : cur ? '#ffd23f' : '#8a84a6'; x.font = '400 15px "Black Han Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i ? '▶▶ 끝' : '끝 ◀◀', (a2 + b2) / 2, Y + 32); flash[i] = Math.max(0, flash[i] - 1); });
+    const rg = x.createLinearGradient(0, Y - 10, 0, Y + 10); rg.addColorStop(0, '#e9edf5'); rg.addColorStop(.45, '#8f97ad'); rg.addColorStop(1, '#3d4252'); x.strokeStyle = '#0006'; x.lineWidth = 20; x.beginPath(); x.moveTo(L, Y + 3); x.lineTo(R, Y + 3); x.stroke(); x.strokeStyle = rg; x.lineWidth = 16; x.beginPath(); x.moveTo(L, Y); x.lineTo(R, Y); x.stroke();
+    x.fillStyle = '#0005'; x.beginPath(); x.ellipse(kx, Y + 34, 26, 6, 0, 0, 7); x.fill();
+    if (!TB.calm) trail.forEach((t2, i) => { x.fillStyle = `rgba(255,79,163,${i / trail.length * .28})`; x.beginPath(); x.ellipse(t2, Y - 8, 28, 26, 0, 0, 7); x.fill(); });
+    const sq = Math.min(.18, Math.abs(trail.length > 1 ? trail[trail.length - 1] - trail[trail.length - 2] : 0) / 120), bx = kx, by = Y - 8;
+    x.save(); x.translate(bx, by); x.scale(1 + sq, 1 - sq * .7); const bg = x.createRadialGradient(-10, -12, 4, 0, 0, 32); bg.addColorStop(0, '#ff9ccb'); bg.addColorStop(.6, '#ff4fa3'); bg.addColorStop(1, '#b8226e'); x.fillStyle = bg; x.beginPath(); x.arc(0, 0, 30, 0, 7); x.fill();
+    x.save(); x.beginPath(); x.arc(0, 0, 30, 0, 7); x.clip(); x.rotate(kx / 30); x.fillStyle = '#ffffff55'; x.fillRect(-40, -5, 80, 10); x.fillRect(-5, -40, 10, 80); x.restore();
+    x.fillStyle = '#ffffff99'; x.beginPath(); x.ellipse(-11, -14, 8, 5, -.6, 0, 7); x.fill(); x.restore();
     x.fillStyle = '#a59fba'; x.font = '800 15px "Gothic A1",sans-serif'; x.textAlign = 'center'; x.fillText(tx === null ? '👆 손가락을 대고 좌우로 쓱쓱!' : '양 끝까지 쭉쭉!', W / 2, H * .88);
   }, 16);
   c.time(dur, () => c.done(n, n + '왕복'));
@@ -417,9 +425,19 @@ TB.G = [
   let L = 3, k = 0, lock = 1, songs = 1;
   const seq = () => MEL.slice(0, L).map(q => q[0]);
   TB.shell(c, `🎵 첫 곡 <b style="color:#ffd23f">「${song[0]}」</b> · 박자까지 잘 듣고 똑같이 눌러요 · 곡이 끝나면 다음 곡! · 틀리면 끝`,
-    `<div class="gs-big" id="v">0</div><div class="gs-sub" id="m" style="margin-top:-6px">음 성공</div>
+    `<style>/* 🎹 12/11 그림 고도화(피아노): 무대 조명 아래 진짜 건반. 상아색 흰 건반 위쪽에 음마다 색 조명 띠, 누르거나 연주될 때 건반이 눌리며 그 색으로 빛나요.
+       건반 사이 검은 건반은 장식(누를 수 없음) */
+      .pn-wrap{position:relative;width:min(94vw,460px);padding:14px 10px 12px;border-radius:18px;background:linear-gradient(#2a1d17,#140d0a);box-shadow:inset 0 2px 0 #ffffff1a,0 12px 22px #0008;box-sizing:border-box}
+      .pn-wrap::before{content:'';position:absolute;left:12px;right:12px;top:5px;height:4px;border-radius:2px;background:linear-gradient(90deg,#c9a46b,#f3d9a4,#c9a46b)}
+      .pn-wrap .keys{width:100%;gap:3px;position:relative;height:min(40vh,268px)}
+      .pn-wrap .keys button{opacity:1!important;background:linear-gradient(#fffdf6,#efe6d2 80%,#d8ccb2)!important;border-radius:4px 4px 10px 10px!important;box-shadow:inset 0 -6px 0 #c9bd9f,0 3px 0 #0006;color:#5a4a36!important;position:relative;transition:transform .06s,box-shadow .06s}
+      .pn-wrap .keys button::before{content:'';position:absolute;left:12%;right:12%;top:8px;height:8px;border-radius:4px;background:var(--k);opacity:.55}
+      .pn-wrap .keys button.lit{transform:translateY(3px)!important;background:linear-gradient(#fff,color-mix(in srgb,var(--k) 35%,#fff))!important;box-shadow:inset 0 -2px 0 #c9bd9f,0 0 22px var(--k)!important}
+      .pn-wrap .keys button.lit::before{opacity:1;box-shadow:0 0 10px var(--k)}
+      .pn-blk{position:absolute;top:14px;height:30%;width:5%;opacity:.9;border-radius:0 0 4px 4px;background:linear-gradient(#3a3a44,#111);box-shadow:0 3px 0 #000a;pointer-events:none;z-index:2;transform:translateX(-50%)}
+    </style><div class="gs-big" id="v">0</div><div class="gs-sub" id="m" style="margin-top:-6px">음 성공</div>
      <div id="dots" style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;min-height:16px;max-width:100%"></div>
-     <div class="keys" style="width:100%;grid-template-columns:repeat(${nk},1fr)">${F.slice(0, nk).map((f, i) => `<button data-i="${i}" style="--k:${K[i]};display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font:800 15px 'Gothic A1';color:#16141d99" aria-label="${NM[i]}">${NM[i]}</button>`).join('')}</div>`);
+     <div class="pn-wrap"><div class="keys" style="grid-template-columns:repeat(${nk},1fr)">${F.slice(0, nk).map((f, i) => `<button data-i="${i}" style="--k:${K[i]};display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;font:800 15px 'Gothic A1'" aria-label="${NM[i]}">${NM[i]}</button>`).join('')}</div>${[...Array(nk - 1)].map((_, i) => [0, 1, 3, 4, 5, 7, 8].includes(i % 7) ? `<i class="pn-blk" style="left:calc(10px + (100% - 20px) * ${(i + 1) / nk})"></i>` : '').join('')}</div>`);
   const bs = [...c.ar.querySelectorAll('.keys button')];
   const dots = (on, col) => { const q = seq(); c.$('#dots').innerHTML = q.map((v, j) => `<i style="width:12px;height:12px;border-radius:50%;background:${j < on ? (col || K[v]) : '#3a3550'}"></i>`).join(''); };
   const lit = (i, ms) => { bs[i].classList.add('lit'); TB.piano(F[i], Math.max(.4, Math.min(.8, ms / 500))); c.after(() => bs[i].classList.remove('lit'), ms); };
