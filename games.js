@@ -1223,7 +1223,8 @@ TB.G = [
      찾은 패널은 '잠김'(초록 체크)으로 어두워져 남은 숫자가 잘 보여요. 판정·벌칙·점수는 그대로예요 */
   TB.shell(c, `<b style="color:#ffd23f">1부터 ${N}까지 순서대로</b> 빠르게! · 틀린 숫자는 +1초 벌칙`,
     `<style>
-      .nh-top{display:flex;align-items:center;gap:12px;width:min(100%,60vh);justify-content:space-between;padding:12px 10px 0;box-sizing:border-box}
+      .nh-top{display:flex;align-items:center;gap:12px;width:min(100%,60vh);justify-content:space-between;padding:8px 10px 0;box-sizing:border-box}
+      .nh-lock{width:clamp(70px,19vw,96px)!important}
       .nh-lock{position:relative;width:clamp(78px,22vw,104px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#123a52 0,#0a1a2a 70%);box-shadow:0 0 0 2px #3fd0ff66,0 0 18px #3fd0ff33 inset}
       .nh-lock::before,.nh-lock::after{content:'';position:absolute;inset:-7px;border-radius:50%;border:2px solid transparent;border-top-color:#3fd0ff;border-bottom-color:#3fd0ff;animation:nhspin 4s linear infinite}
       .nh-lock::after{inset:6px;border-top-color:transparent;border-bottom-color:transparent;border-left-color:#ffd23f99;border-right-color:#ffd23f99;animation-duration:6s;animation-direction:reverse}
