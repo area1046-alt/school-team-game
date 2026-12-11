@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612091500">
+<link rel="stylesheet" href="style.css?v=202612111100">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,11 +157,11 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612091500"></script>
-<script src="games.js?v=202612091500"></script>
-<script src="scripts.js?v=202612091500"></script>
-<script src="api.js?v=202612091500"></script>
-<script src="fit.js?v=202612091500"></script>
+<script src="config.js?v=202612111100"></script>
+<script src="games.js?v=202612111100"></script>
+<script src="scripts.js?v=202612111100"></script>
+<script src="api.js?v=202612111100"></script>
+<script src="fit.js?v=202612111100"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -564,7 +564,7 @@ async function refresh() {
   const s = ST.session;
   if (s && s.id !== liveSid) { live = {}; tilts = {}; liveSid = s.id; }
   // 시간이 끝나면 서버에 종료 알리기
-  if (s && s.status === 'playing' && API.now() > s.end + 1200 && !autoClosed[s.id]) { autoClosed[s.id] = 1; try { await API.rpc('stg_close', { p_session: s.id }); ping(); ST = await API.state(EV.code); } catch (e) {} }
+  if (s && s.status === 'playing' && API.now() > s.end + 1200 && !autoClosed[s.id] && !(s.game === 'swap' && s.content && s.content.swap)) { /* 점수 바꾸기는 결과를 띄운 채 스페이스바를 기다려요 */ autoClosed[s.id] = 1; try { await API.rpc('stg_close', { p_session: s.id }); ping(); ST = await API.state(EV.code); } catch (e) {} }
   // 모두 끝나면 자동 종료: ① 참가한 학생 모두 기록을 냈거나 ② 기록을 낸 학생이 있고, 아직 게임 중인 학생이 4초 넘게 아무도 없을 때 (팀 게임은 제외)
   // 🎱 운빨 핀볼: 서버가 점수를 정하고, 그 결과를 3초마다 모두에게 보내요 (늦게 연 화면도 같은 결과)
   if (s && s.game === 'luck' && (s.status === 'playing' || s.status === 'paused')) {
@@ -664,7 +664,7 @@ setInterval(async () => { if (!RUN || !RUN.auto || !EV || $('#v-con').hidden || 
 /* ⚖️ 밸런스 게임: 1초마다 선택 수를 모아서, 고르기가 끝난 문제의 결과만 폰·전광판에 알려요 (고르는 중에는 몇 명이 골랐는지만) */
 const BALB = { at: 0, busy: false };
 /* 비밀 투표 게임(밸런스·의리·합계 21): 마감된 라운드의 집계만 폰·전광판에 보내요 (투표 중에는 몇 명이 냈는지만) */
-setInterval(async () => { const s = ST && ST.session, V = s && TB.VOTE[s.game]; if (!EV || !CH || !s || !V || s.status !== 'playing' || BALB.busy || $('#v-con').hidden) return;
+setInterval(async () => { const s = ST && ST.session, V = s && TB.VOTE[s.game]; if (!EV || !CH || !s || !V || s.status !== 'playing' || BALB.busy) return; // 진행자가 다른 탭에 있어도 계속 보내요
   const t = (API.now() - s.start) / 1000; if (t < 0 || t > V.R * V.L + 4) return; if (Date.now() - BALB.at < 800) return;
   BALB.busy = true; BALB.at = Date.now();
   try { const P = TB.votePh(s.game, t), r = P.r, closed = i => i < r || (i === r && (P.ph === 'end' || (P.ph === 'show' && P.off >= V.T + V.V + .3)));
@@ -682,10 +682,15 @@ setInterval(() => survRefresh(), 2500);
 /* 🔀 점수 바꾸기: 무작위 순간에 3·2·1 카운트다운(폰·전광판) → 1.5초 긴장(룰렛) → 그때 서버가 점수를 바꾸고, 결과를 폰·전광판에 바로 보내요 */
 setInterval(async () => { const s = ST && ST.session; if (!EV || !s || s.game !== 'swap' || s.status !== 'playing') return; // 진행자가 다른 탭(학생·설정 등)을 보고 있어도 꼭 바꿔요
   const P = TB.swapPlan(s.seed, s.start, s.duration);
-  if (s.content && s.content.swap) { // 결과를 7초 보여 준 뒤 바로 종료(결과 화면)로 넘어가요
-    if (API.now() >= P.E && !autoClosed[s.id] && !SWAPB) { autoClosed[s.id] = 1; SWAPB = 1; try { await API.rpc('stg_close', { p_session: s.id }); ping(); await refresh(); } catch (e) { delete autoClosed[s.id]; } finally { SWAPB = 0; } } return; } if (API.now() < P.R || SWAPB) return; SWAPB = 1; // 바꿀 순간 전에는 아무것도 하지 않아요
+  if (s.content && s.content.swap) { // 결과를 띄운 채 기다려요: 진행자가 스페이스바(또는 버튼)를 눌러야 종료(결과 화면)로 넘어가요
+    if (API.now() >= P.R + 1500 && !$('#swgo')) { const b = document.createElement('button'); b.id = 'swgo'; b.className = 'pri'; b.textContent = '⏭ 결과로 넘어가기 (스페이스바)'; b.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;min-height:64px;padding:0 28px;font:400 24px "Black Han Sans";box-shadow:0 8px 30px #0008'; b.onclick = () => swapGo(); document.body.appendChild(b); API.toast('점수가 바뀌었어요! 결과를 충분히 보여 준 뒤 스페이스바를 누르세요'); }
+    return; } if (API.now() < P.R || SWAPB) return; SWAPB = 1; // 바꿀 순간 전에는 아무것도 하지 않아요
   try { const v = await API.rpc('stg_swap_roll', { p_session: s.id }); if (v && CH) { CH.send('swap', { sid: s.id, v }); CH.sendTV && CH.sendTV('swap', { sid: s.id, v }); } ping(); await refresh(); API.toast('🔀 체인지! 누적 점수가 바뀌었어요 (결과 취소로 되돌릴 수 있어요)'); } catch (e) { API.toast(API.err(e)); } finally { SWAPB = 0; } }, 200);
 let SWAPB = 0;
+/* 점수 바꾸기 결과 → 종료 (진행자가 직접 넘겨요) */
+async function swapGo() { const s = ST && ST.session; if (!s || s.game !== 'swap' || s.status !== 'playing' || !(s.content && s.content.swap) || SWAPB) return false; SWAPB = 1; autoClosed[s.id] = 1;
+  try { await API.rpc('stg_close', { p_session: s.id }); ping(); await refresh(); } catch (e) { delete autoClosed[s.id]; API.toast(API.err(e)); } finally { SWAPB = 0; } return true; }
+setInterval(() => { const b = $('#swgo'), s = ST && ST.session; if (b && !(s && s.game === 'swap' && s.status === 'playing')) b.remove(); }, 500);
 /* ---------- 🔫 딱총 서바이벌 계산 (진행자 화면이 담당) ---------- */
 /* 🐊 악어 이빨 모둠전 (모둠이 2개 이상일 때): 모둠마다 악어 한 마리, 모둠원이 돌아가며 한 번씩만 눌러요.
    함정 자리는 이 진행자 화면에만 있어요 (폰에는 안 보내요). 상태가 바뀔 때마다 + 1초마다 모든 폰에 알려요 */
@@ -1252,7 +1257,8 @@ function renderFlow() {
   $('#flowp').hidden = !RUN; if (!RUN) return; const items = flowItems();
   { const fa = $('#fauto'), fq = $('#fquick'); fa.className = 'sm ' + (RUN.auto ? 'grn' : 'ghost'); fa.textContent = RUN.auto ? '🤖 자동 넘기기 켬' : '🤖 자동 넘기기 끔'; fq.className = 'sm ' + (RUN.quick ? 'grn' : 'ghost'); fq.textContent = RUN.quick ? '⏩ 바로바로 켬' : '⏩ 바로바로 끔'; }
   $('#flow').innerHTML = items.map((it, i) => `<span class="${i === RUN.fp ? 'on' : i < RUN.fp ? 'past' : ''}">${i + 1}. ${E(it.type === 'game' ? TB.byId(it.id).n : { opening: '오프닝', ceremony: '시상식', closing: '마무리' }[it.type])}</span>`).join('');
-  const on = $('#flow .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  // 진행 순서 줄 안에서만 옆으로 움직여요 (예전엔 scrollIntoView가 페이지 전체를 위로 끌어올렸어요). 순서가 바뀔 때만
+  const fl = $('#flow'), on = $('#flow .on'); if (on && fl._fp !== RUN.fp) { fl._fp = RUN.fp; const a = on.getBoundingClientRect(), b = fl.getBoundingClientRect(); fl.scrollLeft = Math.max(0, fl.scrollLeft + (a.left - b.left) - (b.width - a.width) / 2); }
 }
 function renderAll() { if (!EV || !ST) return; const T = f => { try { f(); } catch (e) { console.error(e); } }; T(drawEndBtn); T(renderFlow); const a = document.activeElement; if (!(a && $('#gp').contains(a) && /INPUT|SELECT/.test(a.tagName))) T(renderGP); T(renderScript); T(renderSide); T(() => renderRoster()); if (tab === 'cer') T(renderCer); }
 
@@ -1261,7 +1267,7 @@ document.addEventListener('keydown', e => {
   if ($('#v-con').hidden) return; const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
   if (!$('#md').hidden) { if (e.key === 'Escape') tryCloseModal(); return; }
   if (t && (t.tagName === 'BUTTON' || t.tagName === 'A') && (e.code === 'Space' || e.key === 'Enter')) { if (e.code === 'Space') { e.preventDefault(); t.blur(); } else return; }
-  if (e.code === 'Space') { e.preventDefault(); next(); }
+  if (e.code === 'Space') { e.preventDefault(); const s0 = ST && ST.session; if (s0 && s0.game === 'swap' && s0.status === 'playing' && s0.content && s0.content.swap) { swapGo(); return; } next(); }
   else if (e.key === 'Escape') { if (isPlaying()) { const s = ST.session; if (s.status === 'paused') act('stg_resume', '다시 진행해요'); else confirmBox('게임을 일시정지할까요?', () => act('stg_pause', '일시정지했어요')); } }
   else if (e.key === 'r' || e.key === 'R') restart();
   else if (e.key === 'f' || e.key === 'F') { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (er) {} }

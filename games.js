@@ -5,6 +5,9 @@ TB.esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;
 TB.COLS = ['#ff5a5f', '#3d8bff', '#ffb020', '#2fd18b', '#b36bff', '#ff4fa3', '#25c7e8', '#c08a52', '#a6e22e', '#ff7a1a', '#6c7bff', '#ffd23f'];
 TB.md = s => TB.esc(s).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>').replace(/([^\s>])([.!?])(<\/mark>)?\s+/g, '$1$2$3<br>'); // 문장 끝에서만 줄바꿈 ("? 상자"처럼 앞이 빈칸이면 그대로)
 TB.plain = s => String(s || '').replace(/\*\*/g, '');
+/* 학생마다 다른 문제: 판 시드 + 내 참가자 id를 섞은 난수 (같은 학생이 다시 열어도 같은 문제) */
+TB.mineRng = (seed, salt) => { let h = 2166136261 >>> 0; const k = String(TB.MYPID || '') + '|' + (salt || ''); for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return TB.rng(((seed || 1) ^ h) >>> 0); };
+TB.mineShuf = (R, a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 TB.ac = null; TB.sound = true; TB.RUNO = null; TB.MYPID = null; TB.LUCK = null;
 TB.vib = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
 TB.hcol = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return TB.COLS[h % 12]; };
@@ -33,7 +36,7 @@ TB.sfx = k => { if (k === 'go') { TB.tone(660, .12); TB.tone(990, .25, (TB.ac ? 
 /* 게임마다 필요한 것: 권한(센서·마이크), 대체 조작, 전광판 필요 여부 — 진행자·학생 화면이 같이 써요 */
 TB.NEED = { shake: { p: '📳 흔들기', alt: '버튼 연타로 대신' }, kart: { tv: 1 }, luck: { tv: 1 }, star: { p: '📱 기울기', alt: '원 안을 끌어서 대신', tv: 1 }, cheer: { p: '🎤 마이크', alt: '응원 버튼으로 대신' }, run: { tv: 1 }, vs: { tv: 1 }, loyal: { tv: 1 }, sum21: { tv: 1 }, mugung: { tv: 1 }, gun: { tv: 1 }, swap: { tv: 1 }, hue: { tv: 1 } };
 /* 🔀 점수 바꾸기 시간표 (진행자·전광판·폰이 똑같이 계산): C = 카운트다운이 끝나는 순간(시작 5초 뒤 ~ 끝나기 8초 전 사이, 시드로 무작위), R = 1.5초 긴장 뒤 실제로 바꾸는 순간 */
-TB.swapPlan = (seed, start, dur) => { const D = dur || 30, fr = (((seed || 1) * 9301 + 49297) % 233280) / 233280, C = start + (5 + fr * Math.max(1, D - 17)) * 1000; return { C, R: C + 1500, E: C + 1500 + 7000 }; }; // E: 결과를 7초 보여 준 뒤 게임을 끝내는 순간 (시간이 다 되기 전에 꼭 결과가 나오게)
+TB.swapPlan = (seed, start, dur) => { const D = dur || 30, fr = (((seed || 1) * 9301 + 49297) % 233280) / 233280, C = start + (5 + fr * Math.max(1, D - 17)) * 1000; return { C, R: C + 1500 }; }; // 시간이 다 되기 전에 꼭 결과가 나오고, 종료는 진행자가 스페이스바로 해요
 TB.calm = (() => { try { return localStorage.getItem('stg_calm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 /* 게임 공통 틀: 목표 한 줄 + 게임 칸 + 피드백 한 줄. 다시 만든 게임은 모두 이 틀을 써요 */
 TB.shell = (c, goal, inner) => {
@@ -50,7 +53,7 @@ TB.run = (g, ar, hT, hS, o) => {
   const r = TB.rng(o.seed || 1), paused = () => !!(o.paused && o.paused());
   const stopAll = () => { IV.forEach(clearInterval); TO.forEach(clearTimeout); stops.forEach(f => { try { f(); } catch (e) {} }); IV = []; TO = []; stops = []; document.onkeydown = null; };
   const c = {
-    ar, r, lv: o.lv || 2, D: o.dur || 0, sid: o.sid || null, vsPick: o.pick, teamN: o.teamN || 0, myTeam: o.myTeam, /* 밸런스 게임 선택을 서버로 보내는 함수 (c.pick이라는 이름은 폭탄 해체의 '무작위 고르기'와 겹쳐서 바꿨어요) */ seedRaw: o.seed || 1, t0: o.t0 || 0, now: o.now || (() => Date.now()), flag: f => o.flag && o.flag(f), live: v => o.live && o.live(v), content: o.content || null, ri: n => Math.floor(r() * n),
+    ar, r, lv: o.lv || 2, D: o.dur || 0, sid: o.sid || null, vsPick: o.pick, myRole: o.myRole, nick: o.nick || '', teamN: o.teamN || 0, myTeam: o.myTeam, /* 밸런스 게임 선택을 서버로 보내는 함수 (c.pick이라는 이름은 폭탄 해체의 '무작위 고르기'와 겹쳐서 바꿨어요) */ seedRaw: o.seed || 1, t0: o.t0 || 0, now: o.now || (() => Date.now()), flag: f => o.flag && o.flag(f), live: v => o.live && o.live(v), content: o.content || null, ri: n => Math.floor(r() * n),
     shuf(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
     $: s => ar.querySelector(s),
     every: (f, ms) => { const i = setInterval(() => { if (!paused()) f(); }, ms); IV.push(i); return i; },
@@ -60,7 +63,7 @@ TB.run = (g, ar, hT, hS, o) => {
     time(secs, end) {
       let left = (o.dur || secs) * 1000; if (o.maxMs != null) left = Math.min(left, o.maxMs);
       let last = performance.now(), warned = 0;
-      const t = () => { const n = performance.now(); if (!paused()) left -= n - last; last = n; const x = Math.max(0, left / 1000); hT.textContent = g.hideTime ? '⏱ ?' : x.toFixed(1) + '초'; hT.classList.toggle('hot', !g.hideTime && x <= 5); if (!g.hideTime && x <= 3 && Math.ceil(x) !== warned && x > 0) { warned = Math.ceil(x); TB.sfx('tick'); } if (x <= 0 && !fin) end(); };
+      const t = () => { const n = performance.now(); if (!paused()) left -= n - last; last = n; const x = Math.max(0, left / 1000); hT.textContent = g.noTime ? '' : g.hideTime ? '⏱ ?' : x.toFixed(1) + '초'; hT.classList.toggle('hot', !g.hideTime && !g.noTime && x <= 5); if (!g.hideTime && !g.noTime && x <= 3 && Math.ceil(x) !== warned && x > 0) { warned = Math.ceil(x); TB.sfx('tick'); } if (x <= 0 && !fin) end(); };
       t(); const i = setInterval(t, 100); IV.push(i);
     },
     done(s, l) { if (fin) return; fin = 1; stopAll(); TB.sfx('end'); o.done(Math.round(s), String(l)); },
@@ -134,10 +137,22 @@ TB.hueMatch = (T, r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g
 /* ⚖️ 밸런스 게임: 정말 고르기 어려운 둘 중 하나 (진행자가 행사마다 바꿀 수 있어요). 한 판 8문제, 한 문제 8초(고르기 5초 + 결과 3초). 기본 문제 214개 */
 TB.BALQ = [["매일 급식 후식 두 개", "일주일에 한 번 좋아하는 메뉴"], ["시험은 없지만 매일 숙제 30분", "숙제는 없지만 시험 두 번"], ["교실 자리 1년 동안 고정", "매주 자리 바꾸기"], ["쉬는 시간마다 5분 더", "점심시간 15분 더"], ["수업 중 졸리지 않지만 밤 10시에 잠듦", "새벽 2시까지 안 졸리지만 아침에 피곤함"], ["평생 치킨 소스 하나만", "매번 랜덤 소스"], ["라면에 계란 무조건", "라면에 치즈 무조건"], ["피자 끝부분부터 먹기", "가운데부터 먹기"], ["민트초코만 먹기", "민트초코 절대 못 먹기"], ["떡볶이 평생 순한 맛", "평생 매운맛만"], ["급식 메뉴를 하루 먼저 알기", "급식 후식을 두 배로 받기"], ["체육 시간 종목 직접 고르기", "체육 시간마다 10분 일찍 끝내기"], ["시험 범위 미리 알려주기", "시험 시간 20분 더 주기"], ["모든 발표를 노래로 하기", "모든 발표를 랩으로 하기"], ["발표는 늘 첫 번째", "발표는 늘 마지막"], ["수행평가 점수 100점 보장, 대신 5분 발표", "발표는 없지만 점수는 노력만큼"], ["교과서가 매일 가벼워짐", "필통이 영원히 안 무거워짐"], ["필기하면 자동으로 예쁜 글씨", "필기 내용이 자동으로 정리됨"], ["수업 내용을 한 번에 외우기", "배운 걸 평생 안 까먹기"], ["모든 과목 1등", "좋아하는 한 과목만 전국 1등"], ["하루 동안 선생님 마음 읽기", "하루 동안 친구들 마음 읽기"], ["급식 줄 맨 앞 고정", "매점 줄 맨 앞 고정"], ["학교에 엘리베이터 생기기", "교실 의자가 소파로 바뀌기"], ["교실 에어컨 항상 딱 맞음", "교실 조명이 항상 딱 맞음"], ["내가 고른 노래가 쉬는 시간마다 나옴", "내가 고른 간식이 매일 나옴"], ["휴대폰 배터리 항상 100%", "와이파이가 언제나 초고속"], ["단톡방 알림이 전부 한 번에 옴", "알림은 없지만 직접 확인해야 함"], ["메시지 보내면 1초 만에 답장", "답장은 늦지만 항상 긴 답장"], ["사진마다 눈 감은 순간만 찍힘", "사진마다 표정이 너무 진지함"], ["셀카는 완벽하지만 풍경 사진은 흔들림", "풍경은 완벽하지만 셀카는 흔들림"], ["노래방에서 항상 첫 곡", "노래방에서 항상 마지막 곡"], ["친구들이 내 플레이리스트만 듣기", "내가 친구들 플레이리스트만 듣기"], ["게임에서 늘 좋은 아이템", "게임에서 늘 숨은 지름길 발견"], ["게임 실력 두 배", "게임 운 두 배"], ["버스가 기다려 줌", "엘리베이터가 기다려 줌"], ["어디든 순간이동, 단 하루 세 번", "하늘을 날기, 단 자전거 속도"], ["투명인간 10분", "동물과 대화 10분"], ["하루 동안 모든 문이 자동으로 열림", "하루 동안 모든 줄이 바로 줄어듦"], ["시간을 10초 되돌리기 하루 한 번", "미래를 10초 보기 하루 한 번"], ["내 방 청소가 자동", "빨래 개기가 자동"], ["평생 비 오는 날 우산 필요 없음", "평생 더운 날 땀 안 남"], ["여름 방학 하루 더", "겨울 방학 하루 더"], ["방학은 짧지만 매일 2시간 일찍 하교", "방학은 길지만 평소 하교 시간 그대로"], ["일주일 동안 교복 대신 편한 옷", "한 달 동안 가방 없이 등교"], ["학교에서 간식 한 번 무료", "학교에서 음료 한 번 무료"], ["친구와 급식 메뉴 바꾸기", "친구와 자리 바꾸기"], ["내가 만든 게임이 우리 반 인기 1위", "내가 만든 밈이 전교에서 유행"], ["내 별명이 멋지게 바뀜", "내 프로필 사진을 하루 동안 친구가 정함"], ["하루 동안 말끝마다 '대박' 붙이기", "하루 동안 모든 대답을 운율 맞춰 하기"], ["웃으면 박수 소리", "놀라면 효과음"], ["걸을 때마다 배경음악", "문 열 때마다 등장 효과"], ["모든 음식이 예쁘게 나옴", "모든 음식이 엄청 빨리 나옴"], ["평생 한 가지 음식만 최고로 맛있게", "매일 다른 음식이 무난하게 맛있게"], ["김밥 꼬다리만 먹기", "김밥 가운데만 먹기"], ["과자 봉지 마지막 한 조각 항상 내 것", "음료 마지막 한 모금 항상 내 것"], ["치킨 다리 먼저 고르기", "피자 마지막 조각 먼저 고르기"], ["아이스크림이 절대 녹지 않음", "탄산이 절대 김 빠지지 않음"], ["매일 1시간 더 자기", "매일 1시간 더 놀기"], ["일주일 동안 꿈을 영화처럼 기억", "일주일 동안 꿈을 내가 선택"], ["하루 동안 모든 동물이 나를 좋아함", "하루 동안 모든 식물이 쑥쑥 자람"], ["고양이처럼 균형 감각", "강아지처럼 후각"], ["바다 속에서 숨 쉬기", "우주에서 1분 떠 있기"], ["공룡 한 마리와 안전하게 산책", "아기 용 한 마리와 안전하게 산책"], ["작아져서 장난감 성 탐험", "커져서 구름 위 산책"], ["내 방에 비밀 미끄럼틀", "교실에 비밀 간식 서랍"], ["학교 종이 내가 고른 효과음", "급식 종이 내가 고른 노래"], ["시험 전 정답 힌트 한 개", "시험 후 점수 보너스 5점"], ["모든 문제 객관식", "모든 문제 OX"], ["수학 문제를 그림으로 보기", "영어 단어를 노래로 외우기"], ["친구와 팀 하면 능력치 상승", "혼자 하면 보상 두 배"], ["모둠 이름을 내가 정하기", "모둠 구호를 내가 정하기"], ["우리 반이 하루 동안 놀이공원", "우리 반이 하루 동안 영화관"], ["학교 축제에서 무대 주인공", "학교 축제에서 푸드트럭 사장"], ["우리 반에 보물찾기", "우리 반에 방탈출"], ["하루 동안 초능력 하나: 순간이동", "하루 동안 초능력 하나: 시간 멈추기"], ["평생 길 찾기 완벽", "평생 물건 찾기 완벽"], ["매일 새로운 모험 하나", "매일 완벽하게 계획된 하루"], ["모두가 내 농담에 웃음", "모두가 내 조언을 믿음"], ["친구와 1등 한 번", "친구 모두와 완주 한 번"], ["내가 좋아하는 일을 매일 1시간", "아무것도 안 해도 되는 하루 한 번"], ["한 달 동안 모든 일이 조금씩 잘 풀림", "하루 동안 한 가지 일이 완벽하게 풀림"], ["평생 여름만 있는 나라", "평생 겨울만 있는 나라"], ["과거로 딱 한 번 돌아가기", "미래를 딱 한 번 엿보기"], ["투명 인간 되기", "하늘을 나는 사람 되기"], ["친구 많지만 얕은 사이", "친구 적지만 깊은 사이"], ["좋아하는 일 + 적은 월급", "싫은 일 + 많은 월급"], ["1년 동안 스마트폰 없이", "1년 동안 친구 못 만나기"], ["지금 당장 1억 원", "10년 뒤 5억 원"], ["약속마다 늘 10분 지각", "약속마다 늘 1시간 일찍 도착"], ["하루 종일 말 못 하기", "하루 종일 못 듣기"], ["기억력 2배", "체력 2배"], ["잠 안 자도 되는 몸", "안 먹어도 되는 몸"], ["짜장면", "짬뽕"], ["탕수육 부먹", "탕수육 찍먹"], ["꼼꼼한 계획 여행", "발길 닿는 대로 즉흥 여행"], ["10년 전으로 돌아가기", "10년 뒤로 건너뛰기"], ["공부 잘하게 되는 약", "운동 잘하게 되는 약"], ["모든 시험 객관식", "모든 시험 서술형"], ["유명하지만 평범한 재산", "아무도 모르는 부자"], ["답을 바로 알려 주는 AI", "끝까지 질문만 던지는 스승"], ["진실을 알고 불행하기", "모르고 행복하기"], ["순간 이동 능력", "시간 멈추기 능력"], ["매일 1만 원씩 1년", "지금 한 번에 300만 원"], ["내가 모두의 비밀을 아는 세상", "모두가 내 비밀을 아는 세상"], ["시험 1등이지만 친구 없음", "꼴등이지만 친구 최고 많음"], ["한 달 방학 두 번", "두 달 방학 한 번"], ["모든 과목 80점", "한 과목 100점, 나머지 60점"], ["평생 같은 옷만 입기", "평생 같은 음식만 먹기"], ["자연 속 조용한 시골", "모든 게 편한 도시"], ["맛있지만 몸에 나쁜 음식만", "맛없지만 몸에 좋은 음식만"], ["말할 때마다 노래로", "걸을 때마다 춤추며"], ["내 미래 직업 미리 알기", "모르고 찾아가기"], ["공부 1시간이 2시간 효과", "잠 1시간이 2시간 효과"], ["고양이", "강아지"], ["바다 여행", "산 여행"], ["아이돌로 데뷔", "프로게이머로 데뷔"], ["다시 초등학생으로", "바로 서른 살로"], ["단톡방 알림 하루 500개", "하루 종일 읽씹 당하기"], ["시험 전날 밤새 공부", "시험 전날 푹 자기"], ["잘하는 일을 직업으로", "좋아하는 일을 직업으로"], ["모두에게 사랑받는 평범한 사람", "몇 명에게만 존경받는 천재"], ["자유롭지만 불안한 삶", "안정적이지만 지루한 삶"], ["친구와의 약속을 위해 거짓말", "정직하려고 약속 깨기"], ["거짓말을 알아채는 능력", "거짓말해도 절대 안 들키는 능력"], ["노벨상 받기", "올림픽 금메달"], ["평생 비행기 공짜", "평생 배달 음식 공짜"], ["평생 라면 금지", "평생 치킨 금지"], ["평생 아침형 인간", "평생 밤형 인간"], ["동물과 대화하기", "모든 외국어 하기"], ["수업 1시간 + 쉬는 시간 20분", "수업 30분 + 쉬는 시간 5분"], ["여행 가서 사진 많이 찍기", "사진 없이 눈으로만 담기"], ["영화 결말 미리 듣고 보기", "영화 대신 줄거리만 듣기"], ["엄청 덥지만 맑은 날", "시원하지만 비 오는 날"], ["혼자 하는 1등", "모둠과 함께 하는 3등"], ["남이 다 정해 주는 편한 삶", "내가 다 정해야 하는 피곤한 삶"], ["어려운 문제 끝까지 혼자 풀기", "바로 답 보고 이해하기"], ["100명 앞에서 발표", "1:1로 선생님께 혼나기"], ["매일 일기 쓰기", "매일 운동 30분"], ["늘 정답만 말하는 친구", "늘 재밌는 친구"], ["외계인이 있다는 증거 보기", "사후 세계가 있다는 증거 보기"], ["하고 싶은 말 다 하고 미움받기", "참고 사랑받기"], ["한 번 들으면 다 외우는 귀", "한 번 보면 다 외우는 눈"], ["평생 엘리베이터 금지", "평생 에스컬레이터 금지"], ["규칙은 지키되 재미없는 반", "재밌지만 규칙 없는 반"], ["1년 동안 유튜브 금지", "1년 동안 게임 금지"], ["평생 여름 방학만 있음", "평생 겨울 방학만 있음"], ["친구의 비밀 하나 알기", "내 비밀 하나 지켜지기"], ["모든 사람이 내 이름을 기억", "모든 사람이 내 얼굴을 기억"], ["평생 엘리베이터 없는 5층 집", "평생 에어컨 없는 1층 집"], ["10년 동안 같은 반 친구들", "매년 완전히 새로운 반"], ["말하면 무조건 진실만 나옴", "거짓말을 해도 아무도 모름"], ["세상 모든 책을 읽은 사람", "세상 모든 나라를 가 본 사람"], ["천재지만 게으름", "평범하지만 성실함"], ["혼자 무인도 1주일", "싫어하는 사람과 호텔 1주일"], ["평생 핸드폰 화면 깨진 채로", "평생 배터리 50%까지만"], ["졸업할 때까지 지각 0번", "졸업할 때까지 결석 0번 대신 지각 자유"], ["다른 사람 꿈에 들어가기", "내 꿈을 원하는 대로 꾸기"], ["과거의 나에게 편지 한 통", "미래의 나에게서 편지 한 통"], ["좋아하는 가수 콘서트 맨 앞자리", "좋아하는 가수와 10분 대화"], ["평생 자막 없이 영화", "평생 소리 없이 영화"], ["모든 노래 가사를 다 외움", "모든 춤을 바로 따라 함"], ["항상 5분 일찍 일어남", "항상 5분 늦게 잠듦"], ["똑똑하다는 소리 듣기", "착하다는 소리 듣기"], ["재미있는 사람", "믿음직한 사람"], ["1등 친구의 노트 빌리기", "1등 친구와 같이 공부하기"], ["사과할 일 안 만들기", "사과를 잘하는 사람 되기"], ["부모님 마음 읽기", "선생님 마음 읽기"], ["내 방이 두 배로 넓어짐", "내 방에 원하는 가구 하나"], ["평생 무료 버스", "평생 무료 택시 한 달에 한 번"], ["모든 시험 오픈북", "모든 시험 1시간 더"], ["어떤 운동이든 중간 실력", "한 가지 운동만 국가대표 실력"], ["말 잘하는 능력", "글 잘 쓰는 능력"], ["그림 실력 최고", "노래 실력 최고"], ["하루 24시간이 30시간", "일주일이 6일, 쉬는 날 이틀"], ["혼자 사는 넓은 집", "친구들과 사는 작은 집"], ["바닷가 마을에서 살기", "산속 마을에서 살기"], ["100년 전 과거 여행", "100년 뒤 미래 여행"], ["로봇 친구 한 명", "외계인 친구 한 명"], ["내 인생 영화로 만들어짐", "내 인생 책으로 쓰여짐"], ["평생 짝수 날만 행운", "평생 홀수 날만 행운"], ["모든 사람이 나를 좋아하지만 진짜 친구 없음", "몇 명만 나를 좋아하지만 진짜 친구"], ["실수해도 아무도 모름", "실수해도 모두가 웃으며 넘어감"], ["평생 키 5cm 더", "평생 시력 1.5"], ["지금 받는 칭찬 10번", "나중에 받는 큰 상 1번"], ["하고 싶은 일을 일찍 찾기", "늦게 찾지만 더 잘 맞는 일"], ["항상 정답을 아는 친구", "항상 내 편인 친구"], ["평생 단 음식 금지", "평생 짠 음식 금지"], ["평생 밥 금지", "평생 빵 금지"], ["평생 콜라 금지", "평생 아이스크림 금지"], ["삼겹살", "치킨"], ["떡볶이", "라면"], ["붕어빵 팥", "붕어빵 슈크림"], ["물냉면", "비빔냉면"], ["찍먹 소스 듬뿍", "소스 없이 담백하게"], ["짝사랑 성공 확률 50%", "고백 안 하고 평생 좋은 친구"], ["친구 생일을 절대 안 까먹음", "친구 이름을 절대 안 까먹음"], ["조별 과제 조장", "조별 과제 발표자"], ["수학 100점 국어 50점", "수학 50점 국어 100점"], ["영어 원어민처럼 말하기", "수학 문제 척척 풀기"], ["외우는 과목만 있는 학교", "이해하는 과목만 있는 학교"], ["교복 대신 체육복 매일", "교복 대신 정장 매일"], ["매일 아침 운동장 한 바퀴", "매일 저녁 책 10쪽"], ["수학여행 제주도", "수학여행 해외 한 곳"], ["반장이 되기", "부반장이 되기"], ["모두가 아는 유명인", "아무도 모르지만 세상을 바꾼 사람"], ["돈을 많이 버는 직업", "시간이 많은 직업"], ["사랑받는 막내", "믿음직한 첫째"], ["혼자 하는 여행", "친구 10명과 가는 여행"], ["100점 받고 아무도 모름", "80점 받고 모두에게 칭찬"], ["지금 하고 싶은 걸 참기", "지금 하고 나중에 후회 조금"], ["평생 계단 오를 때 숨 안 참", "평생 달릴 때 안 지침"], ["불편한 진실을 말하는 친구", "편한 거짓말을 하는 친구"], ["나만 아는 맛집", "모두가 아는 줄 서는 맛집"], ["새 폰 지금", "더 좋은 폰 1년 뒤"]];
 /* 비밀 투표 게임 시간표 (서버 stg_vote_spec과 같아요): T = 교실 설득 시간, V = 폰 비밀 선택, L = 한 라운드 길이(나머지는 결과 공개), R = 라운드 수 */
-TB.VOTE = { vs: { T: 11, V: 5, L: 19, R: 6, lock: 1 }, loyal: { T: 13, V: 5, L: 21, R: 3, lock: 1 }, sum21: { T: 15, V: 5, L: 24, R: 3, lock: 0 } };
+TB.VOTE = { vs: { T: 11, V: 5, L: 19, R: 6, lock: 1 }, loyal: { T: 9, V: 5, L: 17, R: 3, lock: 1 }, sum21: { T: 7, V: 5, L: 16, R: 3, lock: 0 } }; // 서버 stg_vote_spec과 같아야 해요
 TB.votePh = (g, t) => { const V = TB.VOTE[g]; if (t < 0) return { r: 0, ph: 'pre', left: -t }; const r = Math.floor(t / V.L), off = t - r * V.L; if (r >= V.R) return { r: V.R - 1, ph: 'end', left: 0 };
   return off < V.T ? { r, ph: 'talk', left: V.T - off, off } : off < V.T + V.V ? { r, ph: 'vote', left: V.T + V.V - off, off } : { r, ph: 'show', left: V.L - off, off }; };
 // 눈치 합계 21 목표 (서버 stg_sum_base·stg_sum_target과 같은 계산)
+// ⚖️ 밸런스 게임 '소수파 승리' 문제: 6문제 중 가운데 2문제(2·3번 중 하나, 4·5번 중 하나)를 판마다 시드로 골라요
+TB.balMin = seed => { const sd = Math.abs(seed || 0); return [1 + (sd % 2), 3 + (Math.floor(sd / 2) % 2)]; };
+// 이긴 쪽: 0(A)·1(B)·-1(동점, 모두 인정)·-2(아무도 못 이김: 소수파 문제인데 한쪽이 0명)
+TB.balWin = (T, minor) => { if (T[0] === T[1]) return -1; if (!minor) return T[0] > T[1] ? 0 : 1; if (!T[0] || !T[1]) return -2; return T[0] < T[1] ? 0 : 1; };
+// 🤝 의리게임 라운드 주제: 판마다 시드로 3개를 골라요 (폰·전광판 같은 주제)
+TB.LOYALT = ['🍰 급식 마지막 디저트 1개! 다 같이 나눌까, 몰래 챙길까?', '🗺️ 보물 지도를 함께 찾았다! 보물을 나눌까, 들고 튈까?', '📝 조별과제 발표 전날! 다 같이 밤샘할까, 나만 쉴까?',
+  '📸 단체 사진 명당 자리! 양보할까, 먼저 차지할까?', '🏀 체육대회 계주! 바통을 믿고 넘길까, 혼자 튈까?', '🍕 피자 한 판에 조각이 하나 모자라!', '☂️ 갑자기 소나기! 우산 하나를 같이 쓸까?',
+  '🎁 반 공동 선물 모으기! 다 같이 낼까, 이름만 올릴까?', '🧹 대청소 시간! 다 같이 할까, 몰래 쉴까?', '🎤 장기자랑 무대! 끝까지 같이 설까, 빠질까?', '🚌 수학여행 버스 맨 뒷자리 쟁탈전!',
+  '🍫 간식 한 봉지를 함께 받았다! 공평하게 나눌까?', '🧩 방탈출 마지막 단서! 같이 풀까, 혼자 나갈까?', '🏝️ 무인도 탈출 뗏목! 끝까지 같이 노를 저을까?', '🎮 협동 게임 보스전! 아이템을 나눌까, 독차지할까?',
+  '🧪 과학실 실험 성공! 공을 함께 나눌까?', '⚽ 승부차기 직전! 팀을 믿을까?', '🍜 라면 하나에 젓가락 여럿!', '🏕️ 캠핑장 텐트 치기! 같이 칠까, 구경할까?', '🎈 학급 축제 부스 운영! 끝까지 지킬까?',
+  '🚀 우주선 탈출 캡슐! 다 함께 탈까?', '🐉 용의 보물 동굴! 함께 들어갈까?', '🕵️ 비밀 작전 팀! 서로를 믿을까?', '🏆 마지막 라운드! 의리로 끝낼까, 배신으로 뒤집을까?'];
+TB.loyalTopics = seed => { const R = TB.rng(((seed || 1) ^ 0x51ed27) >>> 0), a = TB.LOYALT.slice(0, -1); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return [a[0], a[1], R() < .5 ? TB.LOYALT[TB.LOYALT.length - 1] : a[2]]; };
 TB.sumBase = (seed, r) => { if (!r) return 21; const L = [15, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28, 30], sd = Math.abs(seed || 0), a = sd % 13; let b = Math.floor(sd / 13) % 12; if (b >= a) b++; return L[r === 1 ? a : b]; };
 TB.sumTarget = (base, m) => m <= 1 ? Math.max(1, Math.min(5, Math.round(base / 6))) : Math.max(m + 1, Math.min(5 * m - 1, Math.round(base * m / 6)));
 TB.BALR = 6; TB.BALL = 19; TB.BALC = 5; TB.BALT = null;
@@ -269,7 +284,7 @@ TB.G = [
   c.time(dur, () => c.done(n, n + '회'));
 } },
 { id: 'shake', n: '흔들흔들', cat: '센서', icon: 'wave', kind: 'warm', est: 3, dur: 10, d: '폰을 꽉 쥐고 **힘껏 흔든 횟수** 대결! (센서가 없으면 버튼 연타)', run(c) {
-  let n = 0, arm = 1, got = 0, w = 0; const base = [7, 8.5, 10][c.lv - 1], dur = c.D || 10; // 중력을 뺀 흔들림 세기(m/s²) 기준
+  let n = 0, arm = 1, got = 0, w = 0; const base = [5, 6, 7][c.lv - 1], dur = c.D || 10; // 중력을 뺀 흔들림 세기(m/s²) 기준
   const m = TB.shell(c, `폰을 <b style="color:#ffd23f">꽉 쥐고 위아래로</b> 힘껏 흔들어요 · 한 번 흔들 때마다 1회`,
     `<div class="gs-big" id="v">0</div>
      <div id="ch" style="width:min(50vw,210px);aspect-ratio:1;transform-origin:50% 90%"><svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true"><ellipse cx="60" cy="112" rx="34" ry="6" fill="#0005"/><path id="bd" d="M60 14c30 0 46 24 46 52s-18 42-46 42-46-14-46-42 16-52 46-52z" fill="#2fd18b"/><circle cx="44" cy="56" r="9" fill="#fff"/><circle cx="76" cy="56" r="9" fill="#fff"/><circle id="e1" cx="45" cy="57" r="4.5" fill="#16141d"/><circle id="e2" cx="77" cy="57" r="4.5" fill="#16141d"/><path id="mo" d="M48 78q12 10 24 0" stroke="#16141d" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="34" cy="72" r="5" fill="#ff7aa8aa"/><circle cx="86" cy="72" r="5" fill="#ff7aa8aa"/></svg></div>
@@ -286,8 +301,8 @@ TB.G = [
     let x = +a.x || 0, y = +a.y || 0, z = +a.z || 0;
     if (!lin) { if (!gInit) { gx = x; gy = y; gz = z; gInit = 1; } gx += (x - gx) * .08; gy += (y - gy) * .08; gz += (z - gz) * .08; x -= gx; y -= gy; z -= gz; }
     const dv = Math.hypot(x, y, z); peak = Math.max(peak * .995, dv);
-    const th = Math.max(3.2, Math.min(base, peak * .55)), t = performance.now();
-    if (arm && dv > th && t - lastHit > 90) { arm = 0; lastHit = t; n++; up(); } else if (dv < th * .4) arm = 1; };
+    const th = Math.max(2.4, Math.min(base, peak * .45)), t = performance.now(); // 더 예민하게 (12/11): 기준 낮춤, 다시 세기 조건 완화
+    if (arm && dv > th && t - lastHit > 90) { arm = 0; lastHit = t; n++; up(); } else if (dv < th * .55) arm = 1; };
   addEventListener('devicemotion', h); c.onStop(() => removeEventListener('devicemotion', h));
   c.after(() => { if (!got && !c.over()) { const b = c.$('#alt'); b.hidden = false; c.fb('흔들기 센서가 꺼져 있어요 → 버튼을 연타!', ''); b.onpointerdown = e => { e.preventDefault(); if (!c.paused()) { n++; up(); } }; } }, 1500);
   c.time(dur, () => c.done(n, n + '회'));
@@ -376,7 +391,7 @@ TB.G = [
   ];
   const nk = [5, 6, 7][c.lv - 1], F = [262, 294, 330, 349, 392, 440, 494], K = ['#ff5a5f', '#ff7a1a', '#ffb020', '#2fd18b', '#25c7e8', '#3d8bff', '#b36bff'], NM = ['도', '레', '미', '파', '솔', '라', '시'];
   // 곡이 끝나면 다른 곡으로 이어져요 (무작위 순서). MEL = [음, 박자], NAME[i] = i번째 음이 속한 곡
-  const pool = c.shuf(SONGS.filter(([, m]) => Math.max(...m.map(q => q[0])) < nk)), MEL = [], NAME = [], START = [];
+  const pool = TB.mineShuf(TB.mineRng(c.seedRaw, 'piano'), SONGS.filter(([, m]) => Math.max(...m.map(q => q[0])) < nk)), MEL = [], NAME = [], START = [];
   for (let r = 0; r < 3; r++) pool.forEach(([n, m]) => { START.push(MEL.length); m.forEach(q => { MEL.push(q); NAME.push(n); }); });
   const song = [NAME[0]];
   let L = 3, k = 0, lock = 1, songs = 1;
@@ -426,7 +441,7 @@ TB.G = [
     ['환희의 송가', [[76,2],[76,2],[77,2],[79,2],[79,2],[77,2],[76,2],[74,2],[72,2],[72,2],[74,2],[76,2],[76,3],[74,1],[74,4],[76,2],[76,2],[77,2],[79,2],[79,2],[77,2],[76,2],[74,2],[72,2],[72,2],[74,2],[76,2],[74,3],[72,1],[72,4]], [60, 67, 60, 67, 60, 67, 67, 60]],
     ['나비야', [[79,2],[76,2],[76,4],[77,2],[74,2],[74,4],[72,2],[74,2],[76,2],[77,2],[79,2],[79,2],[79,4],[79,2],[76,2],[76,2],[76,2],[77,2],[74,2],[74,2],[74,2],[72,2],[76,2],[79,2],[79,2],[76,2],[76,2],[76,4]], [60, 67, 60, 60, 60, 67, 60, 60]]
   ];
-  const song = SONGS[c.ri(SONGS.length)], bpm = [[140, 150], [158, 168], [176, 186]][c.lv - 1][c.ri(2)], e8 = 30 / bpm, LEAD = 2.2, END = 28.4, LN = 4, N = [];
+  const song = SONGS[c.ri(SONGS.length)], bpm = [[154, 165], [174, 185], [194, 205]][c.lv - 1][c.ri(2)], e8 = 30 / bpm, LEAD = 2.2, END = 28.4, LN = 4, N = [];
   // 음표 만들기: 곡을 끝까지 → 시간이 남으면 처음부터 한 번 더. 줄은 멜로디 모양을 따라가요 (올라가면 오른쪽, 내려가면 왼쪽, 같은 음은 옆 줄로 번갈아)
   { let t = LEAD, lane = 1, prev = null, pp = 1, bar = 0, k8 = 0; const bars = [];
     for (let rep = 0; rep < 3 && t < END; rep++) for (const [m, d] of song[1]) { if (t > END) break; if (k8 % 8 === 0) bars.push({ t, r: song[2][(bars.length) % song[2].length] });
@@ -434,7 +449,7 @@ TB.G = [
       N.push({ t, l: lane, m, f: 440 * Math.pow(2, (m - 69) / 12), h: 0, x: 0 });
       // 노트를 더 많이: 긴 음은 반으로 쪼개 한 번 더(옆 줄), 박자 머리에는 화음 노트(난이도가 높을수록 자주)
       if (d >= 3) { const l2 = lane === 3 ? 2 : lane + 1; N.push({ t: t + Math.floor(d / 2) * e8, l: l2, m, f: 440 * Math.pow(2, (m - 69) / 12), h: 0, x: 0 }); }
-      if (k8 % 4 === 0 && d >= 2 && c.r() < [.3, .45, .6][c.lv - 1]) N.push({ t, l: (lane + 2) % 4, m: m - 12, f: 440 * Math.pow(2, (m - 81) / 12), h: 0, x: 0 });
+      if (k8 % 4 === 0 && d >= 2 && c.r() < [.45, .6, .75][c.lv - 1]) N.push({ t, l: (lane + 2) % 4, m: m - 12, f: 440 * Math.pow(2, (m - 81) / 12), h: 0, x: 0 });
       prev = m; t += d * e8; k8 += d; }
     N.bars = bars; }
   const { cv, x, W, H } = c.canvas(`<div class="row" style="justify-content:center;font:400 18px 'Black Han Sans';color:#ffd23f">🎵 ${song[0]}</div>`); cv.style.touchAction = 'none';
@@ -455,7 +470,7 @@ TB.G = [
     for (let l = 0; l < LN; l++) { x.fillStyle = l % 2 ? '#191428' : '#1d1730'; x.fillRect(l * lw + 2, 0, lw - 4, H); if (fl[l] > 0) { const g = x.createLinearGradient(0, hy, 0, 0); g.addColorStop(0, LC[l] + '88'); g.addColorStop(1, LC[l] + '00'); x.fillStyle = g; x.fillRect(l * lw + 2, 0, lw - 4, hy); fl[l] -= dt * 4; } }
     x.fillStyle = `rgba(255,210,63,${.75 + pulse * .25})`; x.fillRect(0, hy - 3 - pulse * 2, W, 6 + pulse * 4);
     for (let l = 0; l < LN; l++) { x.strokeStyle = LC[l]; x.lineWidth = 3; x.beginPath(); x.arc((l + .5) * lw, hy, Math.min(lw * .32, 28) + pulse * 3, 0, 7); x.stroke(); }
-    for (const n of N) { if (!n.h && !n.x && T - n.t > .18) { n.x = 1; combo = 0; ms++; jt = { t: nw, l: n.l, k: 0 }; } if (n.h) continue; const y = hy - (n.t - T) * sp; if (y < -30 || y > H + 30) continue;
+    for (const n of N) { if (!n.h && !n.x && T - n.t > .12) { n.x = 1; combo = 0; ms++; jt = { t: nw, l: n.l, k: 0 }; } if (n.h) continue; const y = hy - (n.t - T) * sp; if (y < -30 || y > H + 30) continue;
       const cx = (n.l + .5) * lw, w = lw * .78; x.fillStyle = n.x ? '#444' : LC[n.l]; x.beginPath(); if (x.roundRect) x.roundRect(cx - w / 2, y - 13, w, 26, 12); else x.rect(cx - w / 2, y - 13, w, 26); x.fill(); if (!n.x) { x.fillStyle = '#ffffff66'; x.fillRect(cx - w / 2 + 8, y - 9, w - 16, 4); } }
     rings = rings.filter(r => { const a = 1 - (nw - r.t) / 380; if (a <= 0) return false; x.strokeStyle = r.c; x.globalAlpha = a; x.lineWidth = 5 * a + 1; x.beginPath(); x.arc(r.x, hy, (r.big ? 26 : 18) + (1 - a) * (r.big ? 60 : 38), 0, 7); x.stroke(); x.globalAlpha = 1; return true; });
     parts = parts.filter(p => { p.life -= dt * 1.8; if (p.life <= 0) return false; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; x.globalAlpha = p.life; x.fillStyle = p.c; x.fillRect(p.x - 3, p.y - 3, 6, 6); x.globalAlpha = 1; return true; });
@@ -466,7 +481,7 @@ TB.G = [
   }, 16);
   const pz = setInterval(() => { if (c.paused()) { if (!pausedAt) pausedAt = performance.now(); } else if (pausedAt) { shift += performance.now() - pausedAt; pausedAt = 0; } }, 50); c.onStop(() => clearInterval(pz));
   const hit = l => { if (c.paused()) return; const T = now(); let bst = null, bd = 9; fl[l] = 1; for (const n of N) { if (n.h || n.x || n.l !== l) continue; const d = Math.abs(n.t - T); if (d < bd) { bd = d; bst = n; } }
-    if (bst && bd < .15) { bst.h = 1; combo++; best = Math.max(best, combo); const per = bd < .055; if (per) pf++; else gd++; if (TB.sound) TB.piano(bst.f, .32); const p = (per ? 3 : 1) + (combo >= 20 ? 3 : combo >= 10 ? 2 : combo >= 4 ? 1 : 0); s += p; c.score(s); jt = { t: performance.now(), l, k: per ? 2 : 1 }; burst(l, per ? '#ffd23f' : LC[l], per); if (combo % 10 === 0) navigator.vibrate && navigator.vibrate(30); }
+    if (bst && bd < .10) { /* 판정 범위를 좁혔어요 (12/11): 굿 ±0.10초, 퍼펙트 ±0.04초 */ bst.h = 1; combo++; best = Math.max(best, combo); const per = bd < .04; if (per) pf++; else gd++; if (TB.sound) TB.piano(bst.f, .32); const p = (per ? 3 : 1) + (combo >= 20 ? 3 : combo >= 10 ? 2 : combo >= 4 ? 1 : 0); s += p; c.score(s); jt = { t: performance.now(), l, k: per ? 2 : 1 }; burst(l, per ? '#ffd23f' : LC[l], per); if (combo % 10 === 0) navigator.vibrate && navigator.vibrate(30); }
     else { combo = 0; jt = { t: performance.now(), l, k: 0 }; } };
   cv.onpointerdown = e => { const r = cv.getBoundingClientRect(); hit(Math.max(0, Math.min(3, Math.floor((e.clientX - r.left) / lw)))); };
   document.onkeydown = e => { const i = ['d', 'f', 'j', 'k'].indexOf(e.key.toLowerCase()); if (i >= 0) hit(i); };
@@ -1242,7 +1257,7 @@ TB.G = [
     c.after(() => { k++; lock = 0; show(); }, ok ? (it.x ? 1000 : 400) : 1700); };
   show(); c.time(60, () => c.done(s, `${s}문제 (정답률 ${Math.round(s / Math.max(1, s + w) * 100)}%)`));
 } },
-{ id: 'vs', n: '밸런스 게임', u: '점', cat: '눈치', icon: 'brain', kind: 'all', est: 3, dur: 116, fixDur: 116, noAuto: 1, d: '둘 중 하나를 골라요! 한 문제마다 **🗣️ 설득 11초**(교실에서 친구들을 내 편으로!) → **🤫 비밀 선택 5초**(폰에서 A·B, 한 번 고르면 못 바꿔요) → **📊 결과 3초**. **더 많은 사람이 고른 쪽에 서면 +1점** (동점이면 모두 +1). 투표가 끝나기 전에는 비율을 숨겨요. 6문제', run(c) {
+{ id: 'vs', n: '밸런스 게임', u: '점', cat: '눈치', icon: 'brain', kind: 'all', est: 3, dur: 116, fixDur: 116, noAuto: 1, d: '둘 중 하나를 골라요! 한 문제마다 **🗣️ 설득 11초**(교실에서 친구들을 내 편으로!) → **🤫 비밀 선택 5초**(폰에서 A·B, 한 번 고르면 못 바꿔요) → **📊 결과 3초**. **더 많은 사람이 고른 쪽에 서면 +1점** (동점이면 모두 +1). 단, 중간에 2문제는 **🔄 소수파 승리**: **적게 고른 쪽이 +1점**(문제 시작부터 미리 알려 줘요). 투표가 끝나기 전에는 비율을 숨겨요. 6문제', run(c) {
   // 고른 것은 서버에 저장하고, 다수파 점수도 서버가 계산해요. 폰은 고르기·결과 보여 주기만 해요 (점수를 보내지 않아요)
   if (!c.t0) { c.ar.innerHTML = '<div class="ar"><div style="font-size:64px">⚖️</div><h2>밸런스 게임은 연습 없이 바로 해요</h2><p class="msg">모두가 함께 골라야 하는 게임이라 본 게임에서 만나요!</p></div>'; c.time(3, () => c.done(0, '연습 없음')); return; }
   const V = TB.VOTE.vs, Q = TB.balQs(c.seedRaw, c.content), picks = {}; let my = 0, shown = {}, lastKey = '';
@@ -1264,10 +1279,11 @@ TB.G = [
     <button id="bA" class="vs-o" style="background:linear-gradient(160deg,#4a95ff,#2b5fd6)"></button><div class="vs-vs">VS</div><button id="bB" class="vs-o" style="background:linear-gradient(160deg,#ff8a3d,#e0570f)"></button>
     <div class="vs-fb" id="bfb"></div></div>`;
   const bA = c.$('#bA'), bB = c.$('#bB'), fb = (t, col) => { const e = c.$('#bfb'); e.textContent = t; e.style.color = col || '#fff'; };
-  const paint = (r, ph) => { const q = Q[r] || ['', ''], T = ph === 'show' && TB.BALT && TB.BALT.sid === c.sid && Array.isArray(TB.BALT.t) && TB.BALT.t[r];
-    [[bA, 0], [bB, 1]].forEach(([b, k]) => { const mine = picks[r] === k, tot = T ? Math.max(1, T[0] + T[1]) : 1, win = T && (T[k] > T[1 - k] || T[0] === T[1]);
+  const MIN = TB.balMin(c.seedRaw), isMin = r => MIN.includes(r);
+  const paint = (r, ph) => { const q = Q[r] || ['', ''], T = ph === 'show' && TB.BALT && TB.BALT.sid === c.sid && Array.isArray(TB.BALT.t) && TB.BALT.t[r], W = T ? TB.balWin(T, isMin(r)) : null;
+    [[bA, 0], [bB, 1]].forEach(([b, k]) => { const mine = picks[r] === k, tot = T ? Math.max(1, T[0] + T[1]) : 1, win = T && (W === -1 || W === k);
       b.className = 'vs-o' + (ph === 'talk' ? ' lock' : '') + (ph === 'vote' && picks[r] == null ? ' live' : '') + (mine ? ' mine' : ''); b.style.opacity = T && !win ? '.45' : picks[r] != null && !mine && ph === 'vote' ? '.5' : '1';
-      b.innerHTML = `<small>${k ? 'B' : 'A'}${mine ? ' · 🔒 내 선택' : ''}${T && win ? ' · 👑 다수' : ''}</small>${TB.esc(q[k])}${T ? `<div style="font:800 16px 'Gothic A1';margin-top:6px;position:relative">${T[k]}명 · ${Math.round(T[k] / tot * 100)}%</div><div class="bar" style="height:${Math.round(T[k] / tot * 100)}%"></div>` : ''}`; }); };
+      b.innerHTML = `<small>${k ? 'B' : 'A'}${mine ? ' · 🔒 내 선택' : ''}${T && win ? (isMin(r) ? ' · 🔄 소수 승' : ' · 👑 다수') : ''}</small>${TB.esc(q[k])}${T ? `<div style="font:800 16px 'Gothic A1';margin-top:6px;position:relative">${T[k]}명 · ${Math.round(T[k] / tot * 100)}%</div><div class="bar" style="height:${Math.round(T[k] / tot * 100)}%"></div>` : ''}`; }); };
   const choose = k => { if (c.paused()) return; const P = TB.votePh('vs', (c.now() - c.t0) / 1000); if (P.ph === 'talk') { fb('🗣️ 지금은 설득 시간! 곧 고를 수 있어요', '#ffd23f'); return; } if (P.ph !== 'vote') return; const r = P.r; if (picks[r] != null) { fb('🔒 이미 골랐어요 · 바꿀 수 없어요', '#a59fba'); return; }
     picks[r] = k; paint(r, 'vote'); TB.tone(k ? 660 : 880, .08); TB.vib && TB.vib(25); fb(`🔒 ${k ? 'B' : 'A'}를 골랐어요! 결과를 기다려요`, '#2fd18b');
     Promise.resolve(c.vsPick && c.vsPick(k)).then(x => { if (x && x.ok === false && x.why !== 'locked') { delete picks[r]; paint(r, 'vote'); fb(x.why === 'talk' ? '아직 설득 시간이에요' : '조금 늦었어요 😢', '#ff8a8e'); } }).catch(() => { delete picks[r]; paint(r, 'vote'); fb('전송이 안 됐어요. 다시 눌러 주세요', '#ff8a8e'); }); };
@@ -1276,20 +1292,20 @@ TB.G = [
     c.$('#bno').textContent = `⚖️ ${r + 1} / ${V.R}`; const tot = P.ph === 'talk' ? V.T : P.ph === 'vote' ? V.V : V.L - V.T - V.V;
     c.$('#bsec').textContent = P.ph === 'end' ? '끝' : Math.ceil(P.left); const ring = c.$('#bring'); ring.style.setProperty('--p', P.ph === 'end' ? 0 : Math.max(0, P.left / tot * 100)); ring.style.setProperty('--pc', P.ph === 'talk' ? '#ffd23f' : P.ph === 'vote' ? '#2fd18b' : '#b36bff');
     if (key !== lastKey) { lastKey = key; paint(r, P.ph);
-      if (P.ph === 'talk') { c.$('#bh').textContent = '🗣️ 설득 타임!'; c.$('#bp').textContent = '교실에서 내 편을 만들어요 · 아직 고를 수 없어요'; fb(''); TB.tone(520, .08); }
-      else if (P.ph === 'vote') { c.$('#bh').textContent = '🤫 비밀 선택!'; c.$('#bp').textContent = '다수가 고를 것 같은 쪽 · 한 번 고르면 못 바꿔요'; fb('지금 골라요!', '#2fd18b'); TB.tone(880, .1); TB.vib && TB.vib(40); }
-      else if (P.ph === 'show') { c.$('#bh').textContent = '📊 결과 공개'; c.$('#bp').textContent = '더 많이 고른 쪽이 +1점'; }
+      if (P.ph === 'talk') { c.$('#bh').textContent = isMin(r) ? '🔄 소수파 승리 문제!' : '🗣️ 설득 타임!'; c.$('#bp').textContent = isMin(r) ? '이번 문제는 적게 고른 쪽이 +1점! · 아직 고를 수 없어요' : '교실에서 내 편을 만들어요 · 아직 고를 수 없어요'; fb(isMin(r) ? '🔄 이번엔 적게 고른 쪽이 이겨요!' : '', '#e07aff'); TB.tone(isMin(r) ? 330 : 520, .12); if (isMin(r)) TB.vib && TB.vib([40, 60, 40]); }
+      else if (P.ph === 'vote') { c.$('#bh').textContent = '🤫 비밀 선택!'; c.$('#bp').textContent = isMin(r) ? '🔄 적게 고를 것 같은 쪽 · 한 번 고르면 못 바꿔요' : '다수가 고를 것 같은 쪽 · 한 번 고르면 못 바꿔요'; fb('지금 골라요!', '#2fd18b'); TB.tone(880, .1); TB.vib && TB.vib(40); }
+      else if (P.ph === 'show') { c.$('#bh').textContent = '📊 결과 공개'; c.$('#bp').textContent = isMin(r) ? '🔄 적게 고른 쪽이 +1점' : '더 많이 고른 쪽이 +1점'; }
       else { c.$('#bh').textContent = '🏁 끝!'; c.$('#bp').textContent = '선생님이 점수를 확정해요'; } }
-    if (P.ph === 'show') { const T = TB.BALT && TB.BALT.sid === c.sid && Array.isArray(TB.BALT.t) && TB.BALT.t[r]; if (T && !shown[r]) { shown[r] = 1; paint(r, 'show'); const k = picks[r], maj = T[0] > T[1] ? 0 : T[1] > T[0] ? 1 : -1;
-        if (k == null) fb('이번 문제는 안 골랐어요', '#a59fba'); else if (maj === -1 || maj === k) { my++; fb(maj === -1 ? '반반 동점! 모두 +1점' : '다수파! +1점 🎉', '#ffd23f'); TB.tone(990, .12); TB.tone(1320, .12, .1); } else fb('소수파… 그래도 멋진 선택!', '#ff8a8e');
+    if (P.ph === 'show') { const T = TB.BALT && TB.BALT.sid === c.sid && Array.isArray(TB.BALT.t) && TB.BALT.t[r]; if (T && !shown[r]) { shown[r] = 1; paint(r, 'show'); const k = picks[r], mn = isMin(r), W = TB.balWin(T, mn);
+        if (k == null) fb('이번 문제는 안 골랐어요', '#a59fba'); else if (W === -1 || W === k) { my++; fb(W === -1 ? '반반 동점! 모두 +1점' : mn ? '🔄 소수파 승리! +1점 🎉' : '다수파! +1점 🎉', '#ffd23f'); TB.tone(990, .12); TB.tone(1320, .12, .1); } else fb(W === -2 ? '모두 같은 쪽! 소수파가 없어서 아무도 못 이겼어요' : mn ? '다수파라서 이번엔 졌어요…' : '소수파… 그래도 멋진 선택!', '#ff8a8e');
         c.$('#bsc').textContent = `내 점수 ${my}`; c.score(my, my + '점'); } else if (!T) fb('집계 중…', '#a59fba'); } }, 150);
   c.score(0, '0점'); c.time(c.D || 116, () => {});
 } },
 /* 🤝 의리게임: 교실 설득 → 비밀 투표(의리/배신) → 전체 비율만 공개. 개인 선택·이름은 어디에도 보이지 않아요 (서버가 점수 계산) */
-{ id: 'loyal', n: '의리게임', u: '점', cat: '눈치', icon: 'team', kind: 'all', est: 2, dur: 65, fixDur: 65, noAuto: 1, d: '우리 반의 의리를 시험해요! 3라운드, 매번 **🗣️ 설득 13초**(교실에서 "이번엔 의리하자!") → **🤫 비밀 투표 5초**(🤝 의리 / 🎭 배신, 한 번 고르면 못 바꿔요) → **📊 공개 3초**. **전원 의리면 모두 +3** · 배신이 **25% 미만**이면 의리 +1, 배신 +2 · 배신이 **25% 이상**이면 의리 0, 배신 +1. 누가 뭘 골랐는지는 아무도 몰라요', run(c) {
+{ id: 'loyal', n: '의리게임', u: '점', cat: '눈치', icon: 'team', kind: 'all', est: 2, dur: 53, fixDur: 53, noAuto: 1, credit: '아이디어 제공: 이정우', d: '우리 반의 의리를 시험해요! 3라운드, 라운드마다 **새 주제**(판마다 달라요), 매번 **🗣️ 설득 9초**(교실에서 "이번엔 의리하자!") → **🤫 비밀 투표 5초**(🤝 의리 / 🎭 배신, 한 번 고르면 못 바꿔요) → **📊 공개 3초**. **전원 의리면 모두 +3** · 배신이 **25% 미만**이면 의리 +1, 배신 +2 · 배신이 **25% 이상**이면 의리 0, 배신 +1. 누가 뭘 골랐는지는 아무도 몰라요', run(c) {
   if (!c.t0) { c.ar.innerHTML = '<div class="ar"><div style="font-size:64px">🤝</div><h2>의리게임은 연습 없이 바로 해요</h2><p class="msg">우리 반 모두가 함께 투표하는 게임이에요!</p></div>'; c.time(3, () => c.done(0, '연습 없음')); return; }
   const V = TB.VOTE.loyal, picks = {}, shown = {}; let my = 0, lastKey = '';
-  const TALK = ['이번엔 모두 의리! 다 같이 +3점?', '배신자가 적으면 배신이 이득… 정말 그럴까?', '마지막 라운드! 끝까지 의리를 지킬까?'];
+  const TALK = TB.loyalTopics(c.seedRaw);
   c.ar.innerHTML = `<style>
     .ly{position:absolute;inset:4px 10px 8px;display:flex;flex-direction:column;gap:10px}
     .ly-top{flex:none;display:flex;justify-content:space-between;font:800 14px 'Gothic A1';color:#a59fba}
@@ -1328,9 +1344,11 @@ TB.G = [
   c.score(0, '0점'); c.time(c.D || 65, () => {});
 } },
 /* 🎯 눈치 합계 21: 모둠원이 1~5 중 하나를 비밀로 골라 '모둠 합'을 목표에 맞혀요 (서버가 점수 계산, 개인 숫자는 공개 안 함) */
-{ id: 'sum21', n: '눈치 합계 21', u: '점', cat: '협동', icon: 'brain', kind: 'all', est: 2, dur: 74, fixDur: 74, noAuto: 1, d: '모둠 협동 눈치 게임! 3라운드, 매번 **🗣️ 모둠 의논 15초** → **🤫 비밀 선택 5초**(1~5 중 하나) → **📊 공개**. 우리 모둠 숫자의 **합이 목표와 딱 맞으면 +5**, **±2 이내면 +2**. 목표는 21부터 라운드마다 바뀌고, **모둠 인원에 맞게** 조정돼요(6명 기준 21). 안 고르면 0으로 계산, 넘쳐도 감점 없어요', run(c) {
+{ id: 'sum21', n: '눈치 합계 21', u: '점', cat: '협동', icon: 'brain', kind: 'all', est: 2, dur: 50, fixDur: 50, noAuto: 1, d: '모둠 협동 눈치 게임! 3라운드, 매번 **🗣️ 모둠 의논 7초** → **🤫 비밀 선택 5초**(1~5 중 하나) → **📊 공개**. 우리 모둠 숫자의 **합이 목표와 딱 맞으면 +5**, **±2 이내면 +2**. 목표는 21부터 라운드마다 바뀌고, **모둠 인원에 맞게** 조정돼요(6명 기준 21). 안 고르면 0으로 계산, 넘쳐도 감점 없어요. **🕵️ 훼방꾼:** 라운드마다 3명 이상인 모둠에서 1명이 몰래 훼방꾼이 돼요(본인 폰에만 표시). 모둠이 **실패하면(차이 3 이상) 훼방꾼만 +4**! 누가 훼방꾼이었는지는 공개하지 않아요', run(c) {
   if (!c.t0) { c.ar.innerHTML = '<div class="ar"><div style="font-size:64px">🎯</div><h2>눈치 합계 21은 연습 없이 바로 해요</h2><p class="msg">모둠이 함께 숫자를 맞추는 게임이에요!</p></div>'; c.time(3, () => c.done(0, '연습 없음')); return; }
-  const V = TB.VOTE.sum21, picks = {}, shown = {}; let lastKey = '', tot = 0;
+  const V = TB.VOTE.sum21, picks = {}, shown = {}; let lastKey = '', tot = 0, TROLL = null, roleAt = -1e9; // TROLL: 내가 훼방꾼인 라운드 목록 (서버가 나에게만 알려 줘요)
+  const getRole = () => { if (TROLL || !c.myRole || performance.now() - roleAt < 1500) return; roleAt = performance.now(); Promise.resolve(c.myRole()).then(x => { if (x && x.ready) TROLL = (x.troll || []).map(Number); }).catch(() => {}); };
+  const isTroll = r => !!(TROLL && TROLL.includes(r));
   c.ar.innerHTML = `<style>
     .sm{position:absolute;inset:4px 10px 8px;display:flex;flex-direction:column;gap:10px;color:#f4f1ff}
     .sm-top{flex:none;display:flex;justify-content:space-between;font:800 14px 'Gothic A1';color:#9fb4d8}
@@ -1342,10 +1360,12 @@ TB.G = [
     .sm-k{aspect-ratio:3/4;max-height:100%;border-radius:16px;border:2px solid #3a5a9a;background:linear-gradient(170deg,#1d2f57,#101a36);color:#fff;font:400 clamp(30px,10vw,46px) 'Black Han Sans';display:grid;place-items:center;transition:transform .15s,background .2s,opacity .3s}
     .sm-k.live{border-color:#25c7e8;box-shadow:0 0 14px #25c7e855}.sm-k.on{background:linear-gradient(170deg,#ffd23f,#e0a800);color:#2a2000;border-color:#fff;transform:translateY(-6px)}.sm-k.off{opacity:.35}
     .sm-fb{flex:none;min-height:2.6em;text-align:center;font:400 18px/1.3 'Black Han Sans';word-break:keep-all}
+    .sm-troll{flex:none;padding:8px 12px;border-radius:14px;background:linear-gradient(135deg,#5a1f6e,#2a1240);border:2px dashed #e07aff;color:#fff;font:800 14px/1.45 'Gothic A1';text-align:center;animation:smtr 1.6s ease-in-out infinite}@keyframes smtr{50%{box-shadow:0 0 18px #e07aff88}}
   </style><div class="sm"><div class="sm-top"><span id="sno">🎯 라운드 1 / ${V.R}</span><span id="ssc">모둠 점수 0</span></div>
     <div class="sm-goal"><small>우리 모둠 목표 합계</small><b id="sg">21</b><span id="sgs">딱 맞으면 +5 · ±2 이내 +2</span></div>
     <div class="sm-ph"><span id="sh">준비</span><span id="st" style="color:#ffd23f">-</span></div>
     <div class="sm-n" id="sn">${[1, 2, 3, 4, 5].map(k => `<button class="sm-k" data-k="${k}">${k}</button>`).join('')}</div>
+    <div class="sm-troll" id="str" hidden>🕵️ <b>이번 라운드 당신은 훼방꾼!</b><br>모둠이 <b>실패하면</b>(목표와 3 이상 차이) <b style="color:#ffd23f">+4점</b> · 들키지 마세요 🤫</div>
     <div class="sm-fb" id="sfb"></div></div>`;
   const fb = (t, col) => { const e = c.$('#sfb'); e.innerHTML = t; e.style.color = col || '#fff'; };
   const target = r => { const D = TB.BALT && TB.BALT.sid === c.sid ? TB.BALT : null, m = D && D.m ? +D.m[String(c.myTeam)] || 0 : 0; return m ? TB.sumTarget(TB.sumBase(c.seedRaw, r), m) : null; };
@@ -1353,14 +1373,14 @@ TB.G = [
   c.ar.querySelectorAll('.sm-k').forEach(b => b.onclick = () => { if (c.paused()) return; const P = TB.votePh('sum21', (c.now() - c.t0) / 1000), k = +b.dataset.k; if (P.ph === 'talk') { fb('🗣️ 지금은 모둠 의논 시간! 누가 몇을 낼지 정해요', '#ffd23f'); return; } if (P.ph !== 'vote') return;
     const r = P.r, prev = picks[r]; picks[r] = k; paint(r, 'vote'); TB.tone(400 + k * 90, .08); TB.vib && TB.vib(20); fb(`🔒 <b style="color:#ffd23f">${k}</b>을(를) 냈어요 · 마감 전에는 다시 눌러 바꿀 수 있어요`, '#2fd18b');
     Promise.resolve(c.vsPick && c.vsPick(k)).then(x => { if (x && x.ok === false) { if (prev == null) delete picks[r]; else picks[r] = prev; paint(r, 'vote'); fb('마감됐어요 😢', '#ff8a8e'); } }).catch(() => fb('전송이 안 됐어요. 다시 눌러 주세요', '#ff8a8e')); });
-  c.every(() => { const P = TB.votePh('sum21', (c.now() - c.t0) / 1000); if (P.ph === 'pre') return; const r = P.r, key = r + P.ph, tg = target(r);
+  c.every(() => { getRole(); const P = TB.votePh('sum21', (c.now() - c.t0) / 1000); if (P.ph === 'pre') return; const r = P.r, key = r + P.ph, tg = target(r); c.$('#str').hidden = !(isTroll(r) && P.ph !== 'end');
     c.$('#sno').textContent = `🎯 라운드 ${r + 1} / ${V.R}`; c.$('#sg').textContent = tg == null ? '…' : tg; c.$('#st').textContent = P.ph === 'end' ? '' : Math.ceil(P.left) + '초';
     if (key !== lastKey) { lastKey = key; paint(r, P.ph);
       if (P.ph === 'talk') { c.$('#sh').textContent = '🗣️ 모둠 의논'; fb('모둠끼리 누가 몇을 낼지 정해요 (폰은 아직 잠겨 있어요)', '#cfe3ff'); TB.tone(440, .1); }
       else if (P.ph === 'vote') { c.$('#sh').textContent = '🤫 비밀 선택'; fb('1~5 중 하나를 눌러요!', '#2fd18b'); TB.tone(880, .1); TB.vib && TB.vib(40); }
       else if (P.ph === 'show') { c.$('#sh').textContent = '📊 결과 공개'; } else { c.$('#sh').textContent = '🏁 끝!'; fb('선생님이 점수를 확정해요', '#cfe3ff'); } }
-    if (P.ph === 'show') { const D = TB.BALT && TB.BALT.sid === c.sid ? TB.BALT : null, T = D && Array.isArray(D.v) && D.v[r]; if (T && !shown[r] && tg != null) { shown[r] = 1; const sm = +(T.t || {})[String(c.myTeam)] || 0, d = Math.abs(sm - tg), pts = d === 0 ? 5 : d <= 2 ? 2 : 0; tot += pts;
-        fb(`우리 모둠 합 <b style="color:#ffd23f">${sm}</b> / 목표 ${tg} · ${d === 0 ? '🎯 정확히 맞힘! +5' : d <= 2 ? `👍 가까워요 (차이 ${d}) +2` : `🔁 다시 도전 (차이 ${d})`}`, d === 0 ? '#2fd18b' : d <= 2 ? '#ffd23f' : '#ff8a8e'); TB.tone(d === 0 ? 1046 : d <= 2 ? 784 : 260, .2);
+    if (P.ph === 'show') { const D = TB.BALT && TB.BALT.sid === c.sid ? TB.BALT : null, T = D && Array.isArray(D.v) && D.v[r]; if (T && !shown[r] && tg != null) { shown[r] = 1; const sm = +(T.t || {})[String(c.myTeam)] || 0, d = Math.abs(sm - tg), base = d === 0 ? 5 : d <= 2 ? 2 : 0, tr = isTroll(r), pts = base + (tr && !base ? 4 : 0), mN = D && D.m ? +D.m[String(c.myTeam)] || 0 : 0; tot += pts;
+        fb(`우리 모둠 합 <b style="color:#ffd23f">${sm}</b> / 목표 ${tg} · ${d === 0 ? '🎯 정확히 맞힘! +5' : d <= 2 ? `👍 가까워요 (차이 ${d}) +2` : `🔁 다시 도전 (차이 ${d})`}${!base && tr ? '<br>🕵️ 훼방 성공! <b style="color:#e07aff">+4</b>' : !base && mN >= 3 ? '<br>🕵️ 이번엔 훼방꾼이 이겼어요…' : ''}`, d === 0 ? '#2fd18b' : d <= 2 ? '#ffd23f' : '#ff8a8e'); TB.tone(d === 0 ? 1046 : d <= 2 ? 784 : 260, .2);
         c.$('#ssc').textContent = `모둠 점수 ${tot}`; c.score(tot, tot + '점'); } else if (!T) fb('집계 중…', '#a59fba'); } }, 150);
   c.score(0, '0점'); c.time(c.D || 74, () => {});
 } },
@@ -1573,24 +1593,28 @@ TB.G = [
   rack(); drawSB(); paintAim();
   c.time(c.D || 150, () => { if (phase !== 'end') { phase = 'end'; const s = partial(); c.done(s, `${s}점 (${Math.min(10, frame + (inFrame ? 1 : 0))}프레임까지)`); } });
 } },
-{ id: 'throw', n: '멀리 날리기', u: 'm', cat: '조작', icon: 'run', kind: 'speed', est: 3, dur: 45, d: '새총 날리기! 새총에 걸린 **콩주머니를 뒤로 쭉 당겼다가 놓으면** 날아가요. **많이 당길수록 세게**, 당기는 **방향이 날아가는 각도**예요 (45° 근처가 가장 멀리!). 점선이 예상 경로를 보여 줘요. **3번** 던져서 **가장 먼 기록**으로 순위!', run(c) {
+{ id: 'throw', n: '멀리 날리기', u: 'm', cat: '조작', icon: 'run', kind: 'speed', est: 3, dur: 45, d: '새총 날리기! 새총에 걸린 **콩주머니를 뒤로 쭉 당겼다가 놓으면** 날아가요. **많이 당길수록 세게**, 당기는 **방향이 날아가는 각도**예요 (45° 근처가 가장 멀리!). 점선이 예상 경로를 보여 줘요. **🌬️ 바람**이 던질 때마다 바뀌고(오른쪽 위 화살표), 땅에 떨어지면 **통통 튀고 굴러가다 멈춘 곳**이 기록! 당길수록 폰이 부르르 떨려요. **3번** 던져서 **가장 먼 기록**으로 순위!', run(c) {
   c.ar.innerHTML = TB.goalHtml('throw') + '<div class="msg" id="tm" style="flex:none">1번째 · 콩주머니를 뒤로 당겼다가 놓아요!</div><canvas class="cv"></canvas><div class="row" id="tr" style="flex:none;justify-content:center;gap:10px;font:400 20px \'Black Han Sans\'"></div>';
   const cv = c.ar.querySelector('canvas'); { const top = cv.getBoundingClientRect().top + (scrollY || 0); cv.style.height = Math.max(260, Math.min(600, (innerHeight || 700) - top - 60)) + 'px'; }
   const W = cv.clientWidth, H = cv.clientHeight, dp = devicePixelRatio || 1; cv.width = W * dp; cv.height = H * dp; const x = cv.getContext('2d'); x.scale(dp, dp); cv.style.touchAction = 'none';
   // 세상 단위는 m: 새총 위치 (0, 4.2m 높이의 언덕 위), 땅 y=0. 화면은 1m = PPM 픽셀, 카메라가 콩주머니를 따라가요
-  const G = 9.8, VMAX = 31, PPM0 = Math.max(7, Math.min(W / 26, H / 16)), GY = H * .84, AX = W * .3, SH = 4.2, AY0 = GY - SH * PPM0, RMAX = Math.min(W * .24, (GY - AY0) * .95, H * .22), BR0 = Math.max(9, PPM0 * .5), BR = BR0;
-  let phase = 'aim', pull = null, fing = null, fly = null, tries = [], best = 0, cam = 0, marks = [], z = 1; // z = 확대 비율 (높이 날면 화면을 멀리 보여 줘요)
+  const G = 9.8, VMAX = 31, PPM0 = Math.max(7, Math.min(W / 26, H / 16)), GY = H * .84, AX = W * .36, SH = 4.2, AY0 = GY - SH * PPM0, RMAX = Math.min(W * .34, H * .32), /* 12/11: 더 뒤로 당길 수 있어요 (예전보다 약 1.5배) */ BR0 = Math.max(9, PPM0 * .5), BR = BR0;
+  let phase = 'aim', pull = null, fing = null, fly = null, tries = [], best = 0, cam = 0, marks = [], z = 1, vibAt = 0, vibK = 0;
+  /* 🌬️ 바람: 던질 때마다 방향·세기가 바뀌어요(판 시드라 모두 같은 순서 = 공평). 날아가는 동안 돌풍으로 살짝 출렁여요 */
+  const WIND = [0, 1, 2].map(() => ({ a: +((c.r() * 2 - 1) * 1.0).toFixed(2), g: .25 + c.r() * .45, ph: c.r() * 6.28 })), wind = () => WIND[Math.min(2, tries.length)]; // z = 확대 비율 (높이 날면 화면을 멀리 보여 줘요)
   const AY = AY0;
   const msg = t => { c.$('#tm').textContent = t; }, showR = () => { c.$('#tr').innerHTML = [0, 1, 2].map(i => `<span style="padding:4px 10px;border-radius:10px;background:${tries[i] != null && tries[i] === best && best > 0 ? '#ffd23f33' : '#ffffff10'}">${i + 1}차 ${tries[i] == null ? '—' : tries[i] ? tries[i].toFixed(1) + 'm' : '반칙'}</span>`).join(''); c.score(best * 10, best.toFixed(1) + 'm'); };
   const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   // 당긴 정도: 새총 고무줄 중심에서 손가락까지 (최대 RMAX)
-  const setPull = ([px, py]) => { let dx = px - AX, dy = py - AY; const d = Math.hypot(dx, dy); if (d > RMAX) { dx *= RMAX / d; dy *= RMAX / d; } pull = { dx, dy, k: Math.min(1, d / RMAX) }; };
+  const setPull = ([px, py]) => { let dx = px - AX, dy = py - AY; const d = Math.hypot(dx, dy); if (d > RMAX) { dx *= RMAX / d; dy *= RMAX / d; } pull = { dx, dy, k: Math.min(1, d / RMAX) };
+    // 📳 당길수록 팽팽한 진동: 10% 단계마다, 그리고 0.15초마다 세기에 맞춰 짧게 (지원되는 폰)
+    const n = performance.now(), st = Math.floor(pull.k * 10); if (TB.vib && pull.k > .15 && (st !== vibK || n - vibAt > 150)) { vibK = st; vibAt = n; TB.vib(Math.round(6 + pull.k * pull.k * 34)); } };
   const PPMz = () => PPM0 * z;
   const launchV = () => { const k = pull.k, d = Math.hypot(pull.dx, pull.dy) || 1, ux = -pull.dx / d, uy = pull.dy / d; return { vx: ux * VMAX * k, vy: uy * VMAX * k }; }; // 화면 아래 = 세상 위쪽 반대
   const release = () => { if (phase !== 'aim' || !pull) return; const p0 = pull; pull = null;
     if (Math.hypot(p0.dx, p0.dy) < 6) { msg('조금 더 뒤로 당겼다가 놓아요!'); return; } // 손가락이 거의 안 움직였으면 그냥 놓은 것
     pull = p0; const v = launchV(); pull = null;
-    const back = v.vx <= 0; fly = { x: 0, y: SH, vx: v.vx, vy: v.vy, t: 0, trail: [], back, land: null, rot: 0 }; phase = 'fly'; TB.tone(back ? 200 : 520 + p0.k * 300, .12); TB.vib && TB.vib(25);
+    const back = v.vx <= 0; fly = { x: 0, y: SH, vx: v.vx, vy: v.vy, t: 0, trail: [], back, land: null, rot: 0, bn: 0, wd: wind() }; phase = 'fly'; TB.tone(back ? 200 : 520 + p0.k * 300, .12); TB.vib && TB.vib([40, 30, Math.round(40 + p0.k * 60)]); /* 퉁! */
     msg(back ? '앗, 뒤로 날아가요!' : p0.k > .85 ? '최대 힘! 쭉쭉!' : '날아간다~'); };
   cv.onpointerdown = e => { e.preventDefault(); if (phase !== 'aim' || c.paused()) return; fing = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (er) {} setPull(pos(e)); };
   cv.onpointermove = e => { if (e.pointerId !== fing || phase !== 'aim') return; setPull(pos(e)); };
@@ -1610,11 +1634,20 @@ TB.G = [
   const sling = (front) => { const X = sx(0), Y = GY; // 나무 새총 (Y자)
     if (!front) { x.strokeStyle = '#6b3f1f'; x.lineWidth = Math.max(6, PPMz() * .35); x.lineCap = 'round'; x.beginPath(); x.moveTo(X, Y); x.lineTo(X, sy(SH) + PPMz() * .9); x.stroke(); x.beginPath(); x.moveTo(X, sy(SH) + PPMz() * .9); x.lineTo(X - PPMz() * .7, sy(SH) - PPMz() * .2); x.stroke(); }
     else { x.strokeStyle = '#8a5428'; x.lineWidth = Math.max(6, PPMz() * .35); x.lineCap = 'round'; x.beginPath(); x.moveTo(X, sy(SH) + PPMz() * .9); x.lineTo(X + PPMz() * .7, sy(SH) - PPMz() * .2); x.stroke(); } };
+  // 🌬️ 바람 표시 (오른쪽 위): 화살표 방향·길이 = 바람 방향·세기, 깃발이 펄럭여요
+  const windHud = () => { const w = fly ? fly.wd : wind(); if (!w || phase === 'end') return; const a = w.a, t = performance.now() / 1000, gx = W - 118, gy = 12;
+    x.fillStyle = '#0007'; x.beginPath(); if (x.roundRect) x.roundRect(gx, gy, 106, 46, 12); else x.rect(gx, gy, 106, 46); x.fill();
+    x.fillStyle = '#fff'; x.font = "800 12px 'Gothic A1'"; x.textAlign = 'left'; x.fillText(Math.abs(a) < .15 ? '🌬️ 바람 거의 없음' : `🌬️ ${a > 0 ? '뒷바람' : '맞바람'} ${Math.abs(a).toFixed(1)}`, gx + 8, gy + 17);
+    const L = 12 + Math.abs(a) * 70, cx0 = gx + 53, cy0 = gy + 33, d = a >= 0 ? 1 : -1, wob = Math.sin(t * 6) * 2 * (1 + (fly ? w.g : 0)); x.strokeStyle = Math.abs(a) > .65 ? '#ff8a5a' : '#9fe0ff'; x.lineWidth = 4; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(cx0 - d * L / 2, cy0); x.quadraticCurveTo(cx0, cy0 + wob, cx0 + d * L / 2, cy0); x.stroke(); x.beginPath(); x.moveTo(cx0 + d * L / 2, cy0); x.lineTo(cx0 + d * (L / 2 - 8), cy0 - 6); x.moveTo(cx0 + d * L / 2, cy0); x.lineTo(cx0 + d * (L / 2 - 8), cy0 + 6); x.stroke(); };
   const bag = (X, Y, rot) => { const BR = Math.max(6, BR0 * Math.max(.6, z)); x.save(); x.translate(X, Y); x.rotate(rot || 0); const g = x.createRadialGradient(-BR * .3, -BR * .3, 1, 0, 0, BR); g.addColorStop(0, '#ffb15c'); g.addColorStop(1, '#e06a12'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, BR, 0, 7); x.fill(); x.strokeStyle = '#8a3d06'; x.lineWidth = 2; x.stroke(); x.strokeStyle = '#fff6'; x.setLineDash([3, 3]); x.beginPath(); x.arc(0, 0, BR * .62, 0, 7); x.stroke(); x.setLineDash([]); x.fillStyle = '#5a2a05'; x.beginPath(); x.arc(-BR * .3, -BR * .1, BR * .12, 0, 7); x.arc(BR * .3, -BR * .1, BR * .12, 0, 7); x.fill(); x.restore(); };
   let last = performance.now();
   c.every(() => { const n = performance.now(), dt = Math.min(.05, (n - last) / 1000); last = n; if (c.paused()) return;
-    if (phase === 'fly') { const f = fly; for (let k = 0; k < 4; k++) { const h = dt * 1.8 / 4; /* 실제보다 1.8배 빠르게 날아가요 (기다림 줄이기) */ f.vy -= G * h; f.x += f.vx * h; f.y += f.vy * h; f.rot += f.vx * h * .4; if (f.y <= 0 && !f.land) { f.y = 0; f.land = 1; f.vx = 0; f.vy = 0; } if (f.land) { f.vx = 0; f.vy = 0; f.y = 0; } }
-      f.t += dt; if (!f.land) { f.trail.push([f.x, f.y]); if (f.trail.length > 400) f.trail.shift(); }
+    if (phase === 'fly') { const f = fly; for (let k = 0; k < 4; k++) { const h = dt * 1.8 / 4; /* 실제보다 1.8배 빠르게 날아가요 (기다림 줄이기) */
+        if (!f.roll) { f.t2 = (f.t2 || 0) + h; const wa = f.back ? 0 : f.wd.a * (1 + f.wd.g * Math.sin(f.t2 * 2.3 + f.wd.ph)); /* 바람 + 돌풍 */ f.vx += wa * h; f.vy -= G * h; f.x += f.vx * h; f.y += f.vy * h; f.rot += f.vx * h * .4;
+          if (f.y <= 0) { f.y = 0; if (f.back) { f.land = 1; f.vx = 0; f.vy = 0; } else if (-f.vy > 3.5 && f.bn < 3) { f.bn++; f.vy = -f.vy * .28; f.vx *= .45; TB.tone(240 - f.bn * 30, .06); TB.vib && TB.vib(20); } /* 통통 튀어요 */ else { f.roll = 1; f.vy = 0; } } }
+        else if (!f.land) { const dec = 1.2 * G * h; f.vx = Math.max(0, f.vx - dec); f.x += f.vx * h; f.rot += f.vx * h * 1.6; if (f.vx <= .05) { f.land = 1; f.vx = 0; } } /* 굴러가다 멈춰요 */ }
+      f.t += dt; if (!f.land && !f.roll) { f.trail.push([f.x, f.y]); if (f.trail.length > 400) f.trail.shift(); }
       const zt = Math.max(.3, Math.min(1, (GY - 40) / ((f.y + 4) * PPM0))); z += (zt - z) * Math.min(1, dt * 4); const tc = Math.max(0, f.x - (W * .5 - AX) / PPMz()); cam += (tc - cam) * Math.min(1, dt * 6);
       if (f.land && !f.done) { f.done = 1; const dist = f.back ? 0 : Math.round(f.x * 10) / 10; tries.push(dist); marks.push(dist); best = Math.max(best, dist); showR(); TB.vib && TB.vib(f.back ? 120 : 40); TB.tone(f.back ? 180 : 880, .15);
         msg(f.back ? '반칙! 앞으로 날려야 해요' : `${dist.toFixed(1)}m!${dist === best ? ' 지금 최고 기록!' : ''}`);
@@ -1630,10 +1663,10 @@ TB.G = [
         // 힘 막대와 각도
         x.fillStyle = '#0006'; x.fillRect(10, 10, W * .42, 14); x.fillStyle = pull.k > .85 ? '#ff5a5f' : pull.k > .5 ? '#ffd23f' : '#2fd18b'; x.fillRect(10, 10, W * .42 * pull.k, 14); x.fillStyle = '#fff'; x.font = "800 12px 'Gothic A1'"; x.textAlign = 'left'; x.fillText(`힘 ${Math.round(pull.k * 100)}% · 각도 ${Math.round(ang)}°${v.vx <= 0 ? ' (뒤쪽! 반칙)' : ''}`, 12, 40); }
       else { x.fillStyle = '#ffffffdd'; x.font = "800 13px 'Gothic A1'"; x.textAlign = 'center'; x.fillText('👈 콩주머니를 뒤(왼쪽 아래)로 당겨요', W * .6, AY - PPMz() * 1.6); }
-      bag(P[0], P[1], 0); sling(true); x.strokeStyle = '#3a1d0a'; x.lineWidth = 4; x.beginPath(); x.moveTo(P[0], P[1]); x.lineTo(sx(0) + PPMz() * .7, sy(SH) - PPMz() * .2); x.stroke(); }
+      windHud(); bag(P[0], P[1], 0); sling(true); x.strokeStyle = '#3a1d0a'; x.lineWidth = 4; x.beginPath(); x.moveTo(P[0], P[1]); x.lineTo(sx(0) + PPMz() * .7, sy(SH) - PPMz() * .2); x.stroke(); }
     else if (fly) { sling(true); x.strokeStyle = '#ffffffaa'; x.lineWidth = 2; x.setLineDash([2, 5]); x.beginPath(); fly.trail.forEach(([a, b2], i) => i ? x.lineTo(sx(a), sy(b2)) : x.moveTo(sx(a), sy(b2))); x.stroke(); x.setLineDash([]);
-      x.fillStyle = '#0004'; x.beginPath(); x.ellipse(sx(fly.x), GY + 3, BR, BR * .35, 0, 0, 7); x.fill(); bag(sx(fly.x), sy(fly.y) - (fly.land ? BR * .6 : 0), fly.rot);
-      x.fillStyle = '#fff'; x.font = "400 22px 'Black Han Sans'"; x.textAlign = 'left'; x.fillText(`${Math.max(0, fly.x).toFixed(1)}m`, 12, 34); }
+      x.fillStyle = '#0004'; x.beginPath(); x.ellipse(sx(fly.x), GY + 3, BR, BR * .35, 0, 0, 7); x.fill(); bag(sx(fly.x), sy(fly.y) - (fly.land || fly.roll || fly.y < .3 ? BR * .6 : 0), fly.rot);
+      x.fillStyle = '#fff'; x.font = "400 22px 'Black Han Sans'"; x.textAlign = 'left'; x.fillText(`${Math.max(0, fly.x).toFixed(1)}m${fly.roll && !fly.land ? ' 데굴데굴…' : ''}`, 12, 34); windHud(); }
     else { sling(true); } }, 16);
   showR(); c.time(c.D || 45, () => { if (phase !== 'end') { phase = 'end'; c.done(Math.round(best * 10), `${best.toFixed(1)}m`); } });
 } },
@@ -1661,7 +1694,7 @@ TB.G = [
   gf.oncontextmenu = e => e.preventDefault();
    // 이동 방향·세기는 바뀔 때만, 0.2초에 한 번까지 보내요. 발사 버튼은 바로.
    const push = (force) => { const m = Math.hypot(jx, jy); let qx = 0, qy = 0; if (m > .01) { const a = Math.round(Math.atan2(jy, jx) / (Math.PI / 36)) * Math.PI / 36, mm = Math.min(1, Math.round(m * 10) / 10); qx = +(Math.cos(a) * mm).toFixed(2); qy = +(Math.sin(a) * mm).toFixed(2); } // 방향 5° · 세기 10단계
-     const k = qx + ',' + qy + ',' + fire, n = performance.now(); if (!force && k === sent && n - lastS < 900) return; if (!force && n - lastS < 200) { if (!queued) { queued = 1; c.after(() => { queued = 0; push(); }, 205 - (n - lastS)); } return; } sent = k; lastS = n; c.send({ x: qx, y: qy, f: fire }); };
+     const k = qx + ',' + qy + ',' + fire, n = performance.now(); if (!force && k === sent && n - lastS < 1500) return; if (!force && n - lastS < 300) { if (!queued) { queued = 1; c.after(() => { queued = 0; push(); }, 305 - (n - lastS)); } return; } /* 12/11: 30명이 동시에 보내도 실시간 서버 한도(초당 약 100개)를 넘지 않게: 바뀔 때만, 최소 0.3초 간격, 가만히 있으면 1.5초마다 */ sent = k; lastS = n; c.send({ x: qx, y: qy, f: fire }); };
   // 미니 경기장 그리기: 받은 스냅샷 이후 흐른 시간만큼 다른 친구는 마지막 속도로, 나는 지금 조이스틱으로 앞질러 그려요(반응이 바로 보이게)
   let prevS = null, curS = null; const Gc = TB.GUN;
   const arena = () => { const G = TB.GUNS; if (!G || G.sid !== c.sid || !Array.isArray(G.P)) return; if (G !== curS) { prevS = curS && curS.sid === G.sid ? curS : null; curS = G; curS._at = performance.now(); } c.$('#gwait').hidden = true;
@@ -1697,7 +1730,7 @@ TB.G = [
     c.$('#swi').textContent = '💥'; c.$('#swh').textContent = 'CHANGE! ' + (KIND[sw.kind] || '');
     if (it && +it.a !== +it.b) { const up = +it.a > +it.b; c.$('#swm').innerHTML = `${sw.multi ? '우리 모둠' : '내'} 누적 점수 <b style="color:#ffd23f;font-size:24px">${+it.b} → ${+it.a}</b><br>${up ? '🎉 대박! 점수가 올랐어요!' : '😱 으악! 점수가 내려갔어요…'}`; TB.vib && TB.vib(up ? [60, 40, 160] : [200]); TB.tone(up ? 1200 : 160, .3); }
     else c.$('#swm').innerHTML = `${sw.multi ? '우리 모둠' : '내'} 점수는 <b>그대로</b>예요. 휴~`; c.score(0, '체인지!');
-    c.$('#swp').insertAdjacentHTML('afterend', '<p class="msg" style="font-size:15px;color:#ffd23f">⏳ 잠시 뒤 결과 화면으로 넘어가요</p>'); }, 120);
+    c.$('#swp').insertAdjacentHTML('afterend', '<p class="msg" style="font-size:15px;color:#ffd23f">⏳ 선생님이 넘기면 결과 화면으로 가요</p>'); }, 120);
   c.time(c.D || 30, () => {});
 } },
 { id: 'hue', n: '색깔 찾기', u: '초', cat: '눈치', icon: 'star', kind: 'speed', est: 3, dur: 60, credit: '아이디어 제공: 최진헌', d: '큰 화면과 폰에 **목표 색깔**이 떠요(모두 같은 색). 교실에서 그 색 **물건을 찾아** 폰 카메라 **가운데 네모**에 꽉 차게 비추고 **📸 촬영**! 색 판정은 기기 안에서 해요(AI 없음). 찍은 사진은 **작은 미리보기만** 큰 화면에 잠깐 보여 주고, 게임이 끝나면 사라져요(저장 안 함). 맞으면 **정답까지 걸린 시간**이 기록되고, **빠를수록 높은 순위**. 틀리면 다시 찾아 찍으면 돼요. **물건만** 화면에 담아 주세요', run(c) {
@@ -1789,7 +1822,7 @@ TB.BG = (() => {
     ['베이컨 에그 디럭스', 'bun lettuce bacon egg cheese patty tomato bun'], ['피클 러버 버거', 'bun pickle patty pickle cheese pickle sauce bun']].map(([n, s]) => ({ n, s: s.split(' ') }));
   return { L, svgL, R, K: Object.keys(L) };
 })();
-TB.G.push({ id: 'burger', n: '햄버거 만들기', u: '점', cat: '조작', icon: 'burger', kind: 'speed', est: 3, dur: 90, d: '햄버거 가게 오픈! **주문 티켓의 레시피**를 보고 재료 버튼을 **아래(빵)부터 위로** 순서대로 눌러 쌓아요. 틀린 재료를 누르면 **1초 멈춤** + 다음 재료 힌트. 주문 **5개**, 뒤로 갈수록 층이 높아져요. **정확하게 완성하면 100점**, 빠를수록 보너스(최대 40)', run(c) {
+TB.G.push({ id: 'burger', n: '햄버거 만들기', u: '점', cat: '조작', icon: 'burger', kind: 'speed', est: 3, credit: '아이디어 제공: 박다인', dur: 90, d: '햄버거 가게 오픈! **주문 티켓의 레시피**를 보고 재료 버튼을 **아래(빵)부터 위로** 순서대로 눌러 쌓아요. 틀린 재료를 누르면 **1초 멈춤** + 다음 재료 힌트. 주문 **5개**, 뒤로 갈수록 층이 높아져요. **정확하게 완성하면 100점**, 빠를수록 보너스(최대 40)', run(c) {
   const B = TB.BG, LENS = [[4, 5, 5, 6, 6], [5, 6, 6, 7, 8], [6, 7, 8, 9, 9]][c.lv - 1], used = new Set(), ORD = [];
   // 주문 5개: 시드로 정해서 모두 같은 주문 (난이도별 층 수에 맞는 레시피, 겹치지 않게)
   LENS.forEach(n => { let best = null; for (const k of c.shuf(B.R.map((_, i) => i))) { if (used.has(k)) continue; const d = Math.abs(B.R[k].s.length - n); if (!best || d < best.d) best = { k, d }; } used.add(best.k); ORD.push(B.R[best.k]); });
@@ -1858,6 +1891,22 @@ TB.RC = (() => {
     ['trash', '씹던 껌', sh + '<rect x="20" y="50" width="56" height="30" rx="4" fill="#9ad8f0" stroke="#3a8ab0" stroke-width="3" transform="rotate(-10 48 65)"/><path d="M62 74c-4-14 16-22 26-12 12-4 18 14 6 20 0 12-16 14-22 6-10 2-14-8-10-14z" fill="#ff8ac0" stroke="#c9407e" stroke-width="3"/>'],
     ['trash', '사용한 마스크', sh + '<path d="M26 44c20-10 48-10 68 0v30c-10 22-58 22-68 0z" fill="#f2f6fb" stroke="#9aa8ba" stroke-width="3"/>' + [54, 62, 70].map(y => `<path d="M30 ${y}h60" stroke="#c9d3e0" stroke-width="3"/>`).join('') + '<path d="M26 48c-14 0-16 24 0 26M94 48c14 0 16 24 0 26" stroke="#9aa8ba" stroke-width="3" fill="none"/>'],
     ['trash', '다 쓴 볼펜', sh + '<g transform="rotate(-35 60 60)"><rect x="54" y="8" width="12" height="96" rx="5" fill="#fff" stroke="#6b7685" stroke-width="3"/><rect x="54" y="8" width="12" height="22" rx="4" fill="#2f7de1"/><path d="M54 104l6 12 6-12z" fill="#c9d1db" stroke="#6b7685" stroke-width="2"/><rect x="66" y="14" width="5" height="26" rx="2" fill="#2f7de1"/></g>'],
+    ['paper', '잡지', sh + '<rect x="24" y="16" width="70" height="92" rx="3" fill="#ff7aa8" stroke="#a83a62" stroke-width="3"/><rect x="32" y="26" width="54" height="34" rx="2" fill="#ffd6e4"/><circle cx="59" cy="43" r="11" fill="#ffb020"/><rect x="32" y="68" width="54" height="5" fill="#fff"/><rect x="32" y="78" width="40" height="4" fill="#ffd6e4"/><rect x="32" y="88" width="46" height="4" fill="#ffd6e4"/><path d="M24 16v92" stroke="#7a2242" stroke-width="5"/>'],
+    ['paper', '휴지 심', sh + '<rect x="34" y="22" width="52" height="84" rx="6" fill="#c9935a" stroke="#7a5228" stroke-width="3"/><ellipse cx="60" cy="22" rx="26" ry="8" fill="#e6b87a" stroke="#7a5228" stroke-width="3"/><ellipse cx="60" cy="22" rx="16" ry="4.5" fill="#5a3a1a"/><path d="M34 44l52 22M34 70l52 22" stroke="#a8743c" stroke-width="3"/>'],
+    ['paper', '종이 달걀판', sh + '<path d="M12 56h96v34c0 6-4 10-10 10H22c-6 0-10-4-10-10z" fill="#c4b49a" stroke="#7a6a50" stroke-width="3"/>' + [24, 48, 72, 96].map(x => `<ellipse cx="${x}" cy="56" rx="11" ry="9" fill="#a89878" stroke="#7a6a50" stroke-width="2"/>`).join('') + [36, 60, 84].map(x => `<path d="M${x - 5} 56l5-12 5 12" fill="#d6c8b0" stroke="#7a6a50" stroke-width="2"/>`).join('')],
+    ['paper', '헌 교과서', sh + '<path d="M18 30l42 8 42-8v70l-42 8-42-8z" fill="#fff" stroke="#8a8f99" stroke-width="3"/><path d="M60 38v70" stroke="#8a8f99" stroke-width="3"/>' + [52, 62, 72, 82].map(y => `<path d="M26 ${y - 6}l26 4M68 ${y - 2}l26-4" stroke="#c9ced8" stroke-width="3"/>`).join('') + '<path d="M18 30l42 8 42-8" fill="none" stroke="#2f7de1" stroke-width="5"/>'],
+    ['plastic', '주방 세제 통', sh + '<path d="M50 6h14l4 14H46z" fill="#2fd18b" stroke="#1f8a52" stroke-width="3"/><path d="M38 20h38c8 0 12 8 12 18v62c0 6-4 10-10 10H40c-6 0-10-4-10-10V40c0-12 2-20 8-20z" fill="#bff5d8" stroke="#1f8a52" stroke-width="3"/><rect x="38" y="50" width="42" height="30" rx="5" fill="#fff"/><circle cx="52" cy="64" r="6" fill="#ffd23f"/><circle cx="64" cy="60" r="4" fill="#9ad8f0"/>'],
+    ['plastic', '케첩 통', sh + '<rect x="48" y="96" width="24" height="12" rx="3" fill="#fff" stroke="#b0b6c0" stroke-width="2"/><path d="M40 16c0-6 40-6 40 0l4 74c0 6-8 8-24 8s-24-2-24-8z" fill="#e8463a" stroke="#8a1f18" stroke-width="3"/><rect x="42" y="40" width="36" height="26" rx="4" fill="#fff"/><path d="M52 52c4-8 12-8 16 0-4 8-12 8-16 0z" fill="#e8463a"/>'],
+    ['plastic', '과일 투명 용기', sh + '<path d="M14 52h92l-8 50H22z" fill="#e9f6ffcc" stroke="#7fb3d6" stroke-width="3"/><path d="M10 44h100v10H10z" fill="#d6eefc" stroke="#7fb3d6" stroke-width="3"/>' + [[36, 72, '#e8463a'], [58, 78, '#e8463a'], [80, 72, '#e8463a']].map(([x, y, col]) => `<circle cx="${x}" cy="${y}" r="10" fill="${col}"/><path d="M${x} ${y - 10}l3-5" stroke="#2f8a52" stroke-width="3"/>`).join('')],
+    ['plastic', '주스 페트병', sh + '<rect x="48" y="8" width="24" height="12" rx="3" fill="#ff7a1a"/><path d="M46 20h28c0 8 10 10 10 22v58c0 8-6 10-24 10s-24-2-24-10V42c0-12 10-14 10-22z" fill="#ffe2b8" stroke="#d6862a" stroke-width="3"/><rect x="36" y="54" width="48" height="26" fill="#ff9a3a"/><circle cx="60" cy="67" r="8" fill="#ffd23f"/>'],
+    ['can', '분유 캔', sh + '<rect x="24" y="30" width="72" height="78" rx="8" fill="#dfe5ec" stroke="#6b7685" stroke-width="3"/><ellipse cx="60" cy="30" rx="36" ry="9" fill="#ffd77a" stroke="#a8860a" stroke-width="3"/><rect x="24" y="52" width="72" height="34" fill="#9ad8f0"/><path d="M48 70c4-10 20-10 24 0" stroke="#fff" stroke-width="5" fill="none"/>'],
+    ['can', '과자 철제 통', sh + '<rect x="14" y="44" width="92" height="60" rx="10" fill="#e8463a" stroke="#8a1f18" stroke-width="3"/><rect x="10" y="36" width="100" height="16" rx="6" fill="#ffd23f" stroke="#a8860a" stroke-width="3"/>' + [32, 60, 88].map(x => `<circle cx="${x}" cy="76" r="9" fill="#ffd6c0" stroke="#fff" stroke-width="3"/>`).join('')],
+    ['can', '옥수수 통조림', sh + '<rect x="32" y="22" width="56" height="86" rx="6" fill="#c9d1db" stroke="#6b7685" stroke-width="3"/>' + [28, 102].map(y => `<rect x="30" y="${y - 3}" width="60" height="6" rx="2" fill="#9aa4b2"/>`).join('') + '<rect x="32" y="42" width="56" height="44" fill="#2fa84f"/><ellipse cx="60" cy="64" rx="9" ry="16" fill="#ffd23f"/><path d="M60 50v28M54 56h12M54 64h12M54 72h12" stroke="#e0a800" stroke-width="2"/>'],
+    ['can', '스포츠 음료 캔', sh + '<path d="M38 16h44l4 8v78l-4 8H38l-4-8V24z" fill="#3d8bff" stroke="#1c4f99" stroke-width="3"/><ellipse cx="60" cy="16" rx="22" ry="5" fill="#d7dde5" stroke="#7a8592" stroke-width="2"/><path d="M38 60l44-18v14L38 74z" fill="#fff"/><path d="M42 28v72" stroke="#8ab8ff" stroke-width="4"/>'],
+    ['trash', '영수증', sh + '<path d="M36 10h48v92l-6-5-6 5-6-5-6 5-6-5-6 5-6-5-6 5z" fill="#fff" stroke="#9aa3b0" stroke-width="3"/>' + [22, 30, 38, 50, 58, 66].map((y, i) => `<rect x="42" y="${y}" width="${i % 3 === 2 ? 22 : 36}" height="3" fill="#b8bfca"/>`).join('') + '<rect x="42" y="78" width="36" height="5" fill="#6b7685"/>'],
+    ['trash', '몽당연필', sh + '<g transform="rotate(-30 60 60)"><rect x="44" y="50" width="16" height="30" fill="#ffc23a" stroke="#b07a00" stroke-width="2.5"/><rect x="44" y="44" width="16" height="9" rx="2" fill="#ff8aa0" stroke="#b05a6a" stroke-width="2"/><path d="M44 80l8 18 8-18z" fill="#f2d2a0" stroke="#b07a00" stroke-width="2"/><path d="M49 92l3 6 3-6z" fill="#333"/></g>'],
+    ['trash', '고무장갑', sh + '<path d="M38 108V64l-10-22c-2-6 6-8 8-2l6 14V26c0-6 8-6 8 0v28-34c0-6 8-6 8 0v34-30c0-6 8-6 8 0v32-22c0-6 8-6 8 0v46c0 10-6 18-8 26v4z" fill="#ffd23f" stroke="#b08a0a" stroke-width="3"/><rect x="36" y="96" width="38" height="12" rx="3" fill="#ffb020"/>'],
+    ['trash', '사용한 반창고', sh + '<g transform="rotate(-20 60 60)"><rect x="14" y="46" width="92" height="28" rx="14" fill="#f2c9a0" stroke="#b08a6a" stroke-width="3"/><rect x="44" y="48" width="32" height="24" rx="4" fill="#fff3e6"/>' + [[22, 56], [30, 64], [86, 56], [94, 64]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#b08a6a"/>`).join('') + '</g>'],
     ['trash', '칫솔', sh + '<g transform="rotate(-30 60 60)"><rect x="56" y="30" width="10" height="84" rx="5" fill="#4fbf7a" stroke="#2f8a52" stroke-width="3"/><rect x="52" y="6" width="18" height="30" rx="5" fill="#fff" stroke="#9aa4b2" stroke-width="3"/>' + [12, 18, 24, 30].map(y => `<rect x="47" y="${y}" width="6" height="3" fill="#5ac8ff"/>`).join('') + '</g>']
   ].map(([k, n, b]) => ({ k, n, svg: w => s(b, w) }));
   // 통 그림: 종이(넓은 투입구 상자) · 플라스틱(둥근 뚜껑) · 캔(금속 원통) · 일반(페달 휴지통)
@@ -1870,11 +1919,11 @@ TB.RC = (() => {
   return { BIN, IT, binSvg };
 })();
 TB.G.push({ id: 'recycle', n: '분리수거 스피드', u: '점', cat: '순발력', icon: 'recycle', kind: 'speed', est: 3, dur: 50, d: '학교 재활용 스테이션! 가운데 나온 물건을 보고 아래 **4개 통(종이 · 플라스틱 · 캔 · 일반쓰레기)** 중 맞는 통을 **눌러요**(끌어다 넣어도 돼요). 맞으면 **+10**, 연속으로 맞히면 **콤보 보너스**! 틀리면 **-2**에 맞는 통을 잠깐 알려 줘요. 갈수록 빨라져요', run(c) {
-  const R = TB.RC, ORDER = []; for (let i = 0; i < 6; i++) ORDER.push(...c.shuf(R.IT.map((_, k) => k))); // 모두 같은 순서(시드)로 나와요
+  const R = TB.RC, ORDER = []; for (let i = 0; i < 4; i++) ORDER.push(...c.shuf(R.IT.map((_, k) => k))); // 모두 같은 순서(시드)로 나와요
   c.ar.innerHTML = `<style>
     .rc-w{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,#dfe8e4 0,#cfdcd6 58%,#a98a6a 58%,#8a6e52 100%);border-radius:18px;user-select:none;-webkit-user-select:none}
     .rc-w::before{content:'';position:absolute;left:8%;right:8%;top:10px;height:46px;border-radius:8px;background:#7aa05a;box-shadow:inset 0 0 0 5px #b58a5a}
-    .rc-w::after{content:'♻ 우리 반 분리수거';position:absolute;left:0;right:0;top:20px;text-align:center;font:400 18px 'Black Han Sans';color:#fff;letter-spacing:2px}
+    .rc-nm{position:absolute;left:10%;right:10%;top:20px;text-align:center;font:400 18px 'Black Han Sans';color:#fff;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:1}
     .rc-hud{position:relative;z-index:1;flex:none;display:flex;justify-content:space-between;align-items:center;margin:64px 12px 0;font:400 18px 'Black Han Sans';color:#2a3a33}
     .rc-cb{padding:3px 10px;border-radius:99px;background:#2a3a33;color:#ffd23f;transition:transform .2s}.rc-cb.up{transform:scale(1.25)}
     .rc-zone{position:relative;flex:1 1 0;min-height:0;display:grid;place-items:center}
@@ -1887,7 +1936,7 @@ TB.G.push({ id: 'recycle', n: '분리수거 스피드', u: '점', cat: '순발�
     .rc-bin{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .15s}
     .rc-bin .bx{width:100%;aspect-ratio:100/110}.rc-bin span{font:400 15px 'Black Han Sans';color:#fff;background:var(--c);padding:2px 8px;border-radius:99px;white-space:nowrap}
     .rc-bin.hot{transform:translateY(-8px) scale(1.06)}.rc-bin.ok{animation:rcok .45s}.rc-bin.hint{filter:drop-shadow(0 0 10px #ffd23f)}@keyframes rcok{40%{transform:translateY(-12px) scale(1.12)}}
-  </style><div class="rc-w"><div class="rc-hud"><span id="rcs">0점</span><span class="rc-cb" id="rcc">콤보 0</span><span id="rcn">0개</span></div><div class="rc-zone" id="rcz"><div class="rc-fb" id="rcf"></div></div>
+  </style><div class="rc-w"><div class="rc-nm">♻ ${c.nick ? TB.esc(c.nick) + '의 분리수거' : '우리 반 분리수거'}</div><div class="rc-hud"><span id="rcs">0점</span><span class="rc-cb" id="rcc">콤보 0</span><span id="rcn">0개</span></div><div class="rc-zone" id="rcz"><div class="rc-fb" id="rcf"></div></div>
     <div class="rc-bins" id="rcb">${R.BIN.map((b, i) => `<button class="rc-bin" data-i="${i}" style="--c:${b.c}" aria-label="${b.n}"><div class="bx">${R.binSvg(b)}</div><span>${b.n}</span></button>`).join('')}</div></div>`;
   let idx = 0, score = 0, combo = 0, best = 0, ok = 0, lock = 0, card = null, it = null, tLeft = 0, tMax = 0, fin = 0, drag = null, off = { x: 0, y: 0 };
   const zone = c.$('#rcz'), bins = [...c.ar.querySelectorAll('.rc-bin')], fb = (t, col) => { const e = c.$('#rcf'); e.textContent = t; e.style.color = col; };
@@ -1944,7 +1993,7 @@ TB.BAGI = (() => {
   return { IT, BAG };
 })();
 TB.G.push({ id: 'bag', n: '책가방 준비왕', u: '점', cat: '관찰', icon: 'bag', kind: 'brain', est: 3, dur: 80, d: '내일 준비물을 챙겨요! 책상 위 **준비물 목록을 3~5초 동안 외우면** 목록이 가려져요. 아래 물건 중 **필요한 것만 눌러 가방에** 넣고 **🎒 가방 닫기**! 잘못 넣었으면 가방 칸에서 다시 눌러 빼요. 맞힌 개수 × 20점 + 빠르면 보너스, 잘못 넣으면 -5. **4라운드**, 갈수록 목록이 길어져요', run(c) {
-  const I = TB.BAGI, SIZES = [[3, 3, 4, 4], [3, 4, 5, 5], [4, 5, 5, 6]][c.lv - 1];
+  const I = TB.BAGI, SIZES = [[3, 3, 4, 4], [3, 4, 5, 5], [4, 5, 5, 6]][c.lv - 1]; const MR = TB.mineRng(c.seedRaw, 'bag');
   c.ar.innerHTML = `<style>
     .bp{position:absolute;inset:2px 8px 6px;display:flex;flex-direction:column;gap:8px;user-select:none;-webkit-user-select:none}
     .bp-hud{flex:none;display:flex;justify-content:space-between;font:400 17px 'Black Han Sans';color:#ffe7c2}
@@ -1981,7 +2030,7 @@ TB.G.push({ id: 'bag', n: '책가방 준비왕', u: '점', cat: '관찰', icon: 
     while (f > 8 && (ul.scrollHeight > ul.clientHeight + 1 || [...ul.children].some(li => li.scrollWidth > li.clientWidth + 1))) { f -= .5; ul.querySelectorAll('li').forEach(li => { li.style.fontSize = f + 'px'; const sv = li.querySelector('svg'); if (sv) { sv.setAttribute('width', Math.round(f * 1.6)); sv.setAttribute('height', Math.round(f * 1.6)); } }); } };
   const paintGrid = () => grid.querySelectorAll('.bp-it').forEach(b => b.classList.toggle('in', inBag.includes(b.dataset.k)));
   const round = () => { if (r >= 4) { fin = 1; msg(`🏁 모두 끝! ${score}점`); c.after(() => c.done(score, `${score}점`), 900); return; }
-    const n = SIZES[r], all = c.shuf(I.IT.map(x => x.k)); need = all.slice(0, n); const size = n <= 4 ? 8 : 12; pool = c.shuf([...need, ...all.slice(n, size)]); // 필요한 것 + 헷갈리는 다른 물건 (모두 8칸 또는 12칸)
+    const n = SIZES[r], all = TB.mineShuf(MR, I.IT.map(x => x.k)); need = all.slice(0, n); const size = n <= 4 ? 8 : 12; pool = TB.mineShuf(MR, [...need, ...all.slice(n, size)]); // 학생마다 다른 준비물 // 필요한 것 + 헷갈리는 다른 물건 (모두 8칸 또는 12칸)
     inBag = []; drawBag(); paintGrid(); // 지난 라운드에 담은 물건은 모두 비워요
     phase = 'show'; hud(); grid.innerHTML = ''; go.disabled = true; go.style.opacity = '.5'; cover.classList.remove('on'); card.classList.remove('fold'); bag.innerHTML = I.BAG(1);
     card.innerHTML = `<h5>📋 내일 준비물 ${n}개</h5><ul>${need.map((k, i) => { const it = I.IT.find(x => x.k === k); return `<li style="animation-delay:${i * .25}s">${it.svg(22)}${it.n}</li>`; }).join('')}</ul>`; fitCard();
@@ -2009,16 +2058,52 @@ TB.G.push({ id: 'bag', n: '책가방 준비왕', u: '점', cat: '관찰', icon: 
    빨간불이 켜진 뒤 0.3초(네트워크·반응 유예)가 지나도 누르고 있으면 레이저 → 펑! 탈락. 폰이 스스로 판정하고 전광판에 알려요 */
 TB.MG = {
   LEN: 100, GRACE: .3, START: 3, // 결승까지 100m, 시작 3초 뒤부터 신호
-  speed: lv => 100 / [20, 23, 26][(lv || 2) - 1], // 초록불에 꾹 누르고 있을 때 초속(m). 초록불을 꽤 오래 버텨야 완주
+  speed: lv => 100 / [13, 15, 17][(lv || 2) - 1], // 초록불에 꾹 누르고 있을 때 초속(m). 12/11: 약 1.5배 빠르게 (초록불 약 15초면 완주)
   // 신호 시간표: [시작, 끝, 초록?]. 초록 길이·빨강 길이가 매번 달라 예측하기 어려워요 (같은 시드 = 같은 시간표)
-  sched: (seed, lv, dur) => { const R = TB.rng(((seed || 1) ^ 0x6d2b79f5) >>> 0), out = [], g = [[1.6, 3.6], [1.2, 3.2], [.9, 2.6]][(lv || 2) - 1]; let t = TB.MG.START;
-    while (t < (dur || 75) + 5) { const gd = g[0] + R() * (g[1] - g[0]) * (R() < .25 ? .45 : 1); out.push([t, t + gd, 1]); t += gd; const rd = 1.6 + R() * 1.6; out.push([t, t + rd, 0]); t += rd; } return out; },
+  sched: (seed, lv, dur) => { const R = TB.rng(((seed || 1) ^ 0x6d2b79f5) >>> 0), out = [], g = [[4.0, 7.2], [3.6, 6.8], [3.2, 6.2]][(lv || 2) - 1]; let t = TB.MG.START; // 12/11: 노래(약 4.6초)를 빠르게·느리게·끊어서 부를 수 있게 초록불 길이를 늘렸어요
+    while (t < (dur || 75) + 5) { const gd = g[0] + R() * (g[1] - g[0]) * (R() < .3 ? .3 : 1); out.push([t, t + gd, 1]); t += gd; const rd = 1.6 + R() * 1.6; out.push([t, t + rd, 0]); t += rd; } return out; },
   at: (S, t) => { if (t < TB.MG.START) return { g: -1, left: TB.MG.START - t, i: -1 }; for (let i = 0; i < S.length; i++) if (t < S[i][1]) return { g: S[i][2], left: S[i][1] - t, i, s: S[i][0], e: S[i][1] }; return { g: 0, left: 0, i: S.length }; },
   CHANT: '무궁화꽃이피었습니다',
+  /* 🎵 진짜 노래 음원(assets/mugung.mp3, 선생님이 준 녹음)을 글자 단위로 잘라 변칙적으로 불러요.
+     EDGE = 글자 경계(초): 무|궁|화|꽃|이|피|었|습|니|다. 초록불마다 끊는 곳·빠르기·쉬는 시간이 달라요 (판 시드 + 신호 번호로 정해서 다시 열어도 같아요) */
+  EDGE: [.04, .26, .635, 1.385, 2.05, 2.685, 3.0, 3.285, 3.6, 4.01, 4.66],
+  // G초 안에 '다'가 끝나도록 덩어리 나누기·빠르기·쉼을 정해요. 돌려주는 값: [{a, b, r, at}] (a~b번째 글자를 r배 빠르기로 at초에 시작)
+  plan(G, R) { const E = TB.MG.EDGE, cuts = [0]; if (R() < .65) cuts.push(3); if (R() < .45) cuts.push(5); if (R() < .3) cuts.push(7); if (R() < .2) cuts.push(9); cuts.push(10);
+    const ch = []; for (let i = 0; i < cuts.length - 1; i++) ch.push({ a: cuts[i], b: cuts[i + 1], r: .85 + R() * .6 }); // 덩어리마다 빠르기가 달라요
+    const len = c => E[c.b] - E[c.a], P = ch.slice(1).map(() => .1 + R() * .5), target = Math.max(1, G - .15);
+    let ps = P.reduce((x, y) => x + y, 0); const sing = () => ch.reduce((x, c) => x + len(c) / c.r, 0);
+    if (target - ps < E[10] / 1.4) { const k = Math.max(0, (target - E[10] / 1.4) / Math.max(.01, ps)); P.forEach((v, i) => P[i] = v * k); ps = P.reduce((x, y) => x + y, 0); }
+    const f = sing() / Math.max(.3, target - ps); ch.forEach(c => c.r = Math.max(.75, Math.min(1.8, c.r * f)));
+    const tot = sing() + ps; let t = Math.max(0, target - tot); ch.forEach((c, i) => { c.at = t; t += len(c) / c.r + (P[i] || 0); }); return ch; },
+  // 음원으로 부르기 (buf = 디코딩한 음원). 돌려주는 값 = 글자 10개가 시작하는 시각(초, 지금부터)
+  singClip(buf, G, R) { const ac = TB.ac; if (!ac || !buf || !TB.sound || G < 1.2) return null; if (ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
+    const E = TB.MG.EDGE, ch = TB.MG.plan(G, R), t0 = ac.currentTime + .04, starts = [];
+    ch.forEach(c => { const src = ac.createBufferSource(), g = ac.createGain(), d = (E[c.b] - E[c.a]) / c.r, w = t0 + c.at; src.buffer = buf; src.playbackRate.value = c.r;
+      g.gain.setValueAtTime(0, w); g.gain.linearRampToValueAtTime(1, w + .012); g.gain.setValueAtTime(1, w + Math.max(.02, d - .02)); g.gain.linearRampToValueAtTime(0, w + d);
+      src.connect(g); g.connect(ac.destination); src.start(w, E[c.a], E[c.b] - E[c.a]);
+      for (let k = c.a; k < c.b; k++) starts.push(c.at + (E[k] - E[c.a]) / c.r + .04); });
+    return starts; },
+  /* 🎵 술래 노래: 원래 동요 가락 그대로 (미 라 라 라 솔 | 라 라 미 미 솔, 8분음표 단위 1·1·2·2·2 | 1·1·1·1·4)
+     기계 음성은 노래를 못 불러서, 브라우저 안에서 목소리 비슷한 소리(성대 떨림 + 모음 울림)로 가락을 불러요. 외부 서비스·녹음 파일 없음 */
+  MEL: [[64, 1, 'u', 'm'], [69, 1, 'u', 'g'], [69, 2, 'a', 'h'], [69, 2, 'o', 'k'], [67, 2, 'i', ''], [69, 1, 'i', 'p'], [69, 1, 'eo', ''], [64, 1, 'eu', 's'], [64, 1, 'i', 'n'], [67, 4, 'a', 'd']],
+  VOW: { a: [850, 1350, 2900], o: [500, 900, 2700], u: [380, 820, 2500], i: [320, 2350, 3100], eo: [620, 1050, 2650], eu: [380, 1500, 2600] },
+  // left초 안에 '다'까지: '다'가 시작하는 순간이 초록불 끝(술래가 돌아보는 순간) 0.15초 전이 되게 빠르기를 맞춰요. 돌려주는 값 = 각 글자가 시작하는 시각(초, 지금부터)
+  sing(left) { if (!TB.ac) { try { TB.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } const ac = TB.ac; if (!ac || !TB.sound || left < .7) return null; if (ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
+    const M = TB.MG.MEL, u = Math.max(.07, Math.min(.42, (left - .15) / 12)), t0 = ac.currentTime + .03, out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination); const starts = []; let t = t0;
+    M.forEach(([m, d, v, cons], i) => { const dur = i === M.length - 1 ? Math.min(.55, u * 3) : d * u * .94, f = 440 * Math.pow(2, (m - 69) / 12) * 2; starts.push(t - t0);
+      const src = ac.createOscillator(); src.type = 'sawtooth'; src.frequency.setValueAtTime(f * (i ? 1 : .97), t); src.frequency.linearRampToValueAtTime(f, t + .04); // 살짝 미끄러지듯 음에 닿아요
+      const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 5.6; vg.gain.value = f * .012; vib.connect(vg); vg.connect(src.frequency);
+      const env = ac.createGain(); env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(.22, t + Math.min(.03, dur * .2)); env.gain.setValueAtTime(.22, t + dur * .75); env.gain.linearRampToValueAtTime(0, t + dur);
+      TB.MG.VOW[v].forEach((F, k) => { const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = F; bp.Q.value = [6, 9, 12][k]; const g = ac.createGain(); g.gain.value = [1, .55, .22][k]; src.connect(bp); bp.connect(g); g.connect(env); });
+      env.connect(out); src.start(t); vib.start(t); src.stop(t + dur + .05); vib.stop(t + dur + .05);
+      if (cons && 'kpsgdh'.includes(cons)) { const n = ac.createBufferSource(), b = ac.createBuffer(1, Math.floor(ac.sampleRate * .05), ac.sampleRate), dd = b.getChannelData(0); for (let j = 0; j < dd.length; j++) dd[j] = (Math.random() * 2 - 1) * (1 - j / dd.length); n.buffer = b;
+        const hp = ac.createBiquadFilter(); hp.type = cons === 's' ? 'highpass' : 'bandpass'; hp.frequency.value = cons === 's' ? 4500 : 1800; const ng = ac.createGain(); ng.gain.value = cons === 's' ? .12 : .08; n.connect(hp); hp.connect(ng); ng.connect(out); n.start(t); }
+      t += d * u; });
+    return starts; },
   // 술래 인형 (직접 그린 SVG): 단발 검은 머리, 노란 윗옷 + 주황 원피스. front = 돌아봐서 얼굴이 보여요
   doll: front => `<svg viewBox="0 0 60 90" width="100%" height="100%" aria-hidden="true"><ellipse cx="30" cy="86" rx="16" ry="3" fill="#0004"/><rect x="21" y="70" width="6" height="14" rx="2" fill="#f2c9a0"/><rect x="33" y="70" width="6" height="14" rx="2" fill="#f2c9a0"/><path d="M14 44h32l6 30H8z" fill="#f28a1a" stroke="#a85a06" stroke-width="2"/><rect x="16" y="34" width="28" height="14" rx="5" fill="#ffd23f" stroke="#b08a0a" stroke-width="2"/><circle cx="30" cy="22" r="14" fill="${front ? '#f6d6b4' : '#1b1b22'}" stroke="#1b1b22" stroke-width="2"/>${front ? '<path d="M16 20c0-14 28-14 28 0v-6c-4-8-24-8-28 0z" fill="#1b1b22"/><path d="M15 18c-2 8 0 14 2 16M45 18c2 8 0 14-2 16" stroke="#1b1b22" stroke-width="4"/><circle cx="25" cy="23" r="2" fill="#1b1b22"/><circle cx="35" cy="23" r="2" fill="#1b1b22"/><path d="M27 29h6" stroke="#b0484a" stroke-width="1.6"/><circle cx="22" cy="27" r="2" fill="#ff9aa0" opacity=".6"/><circle cx="38" cy="27" r="2" fill="#ff9aa0" opacity=".6"/>' : '<path d="M16 24c0 8 4 10 6 12h16c2-2 6-4 6-12" fill="#1b1b22"/>'}</svg>`
 };
-TB.G.push({ id: 'mugung', n: '무궁화 꽃이 피었습니다', u: '점', cat: '순발력', icon: 'flower', kind: 'tense', est: 3, dur: 75, d: '단체 생존 레이스! 술래 인형이 **"무궁화 꽃이 피었습니다"**를 외치는 **🟢 초록불**에는 **전진 버튼을 꾹** 눌러 달리고, **🔴 빨간불**이 되면 **즉시 손을 떼요**. 빨간불에 움직이면 **레이저에 맞아 펑! 탈락**. 신호는 매번 길이가 달라요. **빨리 완주할수록 높은 순위**(걸린 시간), 모둠 점수는 **모두의 이동 거리 + 완주 보너스**', run(c) {
+TB.G.push({ id: 'mugung', n: '무궁화 꽃이 피었습니다', u: '점', cat: '순발력', icon: 'flower', kind: 'tense', est: 3, dur: 180, fixDur: 180, noTime: 1, /* 12/11: 시간 표시 없음 · 모두 완주하거나 탈락하면 끝 (3분은 안전장치) */ d: '단체 생존 레이스! 술래 인형이 **"무궁화 꽃이 피었습니다"**를 외치는 **🟢 초록불**에는 **전진 버튼을 꾹** 눌러 달리고, **🔴 빨간불**이 되면 **즉시 손을 떼요**. 빨간불에 움직이면 **레이저에 맞아 펑! 탈락**. 신호는 매번 길이가 달라요. **빨리 완주할수록 높은 순위**(걸린 시간), 모둠 점수는 **모두의 이동 거리 + 완주 보너스**. **시간 제한 없이** 모두 완주하거나 탈락하면 끝나요', run(c) {
   const M = TB.MG, S = M.sched(c.seedRaw, c.lv, c.D), V = M.speed(c.lv), T0 = c.t0 || (c.now() + 3000);
   c.ar.innerHTML = `<style>
     .mg{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;border-radius:18px;background:linear-gradient(180deg,#9cc3d6 0,#bcd6df 34%,#d8b98a 34%,#b98c58 100%);color:#1b1b22;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -2047,7 +2132,7 @@ TB.G.push({ id: 'mugung', n: '무궁화 꽃이 피었습니다', u: '점', cat: 
     .mg-out b{font:400 34px 'Black Han Sans'}.mg-out p{margin:0;font:800 15px/1.5 'Gothic A1';color:#e7e2f5}
     .mg-pop{position:absolute;width:160px;height:160px;left:50%;top:40%;transform:translate(-50%,-50%);pointer-events:none}
     .mg-laser{position:absolute;left:50%;top:0;width:6px;background:linear-gradient(#ff2a2a00,#ff2a2a);box-shadow:0 0 12px #ff2a2a;transform-origin:50% 0;z-index:4}
-  </style><div class="mg pre" id="mg"><div class="mg-top"><span id="mgt">⏱ -</span><span id="mgd">0m / 100m</span></div>
+  </style><div class="mg pre" id="mg"><div class="mg-top"><span id="mgt">🌸 술래를 보세요</span><span id="mgd">0m / 100m</span></div>
     <div class="mg-sig" id="mgs"><i id="mgi">⏳</i><div><b id="mgb">준비</b><small id="mgsm">곧 시작해요</small></div></div>
     <div class="mg-ch" id="mgc">${[...M.CHANT].map(ch => `<span>${ch}</span>`).join('')}</div>
     <div class="mg-trk" id="mgk"><div class="mg-lane"></div><div class="mg-fin"></div><div class="mg-doll" id="mgdl">${M.doll(0)}</div><div class="mg-me" id="mgme"></div><div class="mg-m"><i id="mgp"></i></div></div>
@@ -2060,7 +2145,7 @@ TB.G.push({ id: 'mugung', n: '무궁화 꽃이 피었습니다', u: '점', cat: 
   const up = () => { hold = 0; btn.classList.remove('hold'); };
   btn.onpointerdown = down; btn.onpointerup = btn.onpointercancel = btn.onlostpointercapture = up; btn.oncontextmenu = e => e.preventDefault();
   const report = () => { const f = { m: hold && st === 'run' ? 1 : 0, o: outT ? +outT.toFixed(1) : 0, f: finT ? +finT.toFixed(2) : 0, d: +d.toFixed(1) }, k = JSON.stringify(f); c.live(+d.toFixed(1)); if (k !== sent) { sent = k; c.flag(f); } };
-  const score = () => finT ? Math.round(200 + Math.max(0, 75 - finT)) : Math.round(d); // 완주자는 항상 미완주자보다 위, 빠를수록 높게. 나머지는 이동 거리
+  const score = () => finT ? Math.round(200 + Math.max(0, 99 - finT)) : Math.round(d); // 완주자는 항상 미완주자보다 위, 빠를수록 높게. 나머지는 이동 거리
   const label = () => finT ? `완주 ${finT.toFixed(1)}초` : outT ? `탈락 (${outT.toFixed(1)}초 · ${Math.floor(d)}m)` : `${Math.floor(d)}m`;
   const boom = () => { // 레이저 → 펑! 카툰 폭발 (빛 파편·연기·별가루)
     const k = c.$('#mgk'), r = me.getBoundingClientRect(), kr = k.getBoundingClientRect(), L = document.createElement('div'); L.className = 'mg-laser'; const top = 0, len = r.top - kr.top + 22;
@@ -2086,10 +2171,10 @@ TB.G.push({ id: 'mugung', n: '무궁화 꽃이 피었습니다', u: '점', cat: 
       else if (A.g === 0) { st = 'out'; outT = t - M.START; hold = 0; btn.disabled = true; boom(); c.score(score(), label()); report(); c.after(() => { endCard('💥 탈락!', `빨간불에 움직였어요 (빨간불 ${(t - A.s).toFixed(1)}초 뒤)<br>버틴 시간 ${outT.toFixed(1)}초 · 거리 ${Math.floor(d)}m<br>끝까지 전광판에서 응원해요!`); c.done(score(), label()); }, 900); } }
     // 내 캐릭터 (우리반 달리기와 같은 둥근 캐릭터)
     me.style.bottom = (d / M.LEN * 100) + '%'; mx.setTransform(1, 0, 0, 1, 0, 0); mx.clearRect(0, 0, 88, 88); mx.translate(44, 70); mx.scale(2, 2); TB.chibiBack(mx, 15, { color: '#ffd23f', me: true, stun: st === 'out' }, ph, { still: !(hold && st === 'run') }); mx.setTransform(1, 0, 0, 1, 0, 0);
-    c.$('#mgp').style.height = (d / M.LEN * 100) + '%'; c.$('#mgd').textContent = `${Math.floor(d)}m / ${M.LEN}m`; c.$('#mgt').textContent = `⏱ ${Math.max(0, Math.ceil((c.D || 75) - (now - T0) / 1000))}초`;
+    c.$('#mgp').style.height = (d / M.LEN * 100) + '%'; c.$('#mgd').textContent = `${Math.floor(d)}m / ${M.LEN}m`; c.$('#mgt').textContent = st === 'run' ? '🌸 술래를 보세요' : st === 'fin' ? '🏁 완주' : '💥 탈락';
     c.$('#mggt').textContent = st === 'run' ? (hold ? (A.g === 0 ? '손 떼요!!' : '달리는 중…') : '꾹 누르면 전진') : st === 'fin' ? '완주!' : '탈락';
     if (st === 'run') c.score(score(), label()); report(); }, 50);
-  c.time(c.D || 75, () => { if (st === 'run') { st = 'end'; hold = 0; c.done(score(), label()); } });
+  c.time(c.D || 180, () => { if (st === 'run') { st = 'end'; hold = 0; c.done(score(), label()); } });
 } });
 
 TB.byId = id => TB.G.find(g => g.id === id);
