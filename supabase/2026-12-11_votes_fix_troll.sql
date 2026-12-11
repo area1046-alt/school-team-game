@@ -85,3 +85,22 @@ begin
     on conflict (session_id, participant_id) do update set score = excluded.score, raw_score = excluded.raw_score, label = excluded.label, status = 'ok';
   else raise exception 'bad_game'; end if;
 end $$;
+
+-- ④ 밸런스 게임: 가운데 2문제는 '소수파 승리' (JS TB.balMin과 같은 계산: 2·3번 중 하나, 4·5번 중 하나)
+create or replace function stg_bal_score(p_session uuid) returns void language plpgsql security definer set search_path = public as $$
+declare s stg_sessions; m1 int; m2 int;
+begin
+  select * into s from stg_sessions where id = p_session; if not found then raise exception 'no_session'; end if;
+  perform stg_owner_check(s.event_id);
+  if s.game_id <> 'vs' then raise exception 'bad_game'; end if;
+  m1 := 1 + (abs(s.seed::bigint) % 2)::int; m2 := 3 + ((abs(s.seed::bigint) / 2) % 2)::int;
+  with t as (select round, count(*) filter (where choice = 0) a, count(*) filter (where choice = 1) b from stg_bal_picks where session_id = s.id group by round),
+  m as (select round, case when a = b then -1
+      when round in (m1, m2) then (case when a = 0 or b = 0 then -2 when a < b then 0 else 1 end)
+      when a > b then 0 else 1 end w from t),
+  sc as (select k.participant_id, count(*) filter (where m.w = -1 or m.w = k.choice)::int n from stg_bal_picks k join m on m.round = k.round where k.session_id = s.id group by k.participant_id)
+  insert into stg_results(session_id, event_id, participant_id, team_idx, score, raw_score, label, status)
+  select s.id, s.event_id, sc.participant_id, p.team_idx, sc.n, sc.n, sc.n || '번 승리', 'ok'
+  from sc join stg_participants p on p.id = sc.participant_id
+  on conflict (session_id, participant_id) do update set score = excluded.score, raw_score = excluded.raw_score, label = excluded.label, status = 'ok';
+end $$;

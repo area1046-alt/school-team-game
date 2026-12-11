@@ -175,3 +175,19 @@ begin
   if not found then return jsonb_build_object('ok',false,'why','duplicate'); end if;
   return jsonb_build_object('ok',true,'hold', v_st = 'hold');
 end $function$;
+
+-- stg_bal_score (12/11 소수파 문제 추가 전)
+CREATE OR REPLACE FUNCTION public.stg_bal_score(p_session uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+declare s stg_sessions;
+begin
+  select * into s from stg_sessions where id = p_session; if not found then raise exception 'no_session'; end if;
+  perform stg_owner_check(s.event_id);
+  if s.game_id <> 'vs' then raise exception 'bad_game'; end if;
+  with t as (select round, count(*) filter (where choice = 0) a, count(*) filter (where choice = 1) b from stg_bal_picks where session_id = s.id group by round),
+  m as (select round, case when a > b then 0 when b > a then 1 else -1 end maj from t),
+  sc as (select k.participant_id, count(*) filter (where m.maj = -1 or m.maj = k.choice)::int n from stg_bal_picks k join m on m.round = k.round where k.session_id = s.id group by k.participant_id)
+  insert into stg_results(session_id, event_id, participant_id, team_idx, score, raw_score, label, status)
+  select s.id, s.event_id, sc.participant_id, p.team_idx, sc.n, sc.n, sc.n || '번 다수파', 'ok'
+  from sc join stg_participants p on p.id = sc.participant_id
+  on conflict (session_id, participant_id) do update set score = excluded.score, raw_score = excluded.raw_score, label = excluded.label, status = 'ok';
+end $function$;
