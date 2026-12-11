@@ -6,7 +6,7 @@
 <title>전광판 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612111500">
+<link rel="stylesheet" href="style.css?v=202612111600">
 <style>
 html,body{height:100%;overflow:hidden}body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:20px}
 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);gap:16px}
@@ -111,11 +111,11 @@ main{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;padd
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612111500"></script>
-<script src="games.js?v=202612111500"></script>
-<script src="bgm.js?v=202612111500"></script>
-<script src="api.js?v=202612111500"></script>
-<script src="fit.js?v=202612111500"></script>
+<script src="config.js?v=202612111600"></script>
+<script src="games.js?v=202612111600"></script>
+<script src="bgm.js?v=202612111600"></script>
+<script src="api.js?v=202612111600"></script>
+<script src="fit.js?v=202612111600"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc;
@@ -383,7 +383,7 @@ function mugungView(gv, s) {
   loop(); }
 /* 🕶️ 마피아 전광판: 왼쪽 = 가면 판(살아있음/탈락·사유), 오른쪽 = 단계·남은 시간·살아있는 시민 수·아침 소식(역할별로 무엇을 했는지)·투표 결과·정체 공개 */
 let MFV = { sid: null, k: '' };
-function mafiaView(gv, s) { const M = TB.MF, mf = (s.content && s.content.mf) || null, t = (API.now() - s.start) / 1000, P = M.ph(t);
+function mafiaView(gv, s) { const M = TB.MF, mf = (s.content && s.content.mf) || null, t = (API.now() - s.start) / 1000, P = M.ph(t); M.setN(mf);
   if (MFV.sid !== s.id || !$('#mfw')) { MFV = { sid: s.id, k: '', ph: '' }; gv.innerHTML = `<style>
     .mfw{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1.4vw;color:#fff;border-radius:2.4vh;padding:1.6vh 1.4vw;background:radial-gradient(ellipse at 20% 0,#3a1f2a,#120e18 70%);transition:background .8s}
     .mfw.night{background:radial-gradient(ellipse at 80% 0,#1d2f6e,#04060f 70%)}
@@ -408,7 +408,7 @@ function mafiaView(gv, s) { const M = TB.MF, mf = (s.content && s.content.mf) ||
   const T = { pre: '⏳ 곧 시작', role: '🎭 역할 확인', night: '🌙 밤', morning: '☀️ 아침', day: '🗣️ 낮 토론', vote: '🗳️ 투표', exec: '⚖️ 처형 발표', end: '🏁 끝' }[P.ph];
   $('#mfp').textContent = mf && mf.win ? '🏁 게임 끝' : (P.ph === 'pre' || P.ph === 'role' || P.ph === 'end' ? T : `${P.d + 1}일째 ${T}`); $('#mft').textContent = mf && mf.win || P.ph === 'end' ? '' : Math.ceil(P.left) + '초';
   if (P.ph !== MFV.ph) { if (MFV.ph) { if (P.ph === 'night') { TB.tone(196, .6, 0, .25); TB.tone(147, .8, .2, .2); } else if (P.ph === 'morning') { TB.tone(523, .15); TB.tone(659, .15, .12); TB.tone(784, .3, .24); } else if (P.ph === 'vote') TB.tone(880, .12); else if (P.ph === 'exec') TB.tone(110, .5, 0, .35); } MFV.ph = P.ph; }
-  if (!mf) { $('#mfb').innerHTML = '<h3>🎭 가면을 나눠 주는 중…</h3><p>폰에서 내 가면 이름과 역할을 확인하세요.</p>'; return; }
+  if (!mf) { $('#mfb').innerHTML = '<h3>🎭 캐릭터를 나눠 주는 중…</h3><p>폰에서 내 캐릭터와 역할을 확인하세요.</p>'; return; }
   const sig = [P.ph, P.d, mf.step, mf.win, (mf.log || []).length, mf.ca, mf.ma].join('|'); if (MFV.k === sig) return; MFV.k = sig;
   const hideT = mf.ca == null; $('#mfca').textContent = hideT ? (mf.alive != null ? mf.alive + '명' : '-') : mf.ca + '명'; $('#mfma').textContent = mf.ma != null ? mf.ma + '명' : '-'; $('#mfca').previousElementSibling.textContent = hideT ? '🧑‍🤝‍🧑 살아있는 사람' : '🧑‍🤝‍🧑 살아있는 시민 팀'; $('#mfma').parentElement.style.display = hideT ? 'none' : ''; $('#mfca').parentElement.parentElement.style.gridTemplateColumns = hideT ? '1fr' : '';
   const masks = mf.masks || [], n = masks.length, G = $('#mfg'), lastN = (mf.log || []).filter(x => x.k === 'night' && x.d === P.d).pop(), lastV = (mf.log || []).filter(x => x.k === 'vote' && x.d === P.d).pop();
@@ -416,12 +416,12 @@ function mafiaView(gv, s) { const M = TB.MF, mf = (s.content && s.content.mf) ||
   const RV = mf.win && mf.reveal ? Object.fromEntries(mf.reveal.map(r => [r.m, r])) : null;
   G.innerHTML = masks.map(m => { const rv = RV && RV[m.m], hit = (P.ph === 'morning' && lastN && lastN.tgt === m.m) || ((P.ph === 'exec') && lastV && lastV.out === m.m);
     const vl = (mf.log || []).find(x => x.k === 'vote' && x.out === m.m), x = m.a ? '' : m.h === 'vote' ? `⚖️ ${m.d + 1}일 처형${vl && vl.team ? (vl.team === 'm' ? ' · 마피아' : ' · 시민') : ''}` : `🔪 ${m.d + 1}일 밤`;
-    return `<div class="mfc ${m.a ? '' : 'dead'} ${hit ? 'hit' : ''} ${rv ? (M.R[rv.role].t === 'm' ? 'mt' : 'ct') : ''}" data-x="${E(x)}"><i>${M.em(m.m)}</i><b>${rv && rv.name ? E(rv.name) : M.nm(m.m)}</b>${rv ? `<b style="color:${M.R[rv.role].t === 'm' ? '#ff9aa6' : '#9fd8ff'}">${M.R[rv.role].n}</b>` : ''}</div>`; }).join('');
+    return `<div class="mfc ${m.a ? '' : 'dead'} ${hit ? 'hit' : ''} ${rv ? (M.R[rv.role].t === 'm' ? 'mt' : 'ct') : ''}" data-x="${rv ? '' : E(x)}">${rv && rv.ok ? '<span style="position:absolute;top:2cqh;right:3cqw;font-size:min(18cqh,20cqw)">🎯</span>' : ''}<i>${M.em(m.m)}</i><b>${M.nm(m.m)}</b>${rv ? `<b style="color:${M.R[rv.role].t === 'm' ? '#ff9aa6' : '#9fd8ff'}">${M.R[rv.role].n}</b>` : ''}</div>`; }).join('');
   const B = $('#mfb'), cnt = mf.ca == null ? `<p style="margin-top:auto">🧑‍🤝‍🧑 살아있는 사람 <b style="color:#5fe0ff">${mf.alive}명</b></p>` : `<p style="margin-top:auto">🧑‍🤝‍🧑 살아남은 시민 팀 <b style="color:#5fe0ff">${mf.ca}명</b> · 마피아 팀 <b style="color:#ff8a8e">${mf.ma}명</b></p>`;
-  if (mf.win) { B.innerHTML = mf.win === 'none' ? '<h3>인원이 부족해요</h3><p>마피아는 6명 이상일 때 할 수 있어요.</p>' : `<div class="mfwin" style="color:${mf.win === 'mafia' ? '#ff6a7a' : '#5fe0ff'}">${mf.win === 'mafia' ? '🕶️ 마피아 팀 승리!' : '🎉 시민 팀 승리!'}</div><p style="text-align:center">${(mf.reveal || []).some(r => r.name) ? '가면을 벗을 시간! 왼쪽에 진짜 별명과 역할이 나왔어요' : '왼쪽에 가면별 역할이 공개됐어요'}</p><p style="text-align:center">이긴 팀 +10 · 살아남은 사람 +3</p>`; TB.tone(mf.win === 'mafia' ? 196 : 784, .4); TB.tone(mf.win === 'mafia' ? 147 : 1046, .5, .2); return; }
-  if (P.ph === 'pre' || P.ph === 'role') { const R = mf.roles || {}; B.innerHTML = `<h3>🎭 폰에서 몰래 역할을 확인해요</h3><p>모두 <b>가면 이름</b>으로만 불러요. 진짜 이름·별명은 말하지 않기!</p><p>이번 판 역할: ${Object.keys(M.R).filter(k => R[k]).map(k => `${M.R[k].n} ${R[k]}`).join(' · ')}</p>`; return; }
+  if (mf.win) { B.innerHTML = mf.win === 'none' ? '<h3>인원이 부족해요</h3><p>마피아는 6명 이상일 때 할 수 있어요.</p>' : `<div class="mfwin" style="color:${mf.win === 'mafia' ? '#ff6a7a' : '#5fe0ff'}">${mf.win === 'mafia' ? '🕶️ 마피아 팀 승리!' : '🎉 시민 팀 승리!'}</div><p style="text-align:center">역할 공개! 왼쪽에 모두의 역할이 나왔어요 (🎯 = 미션 성공)</p><p style="text-align:center">이긴 팀 +5 · 살아남은 사람 +2 · 🎯 미션 성공 +1 (${(mf.reveal || []).filter(r => r.ok).length}명)</p>`; TB.tone(mf.win === 'mafia' ? 196 : 784, .4); TB.tone(mf.win === 'mafia' ? 147 : 1046, .5, .2); return; }
+  if (P.ph === 'pre' || P.ph === 'role') { const R = mf.roles || {}; B.innerHTML = `<h3>🎭 폰에서 몰래 역할을 확인해요</h3><p>캐릭터와 닉네임으로 불러요. 역할 카드는 옆 사람에게 보여 주지 않기!</p><p>이번 판 역할: ${Object.keys(M.R).filter(k => R[k]).map(k => `${M.R[k].n} ${R[k]}`).join(' · ')}</p>`; return; }
   if (P.ph === 'night') { B.innerHTML = `<h3>🌙 밤이 되었습니다</h3><p>모두 고개를 숙이고, <b>역할이 있는 사람만</b> 폰을 봐요.</p><p>🔪 마피아는 제거할 사람을, 💉 의사는 지킬 사람을, 🔍 경찰·🕵️ 스파이는 조사할 사람을 골라요.</p>` + cnt; return; }
-  if (P.ph === 'morning' || P.ph === 'day') { const L = lastN; B.innerHTML = `<h3>${P.ph === 'morning' ? `☀️ ${P.d + 1}일째 아침이 밝았습니다` : '🗣️ 낮 토론: 가면 이름으로 의심해 봐요'}</h3>${P.ph === 'day' ? '<p style="color:#cfc9e6">발언은 선택이에요 · 친구를 놀리거나 몰아붙이지 않기</p>' : ''}${L ? M.night(L).map(([e, r, tx], i) => `<div class="mfl" style="animation-delay:${P.ph === 'morning' ? i * .5 : 0}s"><span class="r">${e} ${r}</span><span>${tx}</span></div>`).join('') : '<p>밤 결과를 모으는 중…</p>'}` + cnt; if (P.ph === 'morning' && L && L.res === 'dead') TB.tone(98, .6, .3, .3); return; }
+  if (P.ph === 'morning' || P.ph === 'day') { const L = lastN; B.innerHTML = `<h3>${P.ph === 'morning' ? `☀️ ${P.d + 1}일째 아침이 밝았습니다` : '🗣️ 낮 토론: 누가 수상한지 이야기해 봐요'}</h3>${P.ph === 'day' ? '<p style="color:#cfc9e6">발언은 선택이에요 · 친구를 놀리거나 몰아붙이지 않기</p>' : ''}${L ? M.night(L).map(([e, r, tx], i) => `<div class="mfl" style="animation-delay:${P.ph === 'morning' ? i * .5 : 0}s"><span class="r">${e} ${r}</span><span>${tx}</span></div>`).join('') : '<p>밤 결과를 모으는 중…</p>'}` + cnt; if (P.ph === 'morning' && L && L.res === 'dead') TB.tone(98, .6, .3, .3); return; }
   if (P.ph === 'vote') { B.innerHTML = `<h3>🗳️ 폰에서 내보낼 사람을 골라요</h3><p>가장 많이 뽑힌 한 명이 나가요. 동점이면 아무도 안 나가요. (🗳️ 정치인의 표는 2표)</p><p>탈락한 사람은 투표하지 않아요.</p>` + cnt; return; }
   if (P.ph === 'exec' || P.ph === 'end') { const L = lastV, mx = L && L.tally && L.tally.length ? Math.max(...L.tally.map(v => v.w)) : 1;
     B.innerHTML = `<h3>⚖️ ${P.d + 1}일째 투표 결과</h3>${L ? (L.out != null ? `<p style="font-size:1.15em">${M.mk(L.out)} 이(가) 나갔어요 → <b style="color:${L.team === 'm' ? '#ff8a8e' : '#9fd8ff'}">${L.team == null ? '(어느 팀이었는지는 비공개)' : L.team === 'm' ? '마피아 팀이었어요! 🎯' : '시민 팀이었어요… 😢'}</b></p>` : '<p>동점이거나 표가 없어서 아무도 나가지 않았어요</p>') + (L.tally || []).slice(0, 5).map(v => `<div class="mft"><span style="min-width:6em">${v.m === -1 ? '🙅 기권' : M.mk(v.m)}</span><i style="width:${Math.round(v.w / mx * 60)}%"></i><span>${v.w}표</span></div>`).join('') : '<p>집계 중…</p>'}` + cnt; if (L && L.out != null) TB.tone(L.team === 'm' ? 880 : 147, .4); return; } }

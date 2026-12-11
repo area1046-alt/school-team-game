@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612111500">
+<link rel="stylesheet" href="style.css?v=202612111600">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,11 +157,11 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612111500"></script>
-<script src="games.js?v=202612111500"></script>
-<script src="scripts.js?v=202612111500"></script>
-<script src="api.js?v=202612111500"></script>
-<script src="fit.js?v=202612111500"></script>
+<script src="config.js?v=202612111600"></script>
+<script src="games.js?v=202612111600"></script>
+<script src="scripts.js?v=202612111600"></script>
+<script src="api.js?v=202612111600"></script>
+<script src="fit.js?v=202612111600"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -898,7 +898,7 @@ function renderGP() {
     <button id="brace" ${!g.team && gid !== 'kart' && gid !== 'run' && mine && (s.status === 'playing' || s.status === 'paused') ? '' : 'disabled'}>${ST && ST.stage && ST.stage.race ? '🏁 레이스 화면 끄기' : '🏁 TOP5 레이스 화면'}</button>
     ${g.team && ST && ST.teams.length === 1 ? `<label class="sm2">팀 수 <select id="gcnt" style="width:auto;display:inline-block">${[2, 3, 4, 5, 6].map(k => `<option ${k === (ST.stage && ST.stage.gl ? ST.stage.gl.length : 4) ? 'selected' : ''}>${k}</option>`).join('')}</select></label><button id="bgrp">🎲 랜덤 팀 만들기</button>` : ''}
   </div>
-  ${gid === 'mafia' ? `<div class="row" style="margin-top:8px;gap:14px;flex-wrap:wrap"><label class="sm2"><input type="checkbox" id="mfteam" ${(EV.settings.mafia || {}).teams === false ? '' : 'checked'}> 전광판에 생존 팀 인원·역할별 아침 소식 보여 주기</label><label class="sm2"><input type="checkbox" id="mfname" ${(EV.settings.mafia || {}).names === false ? '' : 'checked'}> 끝나면 가면의 진짜 별명 공개</label></div><p class="sm2" style="margin-top:4px">마피아는 6명 이상일 때 할 수 있어요. 끄면 전광판에는 생존 인원과 사망 결과만 나와요.</p>` : ''}
+  ${gid === 'mafia' ? `<div class="row" style="margin-top:8px;gap:14px;flex-wrap:wrap"><label class="sm2"><input type="checkbox" id="mfteam" ${(EV.settings.mafia || {}).teams === false ? '' : 'checked'}> 전광판에 생존 팀 인원·역할별 아침 소식 보여 주기</label></div><p class="sm2" style="margin-top:4px">마피아는 6명 이상일 때 할 수 있어요. 끄면 전광판에는 생존 인원과 사망 결과만 나와요.</p>` : ''}
   ${gid === 'kart' ? '<p class="sm2" style="margin-top:6px">카트 레이스는 전광판에 모든 참가자가 함께 달리는 화면이 자동으로 나와요.</p>' : ''}
   ${gid === 'run' ? '<p class="sm2" style="margin-top:6px">우리반 달리기는 전광판에 코스와 모든 참가자가 자동으로 나와요. 장애물·아이템·컵케이크 그림자는 <b>전광판에만</b> 나와요. 학생은 폰의 달리기·점프·구르기 버튼으로 움직여요. 전광판을 꼭 켜 주세요.</p>' : ''}
   ${gid === 'cho' || gid === 'quiz' ? `<details open style="margin-top:12px;background:var(--bg2);border-radius:12px;padding:10px 12px"><summary style="font-weight:800;cursor:pointer">📋 예시 답안 (진행자만 보여요)</summary><div style="max-height:240px;overflow:auto;margin-top:8px;font-size:14px;line-height:1.7">${exampleAns(gid)}</div></details>` : ''}
@@ -906,7 +906,7 @@ function renderGP() {
   <div id="gl" style="margin-top:10px"></div>`;
   const saveCfg = async () => { const gc = { ...(EV.settings.gcfg || {}) }; gc[gid] = { dur: Math.max(5, Math.min(300, +$('#cdur').value || g.dur)), lv: +$('#clv').value, agg: $('#cagg') ? $('#cagg').value : 'avg' }; EV.settings.gcfg = gc; await saveSettings(); };
   ['#cdur', '#clv', '#cagg'].forEach(k => { const el = $(k); if (el) el.onchange = saveCfg; });
-  ['#mfteam', '#mfname'].forEach(k => { const el = $(k); if (el) el.onchange = async () => { EV.settings.mafia = { teams: $('#mfteam').checked, names: $('#mfname').checked }; await saveSettings(); API.toast('마피아 설정을 저장했어요 (다음 판부터 적용)'); }; });
+  ['#mfteam'].forEach(k => { const el = $(k); if (el) el.onchange = async () => { EV.settings.mafia = { teams: $('#mfteam').checked }; await saveSettings(); API.toast('마피아 설정을 저장했어요 (다음 판부터 적용)'); }; });
   $('#bstart').onclick = () => { if (mine && s.status === 'confirmed') restart(); else startGame(gid); };
   $('#bpause').onclick = () => act(s.status === 'paused' ? 'stg_resume' : 'stg_pause', s.status === 'paused' ? '다시 진행해요' : '일시정지했어요');
   $('#bend').onclick = () => confirmBox('지금 게임을 끝낼까요? 이미 낸 기록만 점수에 들어가요.', () => act('stg_close'));

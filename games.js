@@ -2080,20 +2080,34 @@ TB.MG = {
      EDGE = 글자 경계(초): 무|궁|화|꽃|이|피|었|습|니|다. 초록불마다 끊는 곳·빠르기·쉬는 시간이 달라요 (판 시드 + 신호 번호로 정해서 다시 열어도 같아요) */
   EDGE: [.04, .26, .635, 1.385, 2.05, 2.685, 3.0, 3.285, 3.6, 4.01, 4.66],
   // G초 안에 '다'가 끝나도록 덩어리 나누기·빠르기·쉼을 정해요. 돌려주는 값: [{a, b, r, at}] (a~b번째 글자를 r배 빠르기로 at초에 시작)
-  plan(G, R) { const E = TB.MG.EDGE, cuts = [0]; if (R() < .65) cuts.push(3); if (R() < .45) cuts.push(5); if (R() < .3) cuts.push(7); if (R() < .2) cuts.push(9); cuts.push(10);
-    const ch = []; for (let i = 0; i < cuts.length - 1; i++) ch.push({ a: cuts[i], b: cuts[i + 1], r: .85 + R() * .6 }); // 덩어리마다 빠르기가 달라요
-    const len = c => E[c.b] - E[c.a], P = ch.slice(1).map(() => .1 + R() * .5), target = Math.max(1, G - .15);
+  plan(G, R) { const E = TB.MG.EDGE, cuts = [0]; // 12/11 오후: 끊는 곳을 더 자주, 쉬는 시간을 더 길게 (가끔 크게 뜸 들이기)
+    [[1, .2], [3, .8], [5, .6], [7, .45], [8, .2], [9, .35]].forEach(([k, p]) => { if (R() < p) cuts.push(k); }); cuts.push(10);
+    const ch = []; for (let i = 0; i < cuts.length - 1; i++) ch.push({ a: cuts[i], b: cuts[i + 1], r: .7 + R() * .9 }); // 덩어리마다 빠르기가 크게 달라요
+    const len = c => E[c.b] - E[c.a], P = ch.slice(1).map(() => R() < .2 ? 1.1 + R() * .7 : .25 + R() * .75), target = Math.max(1, G - .15);
     let ps = P.reduce((x, y) => x + y, 0); const sing = () => ch.reduce((x, c) => x + len(c) / c.r, 0);
-    if (target - ps < E[10] / 1.4) { const k = Math.max(0, (target - E[10] / 1.4) / Math.max(.01, ps)); P.forEach((v, i) => P[i] = v * k); ps = P.reduce((x, y) => x + y, 0); }
-    const f = sing() / Math.max(.3, target - ps); ch.forEach(c => c.r = Math.max(.75, Math.min(1.8, c.r * f)));
+    if (target - ps < E[10] / 1.6) { const k = Math.max(0, (target - E[10] / 1.6) / Math.max(.01, ps)); P.forEach((v, i) => P[i] = v * k); ps = P.reduce((x, y) => x + y, 0); }
+    const f = sing() / Math.max(.3, target - ps); ch.forEach(c => c.r = Math.max(.65, Math.min(2, c.r * f)));
     const tot = sing() + ps; let t = Math.max(0, target - tot); ch.forEach((c, i) => { c.at = t; t += len(c) / c.r + (P[i] || 0); }); return ch; },
+  /* 음 높이는 그대로 두고 빠르기만 바꾸기 (WSOLA: 소리를 짧은 조각으로 나눠 겹쳐 붙이며, 이음매가 매끄러운 자리를 찾아요).
+     12/11 오후: 재생 속도(playbackRate)로 빠르게 하면 목소리가 높아져서 이렇게 바꿨어요. 결과는 덩어리·빠르기별로 저장해 두고 다시 써요 */
+  SCACHE: {},
+  stretch(buf, a, b, r) { const key = a + '_' + b + '_' + Math.round(r * 20); if (TB.MG.SCACHE[key]) return TB.MG.SCACHE[key];
+    const sr = buf.sampleRate, x = buf.getChannelData(0), s0 = Math.floor(a * sr), s1 = Math.min(x.length, Math.floor(b * sr)), N = Math.floor(.046 * sr) & ~1, Hs = N >> 2, Ha = Hs * r, tol = Math.floor(.009 * sr);
+    const outLen = Math.max(1, Math.round((s1 - s0) / r)), y = new Float32Array(outLen + N), ws = new Float32Array(outLen + N), w = new Float32Array(N);
+    for (let j = 0; j < N; j++) w[j] = .5 - .5 * Math.cos(2 * Math.PI * j / N);
+    const X = i => (i >= s0 && i < s1 ? x[i] : 0); let prev = s0;
+    for (let k = 0; k * Hs < outLen; k++) { let pos = s0 + Math.round(k * Ha);
+      if (k > 0) { const nat = prev + Hs; let best = 0, bv = -Infinity; for (let d = -tol; d <= tol; d += 3) { let sc = 0; for (let j = 0; j < N; j += 8) sc += X(pos + d + j) * X(nat + j); if (sc > bv) { bv = sc; best = d; } } pos += best; }
+      const o = k * Hs; for (let j = 0; j < N; j++) { y[o + j] += X(pos + j) * w[j]; ws[o + j] += w[j]; } prev = pos; }
+    const out = TB.ac.createBuffer(1, outLen, sr), od = out.getChannelData(0); for (let i = 0; i < outLen; i++) od[i] = ws[i] > .05 ? y[i] / ws[i] : 0;
+    return (TB.MG.SCACHE[key] = out); },
   // 음원으로 부르기 (buf = 디코딩한 음원). 돌려주는 값 = 글자 10개가 시작하는 시각(초, 지금부터)
   singClip(buf, G, R) { const ac = TB.ac; if (!ac || !buf || !TB.sound || G < 1.2) return null; if (ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
-    const E = TB.MG.EDGE, ch = TB.MG.plan(G, R), t0 = ac.currentTime + .04, starts = [];
-    ch.forEach(c => { const src = ac.createBufferSource(), g = ac.createGain(), d = (E[c.b] - E[c.a]) / c.r, w = t0 + c.at; src.buffer = buf; src.playbackRate.value = c.r;
+    const E = TB.MG.EDGE, ch = TB.MG.plan(G, R), parts = ch.map(c => Math.abs(c.r - 1) < .04 ? null : TB.MG.stretch(buf, E[c.a], E[c.b], c.r)), t0 = ac.currentTime + .05, starts = [];
+    ch.forEach((c, i) => { const src = ac.createBufferSource(), g = ac.createGain(), d = (E[c.b] - E[c.a]) / c.r, w = t0 + c.at; src.buffer = parts[i] || buf;
       g.gain.setValueAtTime(0, w); g.gain.linearRampToValueAtTime(1, w + .012); g.gain.setValueAtTime(1, w + Math.max(.02, d - .02)); g.gain.linearRampToValueAtTime(0, w + d);
-      src.connect(g); g.connect(ac.destination); src.start(w, E[c.a], E[c.b] - E[c.a]);
-      for (let k = c.a; k < c.b; k++) starts.push(c.at + (E[k] - E[c.a]) / c.r + .04); });
+      src.connect(g); g.connect(ac.destination); if (parts[i]) src.start(w); else src.start(w, E[c.a], E[c.b] - E[c.a]);
+      for (let k = c.a; k < c.b; k++) starts.push(c.at + (E[k] - E[c.a]) / c.r + .05); });
     return starts; },
   /* 🎵 술래 노래: 원래 동요 가락 그대로 (미 라 라 라 솔 | 라 라 미 미 솔, 8분음표 단위 1·1·2·2·2 | 1·1·1·1·4)
      기계 음성은 노래를 못 불러서, 브라우저 안에서 목소리 비슷한 소리(성대 떨림 + 모음 울림)로 가락을 불러요. 외부 서비스·녹음 파일 없음 */
@@ -2189,7 +2203,7 @@ TB.G.push({ id: 'mugung', n: '무궁화 꽃이 피었습니다', u: '점', cat: 
   c.time(c.D || 180, () => { if (st === 'run') { st = 'end'; hold = 0; c.done(score(), label()); } });
 } });
 
-/* 🕶️ 마피아: 모두 동물 가면 이름으로만 지목·투표해요(진짜 별명은 끝나고 공개). 역할·밤 행동은 서버(stg_mafia_*)만 알고 각자 자기 것만 봐요.
+/* 🕶️ 마피아: 동물 캐릭터 + 닉네임으로 지목·투표해요. 역할·밤 행동은 서버(stg_mafia_*)만 알고 각자 자기 것만 봐요.
    시간표(초, 서버 stg_mafia_ph와 같아야 해요): 역할 확인 20 → [밤 25 · 아침 10 · 낮 토론 40 · 투표 15 · 결과 10] × 최대 4일 */
 TB.MF = {
   ROLE: 20, CYC: 100, DAYS: 4, P: [['night', 25], ['morning', 10], ['day', 40], ['vote', 15], ['exec', 10]],
@@ -2198,7 +2212,23 @@ TB.MF = {
     for (const [p, L] of M.P) { if (off < L) return { ph: p, d, left: L - off }; off -= L; } return { ph: 'exec', d, left: 0 }; },
   MASK: ['🦊 여우', '🐻 곰', '🐼 판다', '🐨 코알라', '🐯 호랑이', '🦁 사자', '🐮 젖소', '🐷 돼지', '🐸 개구리', '🐵 원숭이', '🐔 닭', '🐧 펭귄', '🦆 오리', '🦅 독수리', '🦉 부엉이', '🦇 박쥐', '🐺 늑대', '🐗 멧돼지', '🐴 말', '🦄 유니콘',
     '🐝 꿀벌', '🐢 거북', '🦖 공룡', '🐙 문어', '🦀 게', '🐬 돌고래', '🐳 고래', '🦈 상어', '🐊 악어', '🦓 얼룩말', '🦒 기린', '🐘 코끼리', '🦛 하마', '🦘 캥거루', '🐑 양', '🦙 알파카', '🐿️ 다람쥐', '🦔 고슴도치', '🦦 수달', '🐰 토끼'],
-  mk: m => TB.MF.MASK[m] || ('가면 ' + (m + 1)), em: m => (TB.MF.MASK[m] || '🎭').split(' ')[0], nm: m => (TB.MF.MASK[m] || ' 가면' + (m + 1)).split(' ').slice(1).join(' '),
+  // 12/11 오후: 동물은 '캐릭터 그림'으로만 쓰고, 이름은 학생 닉네임으로 불러요 (N = {가면 번호: 닉네임}, 판이 시작될 때 서버가 공개)
+  /* 🎯 미션 카드 36종: 판이 시작될 때 서버가 한 명에 하나씩(이번 판에 안 나온 것 먼저) 나눠 주고, 끝나면 서버 기록으로 성공을 판단해요(+1).
+     역할 미션(R_)은 그 역할에게만, 동물 미션은 그 동물 캐릭터가 2명 이상 있을 때만 나와요 */
+  MIS: { V_OUT1: '내가 투표한 사람이 처형되게 하기', V_OUT2: '내가 투표한 사람이 두 번 처형되게 하기', V_ALL: '살아있는 동안 투표에 한 번도 빠지지 않기 (기권 X)',
+    V_DIFF: '투표할 때마다 다른 사람 고르기 (2번 이상)', V_SAME: '같은 사람에게 두 번 투표하기', V_ABST: '투표에서 한 번 기권하기', V_CHG: '투표한 뒤 마음을 바꿔 다른 사람으로 바꾸기',
+    V_FIRST: '그날 투표를 가장 먼저 하기', V_LATE: '투표 시간 마지막 5초 안에 최종 선택하기', V_QUICK: '투표가 열리고 5초 안에 투표하기', V_ALONE: '아무도 안 고른 사람에게 나 혼자 투표하기',
+    V_MINOR: '처형되지 않은 사람에게 투표하기 (소수 의견)', V_NEIGH: '전광판에서 내 바로 앞이나 뒤 칸 사람에게 투표하기',
+    V_BIRD: '새 캐릭터(🐔🐧🦆🦅🦉)에게 한 번 투표하기', V_SEA: '물에 사는 동물 캐릭터(🐸🐧🦆🐢🐙🦀🐬🐳🦈🐊🦦)에게 한 번 투표하기', V_BIG: '덩치 큰 동물 캐릭터(🐻🐯🦁🐮🐴🦖🐳🦒🐘🦛)에게 한 번 투표하기',
+    V_SMALL: '작은 동물 캐릭터(🐸🐔🦇🐝🦀🐿️🦔🐰)에게 한 번 투표하기', V_FARM: '농장 동물 캐릭터(🐮🐷🐔🦆🐴🐑🦙)에게 한 번 투표하기',
+    S_ALL: '끝까지 살아남기', S_D2: '2일째 아침까지 살아있기', S_NOVOTE: '투표로 처형되지 않기', S_CLEAN: '끝날 때까지 나에게 표가 한 표도 오지 않기',
+    C_CATCH: '내가 투표한 마피아 팀이 처형되게 하기', C_CLEAN: '시민 팀에게는 한 번도 투표하지 않기 (1번 이상 투표)', C_VOTEM: '마피아 팀에게 한 번 이상 투표하기',
+    M_CIT: '내가 투표한 시민 팀이 처형되게 하기', M_SAFE: '마피아 팀이 투표로 한 명도 처형되지 않게 하기',
+    R_NIGHT: '살아있는 동안 밤마다 빠짐없이 능력 쓰기', R_POLICE: '조사로 마피아 팀을 한 번 찾아내기', R_DOC: '공격받은 사람을 한 번 살려 내기', R_MAFIA: '동료 마피아와 같은 사람을 밤에 고르기',
+    R_REP: '특종으로 마피아 팀의 정체 밝히기', R_SOLDIER: '마피아의 공격을 한 번 막아 내기', R_POL: '내 2표로 처형을 결정하기 (내 표가 없었다면 동점이거나 다른 결과)', R_SPY: '조사로 마피아를 찾아 접선하기' },
+  N: {}, setN: mf => { if (mf && mf.names) TB.MF.N = mf.names; },
+  em: m => (TB.MF.MASK[m] || '🎭').split(' ')[0], nm: m => { const v = TB.MF.N[m] != null ? TB.MF.N[m] : TB.MF.N[String(m)]; return v != null ? TB.esc(v) : (TB.MF.MASK[m] || ' 참가자' + (m + 1)).split(' ').slice(1).join(' '); },
+  mk: m => TB.MF.em(m) + ' ' + TB.MF.nm(m),
   // 역할 카드: 이름, 팀, 색, 설명, 밤 행동 안내, 직접 그린 문장(紋章) 그림
   R: {
     mafia: { n: '마피아', t: 'm', c: ['#7a1020', '#2a0710'], d: '밤마다 한 명을 제거해요. 마피아끼리는 서로를 알아요. 마피아끼리 고른 사람이 동률이면 제거에 실패해요.', act: '🔪 오늘 밤 제거할 사람을 골라요 (동료와 같은 사람을 골라야 해요!)', i: '<path d="M18 40h64l-6 10H24z" fill="#1b0b10"/><path d="M30 40c2-14 10-20 20-20s18 6 20 20z" fill="#1b0b10"/><rect x="28" y="36" width="44" height="5" fill="#c8102e"/><path d="M30 66h30l4-6h10v8H64l-2 10h-8l2-6H30z" fill="#e8e0d8"/>' },
@@ -2225,7 +2255,7 @@ TB.MF = {
     return out; }
 };
 TB.G.push({ id: 'mafia', n: '마피아', u: '점', cat: '눈치', icon: 'mask', kind: 'all', est: 8, dur: 440, fixDur: 440, noAuto: 1, noTime: 1,
-  d: '모두 **동물 가면 이름**으로 참여하는 추리 게임(진짜 별명은 끝나고 공개). 폰에서 **내 역할을 몰래 확인**하고, **🌙 밤**에는 역할이 있는 사람만 능력을 써요(마피아: 제거 · 의사: 지키기 · 경찰: 마피아인지 확인 · 스파이: 직업 알아내기 · 기자: 한 번 특종). **☀️ 아침**에 밤 결과를 발표하고, **🗣️ 낮 토론** 뒤 **🗳️ 투표**로 한 명을 내보내요(정치인은 2표, 동점이면 아무도 안 나가요, 마감 전까지 바꿀 수 있어요). 마피아를 모두 찾으면 **시민 팀 승리**, 마피아 팀이 나머지와 같아지거나 4일이 지나도 마피아가 남으면 **마피아 팀 승리**. 이긴 팀 +10, 살아남으면 +3. 6명 이상일 때 할 수 있어요', run(c) {
+  d: '모두 **동물 캐릭터 + 닉네임**으로 참여하는 추리 게임. 폰에서 **내 역할을 몰래 확인**하고, **🌙 밤**에는 역할이 있는 사람만 능력을 써요(마피아: 제거 · 의사: 지키기 · 경찰: 마피아인지 확인 · 스파이: 직업 알아내기 · 기자: 한 번 특종). **☀️ 아침**에 밤 결과를 발표하고, **🗣️ 낮 토론** 뒤 **🗳️ 투표**로 한 명을 내보내요(정치인은 2표, 동점이면 아무도 안 나가요, 마감 전까지 바꿀 수 있어요). 마피아를 모두 찾으면 **시민 팀 승리**, 마피아 팀이 나머지와 같아지거나 4일이 지나도 마피아가 남으면 **마피아 팀 승리**. 점수: 이긴 팀 +5, 끝까지 살아남으면 +2, **🎯 나만의 미션 카드**(36종 중 하나)를 해내면 +1. 6명 이상일 때 할 수 있어요', run(c) {
   if (!c.t0) { c.ar.innerHTML = '<div class="ar"><div style="font-size:64px">🕶️</div><h2>마피아는 연습 없이 바로 해요</h2><p class="msg">반 전체가 함께하는 추리 게임이에요!</p></div>'; c.time(3, () => c.done(0, '연습 없음')); return; }
   const M = TB.MF;
   c.ar.innerHTML = `<style>
@@ -2241,35 +2271,35 @@ TB.G.push({ id: 'mafia', n: '마피아', u: '점', cat: '눈치', icon: 'mask', 
     .mf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
     .mf-k{border-radius:12px;border:2px solid #ffffff22;background:#1f1b30;color:#fff;padding:5px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;font:800 11px 'Gothic A1'}
     .mf-k i{font-style:normal;font-size:26px;line-height:1.1}.mf-k.on{border-color:#ffd23f;background:#3a3010;box-shadow:0 0 0 3px #ffd23f44}.mf-k.me{opacity:.45}.mf-k.mate{border-color:#ff5a6a}.mf-k.dead{opacity:.28;filter:grayscale(1)}
-    .mf-k em{font-style:normal;font-size:10px;color:#ff9aa6}
+    .mf-k em{font-style:normal;font-size:10px;color:#ff9aa6}.mf-k{min-width:0}.mfn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .mf-line{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed #ffffff14;font:800 13px/1.45 'Gothic A1';word-break:keep-all}.mf-line b.r{flex:none;color:#ffd23f}
     .mf-night{background:radial-gradient(ellipse at 70% 0,#1d2a5a,#05060f 70%)}
     .mf-fb{flex:none;min-height:1.3em;text-align:center;font:400 17px 'Black Han Sans'}
-  </style><div class="mf" id="mf"><div class="mf-top"><div class="mf-me" id="mfme">🎭<small>가면 배정 중…</small></div><div class="mf-ph" id="mfph">준비<small></small></div></div>
-    <div class="mf-role" id="mfr"><div id="mfcard"></div><div class="mf-cover" id="mfcov">👆 꾹 누르고 있으면 내 역할이 보여요<br><small style="font:800 12px 'Gothic A1'">옆 사람이 못 보게 조심!</small></div></div>
+  </style><div class="mf" id="mf"><div class="mf-top"><div class="mf-me" id="mfme">🎭<small>캐릭터 배정 중…</small></div><div class="mf-ph" id="mfph">준비<small></small></div></div>
+    <div class="mf-role" id="mfr"><div id="mfcard"></div><div class="mf-cover" id="mfcov">👆 꾹 누르고 있으면 내 역할과 🎯 미션이 보여요<br><small style="font:800 12px 'Gothic A1'">옆 사람이 못 보게 조심!</small></div></div>
     <div class="mf-main" id="mfm"></div><div class="mf-fb" id="mffb"></div></div>`;
   const role = c.$('#mfr'), main = c.$('#mfm'), fb = (t, col) => { const e = c.$('#mffb'); e.innerHTML = t; e.style.color = col || '#fff'; };
   const peekOn = e => { e.preventDefault(); role.classList.add('peek'); TB.vib && TB.vib(10); }, peekOff = () => role.classList.remove('peek');
   role.onpointerdown = peekOn; role.onpointerup = role.onpointercancel = role.onpointerleave = peekOff;
   let ME = null, meAt = -1e9, meBusy = 0, key = '', pick = {}, sending = 0, lastLog = -1;
-  const pub = () => { const X = TB.MFS && TB.MFS.sid === c.sid ? TB.MFS.mf : (c.content && c.content.mf) || null; return X; };
+  const pub = () => { const X = TB.MFS && TB.MFS.sid === c.sid ? TB.MFS.mf : (c.content && c.content.mf) || null; M.setN(X); return X; };
   const loadMe = force => { if (!c.mafiaMe || meBusy || (!force && performance.now() - meAt < 2500)) return; meBusy = 1; meAt = performance.now();
-    Promise.resolve(c.mafiaMe()).then(x => { if (x && x.ready) { const was = ME && JSON.stringify([ME.alive, ME.notes, ME.mates, ME.mafiaPick, ME.contact]); ME = x; if (x.pick) pick = Object.assign({}, x.pick, pick); if (was !== JSON.stringify([x.alive, x.notes, x.mates, x.mafiaPick, x.contact])) key = ''; } }).catch(() => {}).finally(() => { meBusy = 0; }); };
-  const grid = (list, sel, cls) => `<div class="mf-grid">${list.map(m => `<button class="mf-k ${cls(m)}" data-m="${m.m}"><i>${M.em(m.m)}</i>${M.nm(m.m)}${m.a ? '' : '<em>💀</em>'}</button>`).join('')}</div>`;
+    Promise.resolve(c.mafiaMe()).then(x => { if (x && x.ready) { const was = ME && JSON.stringify([ME.alive, ME.notes, ME.mates, ME.mafiaPick, ME.contact, ME.mis, ME.misok]); ME = x; if (x.pick) pick = Object.assign({}, x.pick, pick); if (was !== JSON.stringify([x.alive, x.notes, x.mates, x.mafiaPick, x.contact, x.mis, x.misok])) key = ''; } }).catch(() => {}).finally(() => { meBusy = 0; }); };
+  const grid = (list, sel, cls) => `<div class="mf-grid">${list.map(m => `<button class="mf-k ${cls(m)}" data-m="${m.m}"><i>${M.em(m.m)}</i><span class="mfn">${M.nm(m.m)}</span>${m.a ? '' : '<em>💀</em>'}</button>`).join('')}</div>`;
   const send = (kind, d, target) => { if (sending) return; sending = 1; const k = kind + d, prev = pick[k]; pick[k] = target; key = '';
     Promise.resolve(c.mafiaAct && c.mafiaAct(target)).then(x => { if (x && x.ok === false) { pick[k] = prev; key = ''; fb({ phase: '지금은 고를 수 없어요', dead: '탈락해서 고를 수 없어요', self: '나는 고를 수 없어요', mate: '같은 마피아는 고를 수 없어요', used: '특종은 한 번만 쓸 수 있어요', target: '이미 탈락한 사람이에요', role: '밤에 할 일이 없는 역할이에요', twice: '나 자신은 이틀 연속 지킬 수 없어요' }[x.why] || '전송이 안 됐어요', '#ff8a8e'); } else { TB.tone(660, .08); TB.vib && TB.vib(20); fb('✅ 선택했어요 · 마감 전에는 바꿀 수 있어요', '#2fd18b'); if (kind === 'night') loadMe(true); } })
       .catch(() => { pick[k] = prev; key = ''; fb('전송이 안 됐어요. 다시 눌러 주세요', '#ff8a8e'); }).finally(() => { sending = 0; }); };
   const draw = (P, mf) => { const masks = (mf && mf.masks) || [], alive = masks.filter(m => m.a), myM = ME ? ME.mask : -9, R = ME ? M.R[ME.role] : null, mateSet = new Set(((ME && ME.mates) || []).map(x => x.m));
-    c.$('#mfme').innerHTML = ME && ME.in ? `${M.em(myM)} ${M.nm(myM)}<small>${ME.alive ? '내 가면 이름' : '💀 탈락 · 관전 중'}</small>` : ME && !ME.in ? '👀<small>이번 판은 관전이에요</small>' : '🎭<small>가면 배정 중…</small>';
-    c.$('#mfcard').innerHTML = ME && ME.in ? M.card(ME.role, 1) + (ME.mates && ME.mates.length ? `<div style="margin-top:6px;font:800 12.5px 'Gothic A1';color:#ffb0b8;padding:0 6px">🤝 우리 팀: ${ME.mates.map(x => `${M.mk(x.m)}(${M.R[x.role].n}${x.a ? '' : '·💀'})`).join(', ')}</div>` : '') + (ME.notes && ME.notes.length ? `<div style="margin-top:4px;font:800 12.5px/1.5 'Gothic A1';color:#b8dcff;padding:0 6px">📒 ${ME.notes.map(nt => `${nt.d + 1}일째 밤 ${M.mk(nt.m)} → ${nt.info === 'mafia' ? '<b style="color:#ff8a8e">마피아 팀!</b>' : '마피아 팀 아님'}`).join(' · ')}</div>` : '') : '';
+    c.$('#mfme').innerHTML = ME && ME.in ? `${M.em(myM)} ${M.nm(myM)}<small>${ME.alive ? '내 캐릭터' : '💀 탈락 · 관전 중'}</small>` : ME && !ME.in ? '👀<small>이번 판은 관전이에요</small>' : '🎭<small>가면 배정 중…</small>';
+    c.$('#mfcard').innerHTML = ME && ME.in ? M.card(ME.role, 1) + (ME.mis && M.MIS[ME.mis] ? `<div style="margin-top:6px;font:800 12.5px/1.4 'Gothic A1';color:#ffe08a;padding:0 6px">🎯 미션(+1): ${M.MIS[ME.mis]}</div>` : '') + (ME.mates && ME.mates.length ? `<div style="margin-top:6px;font:800 12.5px 'Gothic A1';color:#ffb0b8;padding:0 6px">🤝 우리 팀: ${ME.mates.map(x => `${M.mk(x.m)}(${M.R[x.role].n}${x.a ? '' : '·💀'})`).join(', ')}</div>` : '') + (ME.notes && ME.notes.length ? `<div style="margin-top:4px;font:800 12.5px/1.5 'Gothic A1';color:#b8dcff;padding:0 6px">📒 ${ME.notes.map(nt => `${nt.d + 1}일째 밤 ${M.mk(nt.m)} → ${nt.info === 'mafia' ? '<b style="color:#ff8a8e">마피아 팀!</b>' : '마피아 팀 아님'}`).join(' · ')}</div>` : '') : '';
     c.$('#mf').classList.toggle('mf-night', P.ph === 'night');
     if (mf && mf.win) { const W = mf.win, mine = ME && ME.in ? ((W === 'mafia') === (R && R.t === 'm')) : null; c.$('#mfph').innerHTML = '🏁 끝<small></small>';
-      main.innerHTML = W === 'none' ? '<h4>인원이 부족해요</h4><p>마피아는 6명 이상일 때 할 수 있어요.</p>' : `<h4>${W === 'mafia' ? '🕶️ 마피아 팀 승리!' : '🎉 시민 팀 승리!'}</h4><p>${mine == null ? '' : mine ? '우리 팀이 이겼어요! +10' : '아쉽게 졌어요…'}${ME && ME.in && ME.alive ? ' · 살아남아서 +3' : ''}</p>
-        <div class="mf-grid">${(mf.reveal || []).map(r => `<div class="mf-k ${r.a ? '' : 'dead'}" style="${M.R[r.role].t === 'm' ? 'border-color:#ff5a6a' : ''}"><i>${M.em(r.m)}</i>${r.name ? TB.esc(r.name) : M.nm(r.m)}<em style="color:${M.R[r.role].t === 'm' ? '#ff9aa6' : '#9fd8ff'}">${M.R[r.role].n}</em></div>`).join('')}</div>`; return; }
+      main.innerHTML = W === 'none' ? '<h4>인원이 부족해요</h4><p>마피아는 6명 이상일 때 할 수 있어요.</p>' : `<h4>${W === 'mafia' ? '🕶️ 마피아 팀 승리!' : '🎉 시민 팀 승리!'}</h4><p>${mine == null ? '' : mine ? '우리 팀이 이겼어요! +5' : '아쉽게 졌어요…'}${ME && ME.in && ME.alive ? ' · 살아남아서 +2' : ''}</p>${ME && ME.in && ME.mis && M.MIS[ME.mis] ? `<p style="color:#ffe08a">🎯 ${M.MIS[ME.mis]} → ${ME.misok == null ? '확인 중…' : ME.misok ? '<b>미션 성공! +1</b>' : '미션 실패'}</p>` : ''}
+        <div class="mf-grid">${(mf.reveal || []).map(r => `<div class="mf-k ${r.a ? '' : 'dead'}" style="${M.R[r.role].t === 'm' ? 'border-color:#ff5a6a' : ''}"><i>${M.em(r.m)}</i><span class="mfn">${M.nm(r.m)}</span><em style="color:${M.R[r.role].t === 'm' ? '#ff9aa6' : '#9fd8ff'}">${M.R[r.role].n}</em></div>`).join('')}</div>`; return; }
     const T = { pre: '준비', role: '🎭 역할 확인', night: '🌙 밤', morning: '☀️ 아침', day: '🗣️ 낮 토론', vote: '🗳️ 투표', exec: '⚖️ 처형 발표', end: '🏁 끝' }[P.ph];
     c.$('#mfph').innerHTML = `${T}<small>${P.ph === 'end' || P.ph === 'pre' ? '' : `${P.d + 1}일째 · ${Math.ceil(P.left)}초`}</small>`;
     const dead = ME && ME.in && !ME.alive;
-    if (P.ph === 'role' || P.ph === 'pre') { main.innerHTML = `<h4>🎭 내 역할을 확인해요</h4><p>위 카드를 <b>꾹 누르고 있으면</b> 역할이 보여요. 손을 떼면 다시 가려져요.</p><p>모두 <b>가면 이름</b>으로만 불러요. 진짜 이름이나 별명은 말하지 않기!</p><p>전체 ${masks.length}명 · 마피아 ${(mf && mf.nm) || '?'}명</p>`; return; }
+    if (P.ph === 'role' || P.ph === 'pre') { main.innerHTML = `<h4>🎭 내 역할을 확인해요</h4><p>위 카드를 <b>꾹 누르고 있으면</b> 역할이 보여요. 손을 떼면 다시 가려져요.</p><p>캐릭터와 닉네임으로 불러요. 역할은 절대 보여 주지 않기!</p><p>전체 ${masks.length}명 · 마피아 ${(mf && mf.nm) || '?'}명</p>`; return; }
     if (P.ph === 'night') { const k = 'night' + P.d;
       if (dead || !R || !R.act || (ME.role === 'reporter' && ME.used && !pick[k])) { main.innerHTML = `<h4>😴 밤이에요</h4><p>${dead ? '탈락했어요. 조용히 지켜봐요 🤫' : '눈을 감고 기다려요. 역할이 있는 사람만 폰을 봐요.'}</p>`; return; }
       const list = alive.filter(m => ME.role === 'doctor' || m.m !== myM), mp = (ME.mafiaPick || []).filter(x => x.d === P.d);
