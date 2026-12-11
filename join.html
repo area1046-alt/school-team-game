@@ -6,7 +6,7 @@
 <title>참가하기 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612112500">
+<link rel="stylesheet" href="style.css?v=202612112600">
 <style>
 .howto{background:#ffffff0d;border-radius:14px;padding:12px 14px;line-height:1.6;font-weight:700;max-width:30em;margin:0 auto 6px;text-align:center}
 body.calm *{animation:none!important;transition:none!important}
@@ -94,10 +94,10 @@ body{min-height:100dvh;display:flex;flex-direction:column}
 <div class="pz" id="pz" hidden>잠시 멈춤<br><span style="font:600 16px 'Gothic A1';color:#fff">선생님이 다시 시작할 때까지 기다려 주세요</span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=202612112500"></script>
-<script src="games.js?v=202612112500"></script>
-<script src="api.js?v=202612112500"></script>
-<script src="fit.js?v=202612112500"></script>
+<script src="config.js?v=202612112600"></script>
+<script src="games.js?v=202612112600"></script>
+<script src="api.js?v=202612112600"></script>
+<script src="fit.js?v=202612112600"></script>
 <script>
 {
 const $ = s => document.querySelector(s), E = TB.esc, LS = API.LS;
@@ -233,58 +233,24 @@ const PM = { r: LS.get('stg_perm', null), busy: false, wake: null };
 const inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent), isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 async function keepAwake() { try { if (navigator.wakeLock && document.visibilityState === 'visible') PM.wake = await navigator.wakeLock.request('screen'); return true; } catch (e) { return false; } }
 document.addEventListener('visibilitychange', () => { if (PM.r && PM.r.wake && document.visibilityState === 'visible') keepAwake(); });
+/* 12/11 권한 정리: 참가·대기 화면에서는 권한 창을 띄우지 않아요. 여기서는 '소리'와 '화면 꺼짐 방지'만 켜요(권한 창 없음).
+   흔들기·기울기 센서는 그 게임에서 '센서 켜기'를 누를 때, 카메라는 '색깔 찾기'를 시작할 때만 물어봐요. 마이크는 어떤 게임도 쓰지 않아요 */
 function permAll() {
   if (PM.busy) return; PM.busy = true; drawPerm();
-  // 아이폰은 '누른 그 순간'에 요청해야 해서 모든 요청을 바로 시작해요
-  let pT = null, pM = null, pMic = null;
-  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) pT = DeviceOrientationEvent.requestPermission(); } catch (e) {}
-  try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) pM = DeviceMotionEvent.requestPermission(); } catch (e) {}
-  // 마이크와 카메라(색깔 찾기)를 한 번에 물어봐요. 카메라가 없는 기기는 마이크만 다시 물어요
-  try { if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) pMic = navigator.mediaDevices.getUserMedia({ audio: true, video: { facingMode: { ideal: 'environment' } } }).catch(e => { if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw e; return navigator.mediaDevices.getUserMedia({ audio: true }).then(st => { st._noCam = 1; return st; }); }); } catch (e) {}
   try { TB.ac = TB.ac || new (window.AudioContext || window.webkitAudioContext)(); TB.ac.resume(); } catch (e) {}
-  try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
-  (async () => {
-    const r = {};
-    // 기울기
-    let perm = 'granted'; if (pT) { try { perm = await pT; TB.tilt = perm; } catch (e) { perm = 'denied'; TB.tilt = 'denied'; } } if (pM) { try { await pM; } catch (e) {} }
-    r.tilt = perm !== 'granted' ? 'denied' : await new Promise(ok => { let got = false; const h = e => { if (e.gamma != null || e.beta != null) { got = true; } }; addEventListener('deviceorientation', h); setTimeout(() => { removeEventListener('deviceorientation', h); ok(got ? 'ok' : 'none'); }, 1200); });
-    // 마이크 (함성 대결)
-    if (pMic) { try { const st = await pMic; r.cam = st._noCam ? 'none' : st.getVideoTracks().length ? 'ok' : 'none'; st.getTracks().forEach(t => t.stop()); r.mic = st.getAudioTracks().length ? 'ok' : 'none'; } catch (e) { r.mic = 'denied'; r.cam = 'denied'; } } else { r.mic = 'none'; r.cam = 'none'; }
-    // 소리
+  (async () => { const r = {};
     try { await TB.ac.resume(); TB.tone(660, .12); TB.tone(990, .18, TB.ac.currentTime + .12); r.sound = TB.ac.state === 'running' ? 'ok' : 'denied'; } catch (e) { r.sound = 'denied'; }
-    // 화면 꺼짐 방지
     r.wake = await keepAwake() && navigator.wakeLock ? 'ok' : 'none';
-    PM.r = r; PM.busy = false; LS.set('stg_perm', r); drawPerm();
-  })();
+    PM.r = r; PM.busy = false; LS.set('stg_perm', r); drawPerm(); })();
 }
-/* 참가하자마자 한 번: 센서·마이크·소리 동의 화면 (아이폰은 새로 열 때마다 다시 필요) */
-function permGate(force) {
-  if (PM.gateDone && !force) return; const r = PM.r, allOk = r && r.tilt === 'ok' && r.mic === 'ok' && r.sound === 'ok' && r.cam && r.cam !== 'denied'; // 카메라를 아직 안 물어본 폰도 한 번 더 물어봐요
-  if (!force && allOk && TB.tilt === 'na') { PM.gateDone = true; return; } // 안드로이드 등: 이미 허용됨
-  let g = $('#pgate'); if (!g) { g = document.createElement('div'); g.id = 'pgate'; g.style.cssText = 'position:fixed;inset:0;z-index:50;background:#0d0b16f2;display:grid;place-items:center;padding:18px;overflow:auto'; document.body.appendChild(g); }
-  const res = PM.r && PM.gateRan;
-  g.innerHTML = `<div class="card" style="width:min(94vw,440px);text-align:center"><div style="font-size:54px;line-height:1">🎮</div><h2 style="margin:6px 0 4px">게임 준비!</h2>
-  <p class="msg" style="max-width:none;margin-bottom:10px">흔들기·기울기·함성·색깔 찾기 게임을 하려면 <b style="color:#ffd23f">센서·마이크·카메라·소리</b> 허용이 필요해요.<br>아래 버튼을 누르고 뜨는 창에서 <b style="color:#ffd23f">모두 "허용"</b>을 눌러 주세요.</p>
-  <p class="msg" style="max-width:none;font-size:12.5px;margin:-4px 0 10px">🎤 마이크는 <b>함성 대결</b>에서 소리 크기만 재요. 📷 카메라는 <b>색깔 찾기</b>에서 물건 색만 봐요. <b>녹음·녹화하거나 저장하지 않아요.</b> 허용하지 않아도 모든 게임에 참여할 수 있어요 (버튼·손가락으로 대신해요).</p>
-  ${inApp ? `<div style="background:#ff5a5f22;border:1px solid #ff5a5f66;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px;text-align:left">⚠️ 카카오톡·인스타 앱 안에서는 센서가 안 될 수 있어요. 메뉴에서 <b>"다른 브라우저로 열기"</b>(사파리·크롬)를 눌러 주세요.</div>` : ''}
-  <button class="pri" id="pgo" style="width:100%;font-size:20px;padding:14px" ${PM.busy ? 'disabled' : ''}>${PM.busy ? '확인 중…' : res ? '🔄 다시 허용하기' : '✅ 허용하고 시작하기'}</button>
-  <div id="pgr" style="text-align:left;margin-top:10px;font-size:14px"></div>
-  <div class="row" style="justify-content:center;margin-top:10px;gap:8px">${res ? '<button class="ghost" id="pgok" style="font-size:16px">게임 하러 가기 →</button>' : '<button class="ghost sm" id="pgskip">나중에 할게요</button>'}</div></div>`;
-  if (res) { const st = (n, v) => `<div style="padding:4px 0">${v === 'ok' ? '✅' : v === 'denied' ? '❌' : '⚠️'} ${n} <span class="msg" style="font-size:12.5px">${v === 'ok' ? '켜짐' : v === 'denied' ? '꺼짐 · 대기 화면의 안내를 보세요' : '이 폰은 지원 안 함 (손가락으로 해요)'}</span></div>`; $('#pgr').innerHTML = st('흔들기·기울기 센서', PM.r.tilt) + st('마이크', PM.r.mic) + st('카메라 (색깔 찾기)', PM.r.cam) + st('소리', PM.r.sound); }
-  $('#pgo').onclick = () => { PM.gateRan = true; permAll(); const t = setInterval(() => { if (!PM.busy) { clearInterval(t); permGate(true); const r2 = PM.r; if (r2 && r2.tilt !== 'denied' && r2.mic !== 'denied' && r2.sound === 'ok') setTimeout(closeGate, 900); } }, 200); permGate(true); };
-  const closeGate = () => { PM.gateDone = true; const x = $('#pgate'); if (x) x.remove(); drawPerm(); };
-  if ($('#pgok')) $('#pgok').onclick = closeGate; if ($('#pgskip')) $('#pgskip').onclick = closeGate;
-}
+function permGate() { PM.gateDone = true; } // 예전 '한 번에 권한 켜기' 화면은 없앴어요
 function drawPerm() {
-  const box = $('#pm'); if (!box) return; const r = PM.r ? { ...PM.r } : null; if (r && TB.tilt === 'ask') r.tilt = null; // 아이폰은 새로 열 때마다 다시 허용해야 해요
-  const ok = r && r.tilt === 'ok' && r.mic === 'ok' && r.sound === 'ok';
-  if (ok && !PM.open) { box.innerHTML = `<div class="row" style="justify-content:space-between"><span style="font-weight:800;color:#2fd18b">✅ 게임 준비 완료 (기울기·마이크·카메라·소리)</span><button class="ghost sm" id="pmo">다시 확인</button></div>`; $('#pmo').onclick = () => { PM.open = true; drawPerm(); }; return; }
-  const row = (ic, n, st, tip) => `<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff12"><span style="width:1.6em">${ic}</span><div style="flex:1"><b>${n}</b> <span style="font-weight:800;color:${st === 'ok' ? '#2fd18b' : st ? '#ff8a8a' : 'var(--mut)'}">${st === 'ok' ? '켜짐 ✅' : st === 'denied' ? '꺼짐 ❌' : st === 'none' ? '지원 안 함 ⚠️' : '확인 전'}</span>${st && st !== 'ok' && tip ? `<div class="msg" style="text-align:left;max-width:none;font-size:13px;margin:2px 0 0">${tip}</div>` : ''}</div></div>`;
-  const tiltTip = r && r.tilt === 'denied' ? (isIOS ? '이 탭을 닫고 주소를 다시 열어 "허용"을 눌러 주세요. 그래도 안 되면 설정 → Safari → 고급(웹사이트 설정)에서 동작 및 방향 접근을 켜 주세요.' : '브라우저 설정에서 동작 센서를 허용해 주세요.') : '이 폰은 기울기 센서를 못 읽어요. 기울기 게임은 손가락으로 조종하면 돼요.';
-  box.innerHTML = `<b style="font:400 20px 'Black Han Sans'">📱 게임 준비 (한 번만!)</b><p class="msg" style="text-align:left;max-width:none;margin:4px 0 8px">기울기·마이크·소리를 쓰는 게임이 있어요. 아래 버튼을 누르고 뜨는 창에서 모두 <b style="color:#ffd23f">"허용"</b>을 눌러 주세요.</p>
-  ${inApp ? `<div style="background:#ff5a5f22;border:1px solid #ff5a5f66;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:8px">⚠️ 카카오톡·인스타 같은 앱 안에서 열면 센서·마이크가 안 될 수 있어요. 오른쪽 위 메뉴에서 <b>"다른 브라우저로 열기"</b>(사파리·크롬)를 눌러 주세요.</div>` : ''}
-  <button class="pri" id="pmg" style="width:100%;font-size:18px;padding:12px" ${PM.busy ? 'disabled' : ''}>${PM.busy ? '확인 중…' : r ? '🔄 다시 켜기' : '✅ 한 번에 권한 켜기'}</button>
-  <div style="margin-top:8px;font-size:14px">${row('📐', '기울기 센서', r && r.tilt, tiltTip)}${row('🎤', '마이크 (함성 대결)', r && r.mic, isIOS ? '이 탭을 닫고 다시 열어 "허용"을 누르거나, 설정 → Safari → 마이크를 "허용"으로 바꿔 주세요.' : '주소창 왼쪽 자물쇠(🔒) → 권한 → 마이크 허용')}${row('📷', '카메라 (색깔 찾기)', r && r.cam, isIOS ? '설정 → Safari → 카메라를 "허용"으로 바꿔 주세요.' : '주소창 왼쪽 자물쇠(🔒) → 권한 → 카메라 허용')}${row('🔊', '소리', r && r.sound, '무음 모드를 끄고 볼륨을 올려 주세요.')}${row('🔆', '화면 꺼짐 방지', r && r.wake, '게임 중 화면이 꺼지지 않게 가끔 화면을 만져 주세요.')}</div>
+  const box = $('#pm'); if (!box) return; const r = PM.r && PM.r.sound ? PM.r : null, ok = r && r.sound === 'ok';
+  if (ok && !PM.open) { box.innerHTML = `<div class="row" style="justify-content:space-between"><span style="font-weight:800;color:#2fd18b">✅ 소리 준비 완료</span><button class="ghost sm" id="pmo">다시 확인</button></div>`; $('#pmo').onclick = () => { PM.open = true; drawPerm(); }; return; }
+  box.innerHTML = `<b style="font:400 20px 'Black Han Sans'">🔊 게임 소리 켜기</b><p class="msg" style="text-align:left;max-width:none;margin:4px 0 8px">버튼을 누르면 효과음·음악이 나와요. <b>권한 창은 뜨지 않아요.</b><br>📳 흔들기·기울기 센서와 📷 카메라(색깔 찾기)는 <b>그 게임을 시작할 때만</b> 물어봐요. 허용하지 않아도 버튼으로 참여할 수 있어요. 🎤 마이크는 쓰지 않아요.</p>
+  ${inApp ? `<div style="background:#ff5a5f22;border:1px solid #ff5a5f66;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:8px">⚠️ 카카오톡·인스타 같은 앱 안에서 열면 센서·소리가 안 될 수 있어요. 오른쪽 위 메뉴에서 <b>"다른 브라우저로 열기"</b>(사파리·크롬)를 눌러 주세요.</div>` : ''}
+  <button class="pri" id="pmg" style="width:100%;font-size:18px;padding:12px" ${PM.busy ? 'disabled' : ''}>${PM.busy ? '확인 중…' : r ? '🔄 다시 켜기' : '🔊 소리 켜기'}</button>
+  ${r ? `<div style="margin-top:8px;font-size:14px">${r.sound === 'ok' ? '✅ 소리 켜짐' : '⚠️ 소리가 안 나요 · 무음 모드를 끄고 볼륨을 올려 주세요'} · ${r.wake === 'ok' ? '✅ 화면 꺼짐 방지' : '⚠️ 화면이 꺼지지 않게 가끔 만져 주세요'}</div>` : ''}
   ${isIOS ? '<p class="msg" style="text-align:left;max-width:none;font-size:12.5px;margin:6px 0 0">🔕 아이폰 옆의 <b>무음 스위치</b>가 켜져 있으면 소리가 안 나요.</p>' : ''}${ok ? '<button class="ghost sm" id="pmc" style="margin-top:6px">접기</button>' : ''}`;
   $('#pmg').onclick = permAll; if ($('#pmc')) $('#pmc').onclick = () => { PM.open = false; drawPerm(); };
 }
@@ -425,7 +391,7 @@ function begin(s) {
   const g = TB.byId(s.game); if (!g) return;
   if (isOut()) { show('s-game'); $('#stage').innerHTML = `<div class="ar"><div style="font-size:72px">💀</div><h2>서바이벌 탈락</h2><p class="msg" style="font-size:18px">이번 게임은 구경하며 친구들을 응원해 주세요!<br>남은 사람 <b style="color:#ffd23f">${SURV.left}명</b></p>${TB.NEED[g.id] && TB.NEED[g.id].tv ? '<p class="msg">📺 큰 화면을 보세요</p>' : ''}</div>`; return; }
   $('#cn').textContent = g.n; $('#cd2').innerHTML = TB.md(g.d); const nd = (TB.NEED || {})[g.id] || {};
-  $('#cd3').textContent = [nd.p ? `${nd.p} 게임이에요. 센서·마이크가 꺼져 있거나 안 되면 ${nd.alt}할 수 있어요.` : '', nd.tv ? '📺 큰 화면(전광판)을 같이 보세요.' : '', `⏱ ${s.duration}초 · 위쪽에 남은 시간과 내 점수가 보여요.`].filter(Boolean).join(' '); show('s-count');
+  $('#cd3').textContent = [nd.p ? `${nd.p} 게임이에요. 센서가 꺼져 있거나 안 되면 ${nd.alt}할 수 있어요.` : '', nd.tv ? '📺 큰 화면(전광판)을 같이 보세요.' : '', `⏱ ${s.duration}초 · 위쪽에 남은 시간과 내 점수가 보여요.`].filter(Boolean).join(' '); show('s-count');
   const tick = () => {
     const left = s.start - API.now();
     if (cur() && cur().id !== s.id) { clearInterval(cdTimer); return; }

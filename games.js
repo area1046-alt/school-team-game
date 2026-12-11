@@ -13,13 +13,12 @@ TB.vib = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {
 TB.hcol = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return TB.COLS[h % 12]; };
 try { TB.sound = localStorage.getItem('stg_sound') !== '0'; } catch (e) {}
 TB.tilt = !(window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) ? 'na' : 'ask'; // 'na' 권한 필요 없음(안드로이드 등), 'ask' 아직, 'granted', 'denied'
-TB.unlock = () => {
-  const ps = [];
+/* 12/11 권한 정리: 화면을 누를 때는 '소리 출력'만 깨워요(권한 창 없음). 흔들기·기울기 센서는 그 게임에서 학생이 '센서 켜기'를 누를 때만 물어봐요 (TB.askMotion) */
+TB.unlock = () => { const ps = []; try { TB.ac = TB.ac || new (window.AudioContext || window.webkitAudioContext)(); ps.push(TB.ac.resume()); } catch (e) {} return Promise.allSettled(ps); };
+TB.askMotion = () => { const ps = []; // 아이폰만 허용 창이 떠요. 안드로이드 등은 바로 'na'
   try { if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) ps.push(DeviceMotionEvent.requestPermission()); } catch (e) {}
   try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) ps.push(DeviceOrientationEvent.requestPermission().then(r => { TB.tilt = r; return r; })); } catch (e) {}
-  try { TB.ac = TB.ac || new (window.AudioContext || window.webkitAudioContext)(); ps.push(TB.ac.resume()); } catch (e) {}
-  return Promise.allSettled(ps);
-};
+  return Promise.allSettled(ps).then(rs => { if (rs.some(r => r.status === 'rejected' || r.value === 'denied')) TB.tilt = 'denied'; return TB.tilt; }); };
 TB.tone = (f, d = .15, when = 0, vol = .22) => {
   if (!TB.ac) { try { TB.ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } const ac = TB.ac; if (!ac || !TB.sound) return; if (ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
   try { const o = ac.createOscillator(), g = ac.createGain(), t = when || ac.currentTime; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02); } catch (e) {}
@@ -34,7 +33,7 @@ TB.sfx = k => { if (k === 'go') { TB.tone(660, .12); TB.tone(990, .25, (TB.ac ? 
 
 /* 게임 실행기 */
 /* 게임마다 필요한 것: 권한(센서·마이크), 대체 조작, 전광판 필요 여부 — 진행자·학생 화면이 같이 써요 */
-TB.NEED = { mafia: { tv: 1 }, shake: { p: '📳 흔들기', alt: '버튼 연타로 대신' }, kart: { tv: 1 }, luck: { tv: 1 }, star: { p: '📱 기울기', alt: '원 안을 끌어서 대신', tv: 1 }, cheer: { p: '🎤 마이크', alt: '응원 버튼으로 대신' }, run: { tv: 1 }, vs: { tv: 1 }, loyal: { tv: 1 }, sum21: { tv: 1 }, mugung: { tv: 1 }, gun: { tv: 1 }, swap: { tv: 1 }, hue: { tv: 1 } };
+TB.NEED = { mafia: { tv: 1 }, shake: { p: '📳 흔들기', alt: '버튼 연타로 대신' }, kart: { tv: 1 }, luck: { tv: 1 }, star: { p: '📱 기울기', alt: '원 안을 끌어서 대신', tv: 1 }, run: { tv: 1 }, vs: { tv: 1 }, loyal: { tv: 1 }, sum21: { tv: 1 }, mugung: { tv: 1 }, gun: { tv: 1 }, swap: { tv: 1 }, hue: { tv: 1 } };
 /* 🔀 점수 바꾸기 시간표 (진행자·전광판·폰이 똑같이 계산): C = 카운트다운이 끝나는 순간(시작 5초 뒤 ~ 끝나기 8초 전 사이, 시드로 무작위), R = 1.5초 긴장 뒤 실제로 바꾸는 순간 */
 TB.swapPlan = (seed, start, dur) => { const D = dur || 30, fr = (((seed || 1) * 9301 + 49297) % 233280) / 233280, C = start + (5 + fr * Math.max(1, D - 17)) * 1000; return { C, R: C + 1500 }; }; // 시간이 다 되기 전에 꼭 결과가 나오고, 종료는 진행자가 스페이스바로 해요
 TB.calm = (() => { try { return localStorage.getItem('stg_calm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
@@ -245,6 +244,7 @@ TB.ICON = {
   burger: '<path d="M4 10c0-5 16-5 16 0z"/><rect x="3" y="12" width="18" height="3" rx="1.5"/><path d="M4 17h16v1c0 2-2 3-4 3H8c-2 0-4-1-4-3z"/>',
   recycle: '<path d="M12 3l3 5h-6zM20 17l-5 1 2-4zM4 17l2-4 3 4z"/><path d="M9 8L5 14M15 8l4 6M7 18h10" fill="none" stroke-width="2.5"/>',
   bag: '<path d="M8 7a4 4 0 0 1 8 0" fill="none" stroke-width="2.5"/><rect x="4" y="7" width="16" height="14" rx="4"/>',
+  bolt: '<path d="M13 2L4 14h7l-2 8 9-12h-7z"/>',
   mask: '<path d="M3 9c3-3 15-3 18 0-1 5-4 7-7 5-1-1-3-1-4 0-3 2-6 0-7-5z"/><path d="M12 15v5M9 20h6" stroke="currentColor" stroke-width="2" fill="none"/>',
   flower: '<circle cx="12" cy="7" r="3.5"/><circle cx="17" cy="11" r="3.5"/><circle cx="15" cy="17" r="3.5"/><circle cx="9" cy="17" r="3.5"/><circle cx="7" cy="11" r="3.5"/><circle cx="12" cy="12" r="2.5" fill="#fff"/>',
   tap: '<circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9" fill="none" stroke-width="2"/>',
@@ -264,6 +264,34 @@ TB.ICON = {
 TB.icon = (k, col) => `<svg viewBox="0 0 24 24" width="28" height="28" fill="${col}" stroke="${col}" aria-hidden="true">${TB.ICON[k] || TB.ICON.tap}</svg>`;
 
 /* 게임 목록 (개수는 TB.G.length). cat=유형, kind=자동 편성용 성격(warm 몸풀기, speed 순발력, brain 두뇌, team 협동, all 전체참여, tense 긴장감), est=예상 분(설명 포함), lv=난이도 사용 여부 */
+/* 🎼 12/11 곡 카탈로그: 피아노(piano)와 박자왕(beat)은 곡이 완전히 따로예요. orig = 원곡 식별자 (같은 원곡이 두 게임에 들어가면 안 돼요 → TB.MUSIC_CHECK)
+   모든 곡은 작곡가 사후 70년이 지난 퍼블릭 도메인 작품이거나 전래·민요이고, 음표는 직접 입력한 '게임용 편곡'이에요(외부 악보·MIDI·녹음 사용 안 함). 출처 기록: MUSIC_SOURCES.md
+   피아노: 음 = 0~6(도~시), '음:박자'(1 = 한 박). 박자왕: [MIDI 음높이, 8분음표 개수], bass = 마디(8분음표 8개)마다 베이스. d = 난도(1 쉬움 ~ 3 어려움), cl = 클래식 */
+TB.MUSIC = {
+  piano: [
+    { id: 'p-butterfly', orig: 'nabiya', t: '나비야', by: '독일 민요', d: 1, m: '4 2 2:2 3 1 1:2 0 1 2 3 4 4 4:2 4 2 2 2 3 1 1 1 0 2 4 4 2 2 2:2' },
+    { id: 'p-airplane', orig: 'mary-lamb', t: '비행기', by: '미국 민요', d: 1, m: '2:1.5 1:.5 0 1 2 2 2:2 1 1 1:2 2 4 4:2 2:1.5 1:.5 0 1 2 2 2:2 1 1 2:1.5 1:.5 0:4' },
+    { id: 'p-joy', orig: 'beethoven-sym9-joy', t: '환희의 송가', by: '베토벤 교향곡 9번', cl: 1, d: 1, m: '2 2 3 4 4 3 2 1 0 0 1 2 2:1.5 1:.5 1:2 2 2 3 4 4 3 2 1 0 0 1 2 1:1.5 0:.5 0:2' },
+    { id: 'p-largo', orig: 'dvorak-sym9-largo', t: '신세계 교향곡 2악장', by: '드보르자크', cl: 1, d: 1, m: '2:1.5 4:.5 4:2 2:1.5 1:.5 0:2 1 2 4 2 1:3 2:1.5 4:.5 4:2 2:1.5 1:.5 0:2 1 2 1 0 0:3' },
+    { id: 'p-jacques', orig: 'frere-jacques', t: '프레르 자크', by: '프랑스 민요', d: 2, m: '0 1 2 0 0 1 2 0 2 3 4:2 2 3 4:2 4:.75 5:.25 4:.5 3:.5 2 0 4:.75 5:.25 4:.5 3:.5 2 0' },
+    { id: 'p-spring', orig: 'vivaldi-spring', t: '사계 중 「봄」', by: '비발디', cl: 1, d: 2, m: '0 2:.5 2:.5 2 1:.5 0:.5 4:2 4:.5 3:.5 2:.5 2:.5 2 1:.5 0:.5 4:2 4:.5 3:.5 2:.5 3:.5 4 3 2:2' },
+    { id: 'p-twinkle', orig: 'twinkle-mozart-k265', t: '작은 별 변주곡 주제', by: '모차르트', cl: 1, d: 2, m: '0 0 4 4 5 5 4:2 3 3 2 2 1 1 0:2 4 4 3 3 2 2 1:2 4 4 3 3 2 2 1:2' },
+    { id: 'p-london', orig: 'london-bridge', t: '런던 다리', by: '영국 민요', d: 2, m: '4:1.5 5:.5 4 3 2 3 4:2 1 2 3:2 2 3 4:2 4:1.5 5:.5 4 3 2 3 4:2 1:2 4:2 2 0:2' },
+    { id: 'p-morning', orig: 'grieg-morning', t: '아침 기분 (페르 귄트)', by: '그리그', cl: 1, d: 3, m: '4 2 1 0 1 2:2 4 2 1 0 1 2:2 4 2 4 5 2 5 4 2 1 0:3 4 2 1 0 1 2:2 4 2 1 0 1 2:2 4 2 4 5 2 5 4:3' }
+  ],
+  beat: [
+    { id: 'b-jingle', orig: 'jingle-bells', t: '징글벨', by: '피어폰트', d: 1, m: [[76,2],[76,2],[76,4],[76,2],[76,2],[76,4],[76,2],[79,2],[72,3],[74,1],[76,8],[77,2],[77,2],[77,3],[77,1],[77,2],[76,2],[76,2],[76,1],[76,1],[76,2],[74,2],[74,2],[76,2],[74,4],[79,4]], bass: [60, 60, 65, 60, 67, 60, 67, 60] },
+    { id: 'b-susanna', orig: 'oh-susanna', t: '오 수재너', by: '포스터', d: 1, m: [[60,1],[62,1],[64,2],[67,2],[67,3],[69,1],[67,2],[64,2],[60,3],[62,1],[64,2],[64,2],[62,2],[60,2],[62,6],[60,1],[62,1],[64,2],[67,2],[67,3],[69,1],[67,2],[64,2],[60,3],[62,1],[64,2],[64,2],[62,2],[62,2],[60,6]], bass: [60, 67, 60, 67, 60, 67, 67, 60] },
+    { id: 'b-fate', orig: 'beethoven-sym5', t: '운명 교향곡 (5번)', by: '베토벤', cl: 1, d: 2, m: [[67,1],[67,1],[67,1],[63,5],[65,1],[65,1],[65,1],[62,5],[67,1],[67,1],[67,1],[63,1],[68,1],[68,1],[68,1],[67,1],[75,1],[75,1],[75,1],[72,5]], bass: [48, 46, 48, 44, 43, 48] },
+    { id: 'b-nacht', orig: 'mozart-k525', t: '아이네 클라이네 나흐트무지크', by: '모차르트', cl: 1, d: 2, m: [[67,3],[62,1],[67,3],[62,1],[67,1],[62,1],[67,1],[71,1],[74,4],[72,3],[69,1],[72,3],[69,1],[72,1],[69,1],[66,1],[69,1],[62,4]], bass: [55, 55, 50, 50] },
+    { id: 'b-minuet', orig: 'petzold-minuet-g', t: '미뉴에트 G장조', by: '페촐트 (바흐 「안나 막달레나를 위한 노트」)', cl: 1, d: 2, m: [[74,2],[67,1],[69,1],[71,1],[72,1],[74,2],[67,2],[67,2],[76,2],[72,1],[74,1],[76,1],[78,1],[79,2],[67,2],[67,2],[72,2],[74,1],[72,1],[71,1],[69,1],[71,2],[72,1],[71,1],[69,1],[67,1],[66,2],[67,1],[69,1],[71,1],[67,1],[69,6]], bass: [55, 59, 60, 59, 57, 55, 50] },
+    { id: 'b-tell', orig: 'rossini-tell', t: '윌리엄 텔 서곡', by: '로시니', cl: 1, d: 3, m: [[67,1],[67,1],[67,2],[67,1],[67,1],[67,2],[67,1],[67,1],[72,2],[74,2],[76,2],[67,1],[67,1],[67,2],[67,1],[67,1],[67,2],[67,1],[67,1],[72,2],[76,2],[74,2],[67,1],[67,1],[67,2],[67,1],[67,1],[67,2],[67,1],[67,1],[72,2],[74,2],[76,2],[72,2],[76,2],[74,2],[71,2],[67,4]], bass: [48, 48, 55, 48, 48, 55, 48, 55] },
+    { id: 'b-cancan', orig: 'offenbach-cancan', t: '캉캉 (천국과 지옥)', by: '오펜바흐', cl: 1, d: 3, m: [[60,2],[62,1],[65,1],[64,1],[62,1],[67,2],[67,2],[67,1],[69,1],[64,1],[65,1],[62,2],[62,2],[62,1],[65,1],[64,1],[62,1],[60,1],[72,1],[71,1],[69,1],[67,1],[65,1],[64,1],[62,1],[60,4]], bass: [48, 55, 50, 55, 48, 53, 55, 48] }
+  ]
+};
+/* 두 게임 카탈로그에 같은 원곡이 있으면 콘솔에 알리고 박자왕에서 빼요 (자동·무작위 선곡 경로에서도 겹치지 않게) */
+TB.MUSIC_CHECK = () => { const P = new Set(TB.MUSIC.piano.map(x => x.orig)), dup = TB.MUSIC.beat.filter(x => P.has(x.orig)); if (dup.length) { console.warn('피아노·박자왕 곡 중복:', dup.map(x => x.t)); TB.MUSIC.beat = TB.MUSIC.beat.filter(x => !P.has(x.orig)); } return dup.length; };
+TB.MUSIC_CHECK();
 TB.G = [
 { id: 'tap', n: '연타왕', cat: '순발력', icon: 'tap', kind: 'warm', est: 3, dur: 10, d: '**화면 아무 곳이나** 최대한 **많이 터치**하기! 손가락 여러 개도 OK', run(c) {
   let n = 0, fever = 0; const hits = [], dur = c.D || 10;
@@ -284,30 +312,46 @@ TB.G = [
     const f = v >= 9; if (f !== !!fever) { fever = f ? 1 : 0; p.style.boxShadow = f ? '0 0 0 6px #ffd23f, 0 0 40px #ffd23f88' : ''; if (f) c.fb('🔥 불꽃 연타!', 'gold'); } }, 120);
   c.time(dur, () => c.done(n, n + '회'));
 } },
-{ id: 'shake', n: '흔들흔들', cat: '센서', icon: 'wave', kind: 'warm', est: 3, dur: 10, d: '폰을 꽉 쥐고 **힘껏 흔든 횟수** 대결! (센서가 없으면 버튼 연타)', run(c) {
-  let n = 0, arm = 1, got = 0, w = 0; const base = [5, 6, 7][c.lv - 1], dur = c.D || 10; // 중력을 뺀 흔들림 세기(m/s²) 기준
+{ id: 'shake', n: '흔들흔들', cat: '센서', icon: 'wave', kind: 'warm', est: 3, dur: 13, fixDur: 13, d: '폰을 꼭 쥐고 **손목으로 흔든 횟수** 대결! 처음 **3초는 내 폰에 맞추는 보정**(점수 없음), 그다음 **10초 동안** 흔들어요. 센서가 없거나 약하면 **버튼 연타**로 똑같이 참여해요', run(c) {
+  /* 12/11 기기별 보정: 0~1초 가만히(잡음 측정) → 1~3초 가볍게 흔들기(이 폰의 흔들림 크기 측정, 점수 없음) → 3초부터 본게임 10초.
+     기준 = 잡음의 5배와 보정 흔들림의 절반 중 큰 값(1.8~7 m/s² 안으로 제한). 방향과 상관없는 벡터 크기를 쓰고,
+     기준을 넘었다가 45% 아래로 내려와야(히스테리시스) + 0.06초가 지나야(최소 간격) 봉우리 1개, 봉우리 2개(밀고 당기기) = 1회. 본게임 중에는 기준을 바꾸지 않아요.
+     버튼 대체도 같은 최소 간격(초당 최대 8회)을 써서 같은 점수 범위예요. 센서 원시값은 서버로 보내지 않아요 */
+  let n = 0, pk2 = 0, arm = 1, got = 0, w = 0, mode = 'cal', th = 3, noise = [], calPk = [], calLast = 0; const CAL = 3, dur = c.D || 13, T0 = performance.now(), REF = 120;
   const m = TB.shell(c, `폰을 <b style="color:#ffd23f">꽉 쥐고 위아래로</b> 힘껏 흔들어요 · 한 번 흔들 때마다 1회`,
     `<div class="gs-big" id="v">0</div>
      <div id="ch" style="width:min(50vw,210px);aspect-ratio:1;transform-origin:50% 90%"><svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true"><ellipse cx="60" cy="112" rx="34" ry="6" fill="#0005"/><path id="bd" d="M60 14c30 0 46 24 46 52s-18 42-46 42-46-14-46-42 16-52 46-52z" fill="#2fd18b"/><circle cx="44" cy="56" r="9" fill="#fff"/><circle cx="76" cy="56" r="9" fill="#fff"/><circle id="e1" cx="45" cy="57" r="4.5" fill="#16141d"/><circle id="e2" cx="77" cy="57" r="4.5" fill="#16141d"/><path id="mo" d="M48 78q12 10 24 0" stroke="#16141d" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="34" cy="72" r="5" fill="#ff7aa8aa"/><circle cx="86" cy="72" r="5" fill="#ff7aa8aa"/></svg></div>
      <!-- 📈 12/11 그림 고도화(흔들흔들): 흔들 때마다 지진계처럼 그래프가 튀어 올라요 -->
-     <svg id="sg" viewBox="0 0 200 40" preserveAspectRatio="none" style="width:min(80vw,320px);height:44px;border-radius:10px;background:repeating-linear-gradient(90deg,#ffffff08 0 1px,#0000 1px 20px),linear-gradient(#1a2a24,#0f1a16);box-shadow:inset 0 0 0 1.5px #2fd18b44" aria-hidden="true"><polyline id="sgl" fill="none" stroke="#2fd18b" stroke-width="1.6" points=""/></svg>
+     <svg id="sg" viewBox="0 0 200 40" preserveAspectRatio="none" style="width:min(80vw,320px);height:38px;border-radius:10px;background:repeating-linear-gradient(90deg,#ffffff08 0 1px,#0000 1px 20px),linear-gradient(#1a2a24,#0f1a16);box-shadow:inset 0 0 0 1.5px #2fd18b44" aria-hidden="true"><polyline id="sgl" fill="none" stroke="#2fd18b" stroke-width="1.6" points=""/></svg>
      <div class="gs-meter" aria-hidden="true"><i id="pw"></i></div><div class="gs-sub" id="m">흔드는 힘</div>
+     <div class="row" id="perm" style="display:none;justify-content:center;gap:8px"><button class="pri" id="pon" style="min-height:58px">📳 흔들기 센서 켜기</button><button class="ghost" id="poff" style="min-height:58px">버튼으로 할게요</button></div>
      <button id="alt" class="pri" hidden style="min-height:84px;width:min(80vw,320px);font:400 26px 'Black Han Sans'">👊 여기를 연타!</button>`);
+  c.$('#v').textContent = '보정'; c.$('#m').textContent = '🤲 가만히 들고 있어요 (보정)';
   const ch = c.$('#ch'), BC = ['#2fd18b', '#25c7e8', '#3d8bff', '#b36bff', '#ff4fa3', '#ff7a1a', '#ffd23f'];
-  const up = () => { c.score(n, n + '회'); c.$('#v').textContent = n; w = Math.min(28, w + 9); c.$('#bd').setAttribute('fill', BC[Math.floor(n / 10) % BC.length]); c.$('#mo').setAttribute('d', n % 2 ? 'M46 76q14 16 28 0' : 'M48 78q12 10 24 0'); if (n % 10 === 0) c.fb(`${n}회! 색이 바뀌었어요`, 'gold'); };
+  const up = () => { if (mode !== 'play' && mode !== 'btn') return; c.score(n, n + '회'); c.$('#v').textContent = n; w = Math.min(28, w + 9); c.$('#bd').setAttribute('fill', BC[Math.floor(n / 10) % BC.length]); c.$('#mo').setAttribute('d', n % 2 ? 'M46 76q14 16 28 0' : 'M48 78q12 10 24 0'); if (n % 10 === 0) c.fb(`${n}회! 색이 바뀌었어요`, 'gold'); };
   let ph = 0; const SG = Array(100).fill(20); c.every(() => { ph += .9; w *= .9; c.$('#pw').style.width = Math.min(100, w / 28 * 100) + '%'; SG.shift(); SG.push(20 + Math.sin(ph * 2.3) * Math.min(19, w * .8)); c.$('#sgl').setAttribute('points', SG.map((v, i) => `${i * 2},${v.toFixed(1)}`).join(' ')); if (TB.calm) return; ch.style.transform = `rotate(${Math.sin(ph) * w}deg) translateY(${-Math.abs(Math.sin(ph)) * w * .6}px)`; const o = Math.sin(ph * 1.7) * w * .12; c.$('#e1').setAttribute('cx', 45 + o); c.$('#e2').setAttribute('cx', 77 + o); }, 30);
-  /* 폰마다 센서 세기가 달라요(최대값이 2g에서 잘리는 폰, 단위가 작게 나오는 폰). 그래서
-     ① 중력을 빼고(천천히 따라가는 평균) 흔들림만 보고 ② 이 폰에서 실제로 나온 세기에 맞춰 기준을 자동으로 낮춰요.
-     한 번 '세게' 넘었다가 기준의 40% 아래로 내려와야 다음 1회 (한 번 흔들 때 여러 번 세지 않게) */
-  let gx = 0, gy = 0, gz = 0, gInit = 0, peak = 0, lastHit = 0;
+  let gx = 0, gy = 0, gz = 0, gInit = 0, lastHit = 0;
+  const el = () => (performance.now() - T0) / 1000;
   const h = e => { if (c.paused()) return; let a = e.acceleration, lin = a && a.x != null; if (!lin) a = e.accelerationIncludingGravity; if (!a || a.x == null) return; got = 1;
     let x = +a.x || 0, y = +a.y || 0, z = +a.z || 0;
     if (!lin) { if (!gInit) { gx = x; gy = y; gz = z; gInit = 1; } gx += (x - gx) * .08; gy += (y - gy) * .08; gz += (z - gz) * .08; x -= gx; y -= gy; z -= gz; }
-    const dv = Math.hypot(x, y, z); peak = Math.max(peak * .995, dv);
-    const th = Math.max(2.4, Math.min(base, peak * .45)), t = performance.now(); // 더 예민하게 (12/11): 기준 낮춤, 다시 세기 조건 완화
-    if (arm && dv > th && t - lastHit > 90) { arm = 0; lastHit = t; n++; up(); } else if (dv < th * .55) arm = 1; };
-  addEventListener('devicemotion', h); c.onStop(() => removeEventListener('devicemotion', h));
-  c.after(() => { if (!got && !c.over()) { const b = c.$('#alt'); b.hidden = false; c.fb('흔들기 센서가 꺼져 있어요 → 버튼을 연타!', ''); b.onpointerdown = e => { e.preventDefault(); if (!c.paused()) { n++; up(); } }; } }, 1500);
+    const dv = Math.hypot(x, y, z), t = performance.now(), s0 = el(); // 방향과 상관없는 흔들림 크기
+    if (mode === 'cal') { if (s0 < 1) noise.push(dv); else { w = Math.min(28, w + dv * .6); if (dv > (calLast || 0)) calLast = dv; else if (calLast > 0) { calPk.push(calLast); calLast = 0; } } return; }
+    if (mode !== 'play') return;
+    if (arm && dv > th && t - lastHit >= REF / 2) { arm = 0; lastHit = t; pk2++; if (pk2 % 2 === 0) { n++; up(); } } else if (dv < th * .45) arm = 1; }; // 왕복 한 번 = 봉우리 2개(밀고 당기기)
+  const listen = () => { addEventListener('devicemotion', h); c.onStop(() => removeEventListener('devicemotion', h)); };
+  const btnMode = why => { mode = 'btn'; const b = c.$('#alt'); b.hidden = false; c.$('#perm').style.display = 'none'; c.$('#v').textContent = n; c.$('#m').textContent = why + ' · 버튼 연타로 참여해요'; c.fb('👊 버튼을 연타하세요!', '');
+    let lb = 0; b.onpointerdown = e => { e.preventDefault(); if (c.paused() || el() < CAL) return; const t = performance.now(); if (t - lb < REF) return; lb = t; n++; up(); }; };
+  if (TB.tilt === 'ask') { c.$('#perm').style.display = 'flex'; c.$('#m').textContent = '📳 센서를 켜면 흔들기, 아니면 버튼으로 해요';
+    c.$('#pon').onclick = () => TB.askMotion().then(r => { c.$('#perm').style.display = 'none'; if (r === 'denied') btnMode('센서가 꺼져 있어요'); else c.$('#m').textContent = '🤲 가만히 → 가볍게 흔들기 (보정)'; });
+    c.$('#poff').onclick = () => btnMode('버튼을 골랐어요'); } listen();
+  c.every(() => { const s0 = el(); if (mode !== 'cal') return;
+    if (s0 >= 1 && s0 < CAL) c.$('#m').textContent = '🤚 손목으로 가볍게 흔들어 봐요 (보정)';
+    if (s0 >= CAL) { // 보정 끝: 기준 정하기
+      if (!got) { btnMode(TB.tilt === 'ask' ? '센서를 켜지 않았어요' : '흔들기 센서를 못 읽어요'); return; }
+      const rms = Math.sqrt(noise.reduce((q, v) => q + v * v, 0) / Math.max(1, noise.length)) || .2, pk = calPk.sort((a, b) => a - b), p70 = pk.length ? pk[Math.floor(pk.length * .7)] : 0;
+      if (p70 < Math.max(1.5, rms * 3)) { btnMode('센서 신호가 약해요'); return; }
+      th = Math.max(1.8, Math.min(7, Math.max(rms * 5, p70 * .5))); mode = 'play'; c.$('#v').textContent = '0'; c.$('#m').textContent = '✅ 보정 완료! 흔드는 힘'; c.fb('📳 이제 흔들어요! 10초', 'gold'); TB.tone(880, .1); } }, 100);
   c.time(dur, () => c.done(n, n + '회'));
 } },
 { id: 'rub', n: '문질문질', cat: '순발력', icon: 'wave', kind: 'warm', est: 3, dur: 10, d: '손가락을 대고 **좌우로 끌어서 빠르게 문지르면** 선 위의 공이 따라 움직여요 (누르기만 하면 안 움직여요). **양 끝을 찍고 돌아오면 1왕복!**', run(c) {
@@ -405,33 +449,27 @@ TB.G = [
   c.every(() => { const nw = performance.now(), dt = nw - last; last = nw; if (lock || c.paused()) return; dl -= dt; const b = c.$('#bar'); b.style.width = Math.max(0, dl / lim * 100) + '%'; b.style.background = dl < lim * .3 ? '#ff5a5f' : '#ffd23f'; if (dl <= 0) judge(-1); }, 30);
   q(); c.time(dur, () => c.done(s, s + '점'));
 } },
-{ id: 'piano', n: '피아노', u: '음', cat: '두뇌', icon: 'music', kind: 'brain', est: 4, dur: 90, d: '**유명한 곡의 멜로디**가 **박자대로** 한 음씩 늘어나며 연주돼요. 한 곡을 다 치면 **다른 곡으로** 이어져요. 잘 듣고 **순서대로 똑같이 누르기**! 건반을 누르면 **피아노 소리**가 나요 (무음 모드는 꺼 주세요). 틀리면 끝!', run(c) {
+{ id: 'piano', n: '피아노', u: '음', cat: '두뇌', icon: 'music', kind: 'brain', est: 4, dur: 90, d: '**동요와 클래식 명곡(환희의 송가·신세계·봄·아침 기분 등)의 멜로디**가 **박자대로** 한 음씩 늘어나며 연주돼요. 쉬운 곡부터 어려운 곡으로 이어지고, 한 곡을 다 치면 **다른 곡으로** 이어져요. 잘 듣고 **순서대로 똑같이 누르기**! 건반을 누르면 **피아노 소리**가 나요 (무음 모드는 꺼 주세요). 틀리면 끝!', run(c) {
   // 곡은 모두 저작권이 끝난 옛 노래 (0=도 1=레 2=미 3=파 4=솔 5=라 6=시). '음:박자' (1 = 한 박, .5 = 반 박, 2 = 두 박)
   const P = t => t.trim().split(/\s+/).map(q => { const [n, b] = q.split(':'); return [+n, +(b || 1)]; });
-  const SONGS = [
-    ['나비야', P('4 2 2:2 3 1 1:2 0 1 2 3 4 4 4:2 4 2 2 2 3 1 1 1 0 2 4 4 2 2 2:2')],
-    ['비행기', P('2:1.5 1:.5 0 1 2 2 2:2 1 1 1:2 2 4 4:2 2:1.5 1:.5 0 1 2 2 2:2 1 1 2:1.5 1:.5 0:4')],
-    ['환희의 송가', P('2 2 3 4 4 3 2 1 0 0 1 2 2:1.5 1:.5 1:2 2 2 3 4 4 3 2 1 0 0 1 2 1:1.5 0:.5 0:2')],
-    ['반짝반짝 작은 별', P('0 0 4 4 5 5 4:2 3 3 2 2 1 1 0:2 4 4 3 3 2 2 1:2 4 4 3 3 2 2 1:2')],
-    ['징글벨', P('2 2 2:2 2 2 2:2 2 4 0:1.5 1:.5 2:4 3 3 3:1.5 3:.5 3 2 2 2:.5 2:.5 2 1 1 2 1:2 4:2')],
-    ['런던 다리', P('4:1.5 5:.5 4 3 2 3 4:2 1 2 3:2 2 3 4:2 4:1.5 5:.5 4 3 2 3 4:2 1:2 4:2 2 0:2')],
-    ['거미가 줄을 타고', P('0:.5 0 0:.5 1 2:1.5 2:.5 2 1:.5 0 1:.5 2 0:2 2:1.5 2:.5 3 4:2 4:1.5 3:.5 2 3:.5 4 2:2')],
-    ['오 수재너', P('0:.5 1:.5 2 4 4:1.5 5:.5 4 2 0:1.5 1:.5 2 2 1 0 1:3 0:.5 1:.5 2 4 4:1.5 5:.5 4 2 0:1.5 1:.5 2 2 1 1 0:3')],
-    ['프레르 자크', P('0 1 2 0 0 1 2 0 2 3 4:2 2 3 4:2 4:.75 5:.25 4:.5 3:.5 2 0 4:.75 5:.25 4:.5 3:.5 2 0')]
-  ];
+  const SONGS = TB.MUSIC.piano.map(x => [x.t, P(x.m), x]); // 12/11: 곡 카탈로그(TB.MUSIC.piano)에서 가져와요. 박자왕과 겹치는 곡 없음
   const nk = [5, 6, 7][c.lv - 1], F = [262, 294, 330, 349, 392, 440, 494], K = ['#ff5a5f', '#ff7a1a', '#ffb020', '#2fd18b', '#25c7e8', '#3d8bff', '#b36bff'], NM = ['도', '레', '미', '파', '솔', '라', '시'];
   // 곡이 끝나면 다른 곡으로 이어져요 (무작위 순서). MEL = [음, 박자], NAME[i] = i번째 음이 속한 곡
-  const pool = TB.mineShuf(TB.mineRng(c.seedRaw, 'piano'), SONGS.filter(([, m]) => Math.max(...m.map(q => q[0])) < nk)), MEL = [], NAME = [], START = [];
+  /* 12/11 난도: 쉬운 곡 → 어려운 곡 순서로 이어져요(같은 난도 안에서는 학생마다 순서가 달라요). 1단계는 난도 3 곡을 빼요.
+     단계별로 건반 수(5·6·7개), 처음 외울 음 수(3·4·5음), 한 박 길이(느림 → 빠름)가 달라져요 */
+  const RNG = TB.mineRng(c.seedRaw, 'piano'), fit = SONGS.filter(([, m, x]) => Math.max(...m.map(q => q[0])) < nk && (c.lv > 1 || x.d < 3)),
+    pool = [1, 2, 3].flatMap(d => TB.mineShuf(RNG, fit.filter(q => q[2].d === d))), MEL = [], NAME = [], START = [], BY = {};
+  fit.forEach(([n, , x]) => { BY[n] = x.by; });
   for (let r = 0; r < 3; r++) pool.forEach(([n, m]) => { START.push(MEL.length); m.forEach(q => { MEL.push(q); NAME.push(n); }); });
   const song = [NAME[0]];
-  let L = 3, k = 0, lock = 1, songs = 1;
+  let L = [2, 3, 4][c.lv - 1], k = 0, lock = 1, songs = 1;
   const seq = () => MEL.slice(0, L).map(q => q[0]);
   TB.shell(c, `🎵 첫 곡 <b style="color:#ffd23f">「${song[0]}」</b> · 박자까지 잘 듣고 똑같이 눌러요 · 곡이 끝나면 다음 곡! · 틀리면 끝`,
     `<style>/* 🎹 12/11 그림 고도화(피아노): 무대 조명 아래 진짜 건반. 상아색 흰 건반 위쪽에 음마다 색 조명 띠, 누르거나 연주될 때 건반이 눌리며 그 색으로 빛나요.
        건반 사이 검은 건반은 장식(누를 수 없음) */
       .pn-wrap{position:relative;width:min(94vw,460px);padding:14px 10px 12px;border-radius:18px;background:linear-gradient(#2a1d17,#140d0a);box-shadow:inset 0 2px 0 #ffffff1a,0 12px 22px #0008;box-sizing:border-box}
       .pn-wrap::before{content:'';position:absolute;left:12px;right:12px;top:5px;height:4px;border-radius:2px;background:linear-gradient(90deg,#c9a46b,#f3d9a4,#c9a46b)}
-      .pn-wrap .keys{width:100%;gap:3px;position:relative;height:min(40vh,268px)}
+      .pn-wrap .keys{width:100%;gap:3px;position:relative;height:min(34vh,250px)}
       .pn-wrap .keys button{opacity:1!important;background:linear-gradient(#fffdf6,#efe6d2 80%,#d8ccb2)!important;border-radius:4px 4px 10px 10px!important;box-shadow:inset 0 -6px 0 #c9bd9f,0 3px 0 #0006;color:#5a4a36!important;position:relative;transition:transform .06s,box-shadow .06s}
       .pn-wrap .keys button::before{content:'';position:absolute;left:12%;right:12%;top:8px;height:8px;border-radius:4px;background:var(--k);opacity:.55}
       .pn-wrap .keys button.lit{transform:translateY(3px)!important;background:linear-gradient(#fff,color-mix(in srgb,var(--k) 35%,#fff))!important;box-shadow:inset 0 -2px 0 #c9bd9f,0 0 22px var(--k)!important}
@@ -446,14 +484,14 @@ TB.G = [
   const end = () => c.done(Math.max(0, L - 1), Math.max(0, L - 1) + '음 성공');
   // 박자대로 연주해요: 한 박 길이는 난이도가 높을수록, 음이 늘수록 짧아져요 (리듬감!)
   const round = () => { L++; k = 0; lock = 1; const q = seq(), beat = Math.max(170, [330, 290, 250][c.lv - 1] - L * 5), nm = NAME[L - 1], newSong = START.includes(L - 1);
-    c.fb(newSong && L > 4 ? `🎶 다음 곡 「${nm}」로 넘어가요!` : L === 4 ? `👂 「${nm}」 첫 ${L}음! 박자도 잘 들어요` : `👂 「${nm}」 ${L}음을 잘 들어요`, newSong && L > 4 ? 'gold' : ''); dots(0);
+    c.fb(newSong && L > 4 ? `🎶 다음 곡 「${nm}」 (${BY[nm] || ''})로 넘어가요!` : L <= 5 && START.includes(0) && songs === 1 && k === 0 ? `👂 「${nm}」 첫 ${L}음! · ${BY[nm] || ''}` : `👂 「${nm}」 ${L}음을 잘 들어요`, newSong && L > 4 ? 'gold' : ''); dots(0);
     let t = 450; q.forEach((v, j) => { const len = beat * MEL[j][1]; c.after(() => { lit(v, Math.max(120, len * .8)); dots(j + 1); }, t); t += len; });
     c.after(() => { lock = 0; dots(0); c.fb('👉 이제 따라 치세요!', 'good'); }, t + 80); };
   bs.forEach((b, i) => b.onpointerdown = () => { TB.unlock(); if (c.paused()) return; if (lock) { TB.piano(F[i], .35); return; }
     const q = seq(); lit(i, 170);
     if (i === q[k]) { k++; dots(k, '#2fd18b'); if (k === q.length) { lock = 1; const v = q.length; c.score(v, v + '음'); c.$('#v').textContent = v;
         if (START.includes(v)) { songs++; c.fb(`🎉 「${NAME[v - 1]}」 한 곡 완주! 다음 곡으로!`, 'gold'); } else c.fb(v % 5 === 0 ? `🎉 ${v}음 돌파!` : '정답! 한 음 더 늘어나요', v % 5 === 0 ? 'gold' : 'good'); c.after(round, 700); } }
-    else { lock = 1; bs[q[k]].classList.add('lit'); c.fb(`앗! 정답은 ${NM[q[k]]}였어요`, 'bad'); c.after(end, 900); } });
+    else { lock = 1; bs[q[k]].classList.add('lit'); c.fb(`앗! ${k + 1}번째 음이 달랐어요 · 정답은 ${NM[q[k]]}`, 'bad'); c.after(end, 900); } });
   c.time(90, end); round();
 } },
 { id: 'ten', n: '10초를 멈춰라', cat: '감각', icon: 'clock', kind: 'warm', est: 2, dur: 20, fixDur: 20, hideTime: 1, d: '시작하면 시계가 바로 가기 시작해요. **5초까지만 보여 주고** 그다음은 사라져요! 속으로 세다가 **정확히 10초에 멈춰!** 기회는 **한 번**, 10초에 가까울수록 높은 점수', run(c) {
@@ -476,26 +514,23 @@ TB.G = [
   c.$('#b').onpointerdown = e => { e.preventDefault(); if (st !== 1 || c.paused()) return; stop(el()); };
   c.time(TOT, () => { if (st === 1) { st = 2; c.$('#t').textContent = '시간 끝'; c.fb('못 눌렀어요!', 'bad'); c.done(0, '못 누름'); } });
 } },
-{ id: 'beat', n: '박자왕', u: '점', cat: '리듬', icon: 'music', kind: 'all', est: 3, dur: 30, fixDur: 31, d: '**노래에 맞춰 누르는 4줄 리듬게임!** 징글벨·작은 별 같은 **다 아는 노래**가 나오고, 음표 하나하나가 노래의 멜로디예요. 음표가 **노란 선에 닿는 순간 그 줄을 탭**! 정확하면 퍼펙트, 콤보가 이어지면 점수가 쑥쑥 (무음 모드는 꺼 주세요)', run(c) {
-  /* 곡은 저작권이 끝난 옛 노래. [음높이(MIDI), 길이(8분음표 개수)] */
-  const SONGS = [
-    ['징글벨', [[76,2],[76,2],[76,4],[76,2],[76,2],[76,4],[76,2],[79,2],[72,3],[74,1],[76,8],[77,2],[77,2],[77,3],[77,1],[77,2],[76,2],[76,2],[76,1],[76,1],[76,2],[74,2],[74,2],[76,2],[74,4],[79,4],[76,2],[76,2],[76,4],[76,2],[76,2],[76,4],[76,2],[79,2],[72,3],[74,1],[76,8],[77,2],[77,2],[77,3],[77,1],[77,2],[76,2],[76,2],[76,1],[76,1],[79,2],[79,2],[77,2],[74,2],[72,8]], [60, 60, 65, 60, 67, 60, 67, 60]],
-    ['반짝반짝 작은 별', [[72,2],[72,2],[79,2],[79,2],[81,2],[81,2],[79,4],[77,2],[77,2],[76,2],[76,2],[74,2],[74,2],[72,4],[79,2],[79,2],[77,2],[77,2],[76,2],[76,2],[74,4],[79,2],[79,2],[77,2],[77,2],[76,2],[76,2],[74,4],[72,2],[72,2],[79,2],[79,2],[81,2],[81,2],[79,4],[77,2],[77,2],[76,2],[76,2],[74,2],[74,2],[72,4]], [60, 65, 60, 67, 60, 67, 60, 67, 60, 65, 60, 67]],
-    ['환희의 송가', [[76,2],[76,2],[77,2],[79,2],[79,2],[77,2],[76,2],[74,2],[72,2],[72,2],[74,2],[76,2],[76,3],[74,1],[74,4],[76,2],[76,2],[77,2],[79,2],[79,2],[77,2],[76,2],[74,2],[72,2],[72,2],[74,2],[76,2],[74,3],[72,1],[72,4]], [60, 67, 60, 67, 60, 67, 67, 60]],
-    ['나비야', [[79,2],[76,2],[76,4],[77,2],[74,2],[74,4],[72,2],[74,2],[76,2],[77,2],[79,2],[79,2],[79,4],[79,2],[76,2],[76,2],[76,2],[77,2],[74,2],[74,2],[74,2],[72,2],[76,2],[79,2],[79,2],[76,2],[76,2],[76,4]], [60, 67, 60, 60, 60, 67, 60, 60]]
-  ];
+{ id: 'beat', n: '박자왕', u: '점', cat: '리듬', icon: 'music', kind: 'all', est: 3, dur: 30, fixDur: 31, d: '**노래에 맞춰 누르는 4줄 리듬게임!** 징글벨 같은 **다 아는 노래**와 **운명 교향곡·윌리엄 텔·캉캉 같은 클래식**이 나오고(피아노와 다른 곡), 음표 하나하나가 노래의 멜로디예요. 음표가 **노란 선에 닿는 순간 그 줄을 탭**! 정확하면 퍼펙트, 콤보가 이어지면 점수가 쑥쑥 (무음 모드는 꺼 주세요)', run(c) {
+  /* 12/11: 곡은 박자왕 전용 카탈로그(TB.MUSIC.beat)에서 골라요(피아노와 겹치는 곡 없음). 1단계는 쉬운 곡·클래식 위주, 3단계는 빠른 곡까지 */
+  const CAT = TB.MUSIC.beat.filter(x => c.lv === 1 ? x.d <= 2 : c.lv === 2 ? x.d >= 1 : x.d >= 2), SONGS = CAT.map(x => [x.t, x.m, x.bass, x]);
   const song = SONGS[c.ri(SONGS.length)], bpm = [[154, 165], [174, 185], [194, 205]][c.lv - 1][c.ri(2)], e8 = 30 / bpm, LEAD = 2.2, END = 28.4, LN = 4, N = [];
   // 음표 만들기: 곡을 끝까지 → 시간이 남으면 처음부터 한 번 더. 줄은 멜로디 모양을 따라가요 (올라가면 오른쪽, 내려가면 왼쪽, 같은 음은 옆 줄로 번갈아)
   { let t = LEAD, lane = 1, prev = null, pp = 1, bar = 0, k8 = 0; const bars = [];
     for (let rep = 0; rep < 3 && t < END; rep++) for (const [m, d] of song[1]) { if (t > END) break; if (k8 % 8 === 0) bars.push({ t, r: song[2][(bars.length) % song[2].length] });
-      if (prev != null) { const df = m - prev; if (df > 0) lane += df >= 4 ? 2 : 1; else if (df < 0) lane -= df <= -4 ? 2 : 1; else { lane += pp; } if (lane > 3) { lane = 2; pp = -1; } if (lane < 0) { lane = 1; pp = 1; } if (df === 0 && (lane === 0 || lane === 3)) pp = -pp; }
+      if (prev != null) { const df = m - prev; if (df > 0) lane += df >= 4 && c.lv > 1 ? 2 : 1; else if (df < 0) lane -= df <= -4 && c.lv > 1 ? 2 : 1; else { lane += pp; } if (lane > 3) { lane = 2; pp = -1; } if (lane < 0) { lane = 1; pp = 1; } if (df === 0 && (lane === 0 || lane === 3)) pp = -pp; }
       N.push({ t, l: lane, m, f: 440 * Math.pow(2, (m - 69) / 12), h: 0, x: 0 });
       // 노트를 더 많이: 긴 음은 반으로 쪼개 한 번 더(옆 줄), 박자 머리에는 화음 노트(난이도가 높을수록 자주)
-      if (d >= 3) { const l2 = lane === 3 ? 2 : lane + 1; N.push({ t: t + Math.floor(d / 2) * e8, l: l2, m, f: 440 * Math.pow(2, (m - 69) / 12), h: 0, x: 0 }); }
-      if (k8 % 4 === 0 && d >= 2 && c.r() < [.45, .6, .75][c.lv - 1]) N.push({ t, l: (lane + 2) % 4, m: m - 12, f: 440 * Math.pow(2, (m - 81) / 12), h: 0, x: 0 });
+      /* 단계별 차트(12/11): 1단계 = 멜로디 음만(긴 음 쪼개기·화음 없음), 2단계 = 긴 음 쪼개기 + 마디 첫 박 화음 가끔, 3단계 = 쪼개기 + 박마다 화음 자주.
+         화음 여부는 판 시드(c.r)로 정해서 모두 같은 차트예요 */
+      if (d >= 3 && c.lv > 1) { const l2 = lane === 3 ? 2 : lane + 1; N.push({ t: t + Math.floor(d / 2) * e8, l: l2, m, f: 440 * Math.pow(2, (m - 69) / 12), h: 0, x: 0 }); }
+      if (c.lv > 1 && (c.lv === 3 ? k8 % 2 === 0 : k8 % 8 === 0) && d >= 2 && c.r() < [0, .5, .6][c.lv - 1]) N.push({ t, l: (lane + 2) % 4, m: m - 12, f: 440 * Math.pow(2, (m - 81) / 12), h: 0, x: 0 });
       prev = m; t += d * e8; k8 += d; }
     N.bars = bars; }
-  const { cv, x, W, H } = c.canvas(`<div class="row" style="justify-content:center;font:400 18px 'Black Han Sans';color:#ffd23f">🎵 ${song[0]}</div>`); cv.style.touchAction = 'none';
+  const { cv, x, W, H } = c.canvas(`<div class="row" style="justify-content:center;font:400 18px 'Black Han Sans';color:#ffd23f">🎵 ${song[0]} <small style="font:800 12px 'Gothic A1';color:#a59fba">${song[3].by} · 게임용 편곡 · ${['입문', '도전', '고수'][c.lv - 1]}</small></div>`); cv.style.touchAction = 'none';
   let lat = 0; try { lat = (TB.ac && (TB.ac.outputLatency || TB.ac.baseLatency)) || 0; lat += (+localStorage.getItem('stg_lat') || 0) / 1000; } catch (e) {}
   const hy = H - 90, sp = H * [1.0, 1.2, 1.4][c.lv - 1], lw = W / LN, t0 = performance.now() + 300, LC = ['#ff4fa3', '#ffb020', '#2fd18b', '#25c7e8'];
   let s = 0, combo = 0, best = 0, pausedAt = 0, shift = 0, fl = [0, 0, 0, 0], jt = null, parts = [], rings = [], pf = 0, gd = 0, ms = 0;
@@ -963,7 +998,7 @@ TB.G = [
   // 피할 수 있게: 한 지점에 하나만, 앞뒤 간격 확보 (위에서 이미 150 이상 떨어져 있어요)
   const btn = {}, keys = {};
   c.ar.querySelectorAll('.kc [data-k]').forEach(b => { const k = b.dataset.k;
-    b.onpointerdown = e => { e.preventDefault(); TB.unlock(); if (k === 'T') { if (TB.tilt === 'denied') { note = '기울기가 꺼져 있어요 · 버튼으로 조종해요'; noteT = 2; return; } tiltOn = !tiltOn; c.$('#kt').textContent = tiltOn ? '켬' : '끔'; note = tiltOn ? '📱 폰을 좌우로 기울여 핸들 (버튼이 우선)' : '버튼으로 조종해요'; noteT = 1.6; return; } btn[k] = 1; b.style.filter = 'brightness(1.35)'; try { b.setPointerCapture(e.pointerId); } catch (er) {} };
+    b.onpointerdown = e => { e.preventDefault(); TB.unlock(); if (k === 'T' && TB.tilt === 'ask') TB.askMotion(); if (k === 'T') { if (TB.tilt === 'denied') { note = '기울기가 꺼져 있어요 · 버튼으로 조종해요'; noteT = 2; return; } tiltOn = !tiltOn; c.$('#kt').textContent = tiltOn ? '켬' : '끔'; note = tiltOn ? '📱 폰을 좌우로 기울여 핸들 (버튼이 우선)' : '버튼으로 조종해요'; noteT = 1.6; return; } btn[k] = 1; b.style.filter = 'brightness(1.35)'; try { b.setPointerCapture(e.pointerId); } catch (er) {} };
     b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { btn[k] = 0; b.style.filter = ''; }; });
   const ori = e => { if (e.gamma != null) tilt = e.gamma; }; addEventListener('deviceorientation', ori);
   const kd = e => { keys[e.key] = 1; if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); }, ku = e => { keys[e.key] = 0; };
@@ -1196,7 +1231,9 @@ TB.G = [
 } },
 { id: 'star', n: '한마음 별잡기', cat: '협동', icon: 'team', team: 1, kind: 'team', est: 4, dur: 40, d: '팀원 모두 폰을 기울이면 **큰 화면의 우리 팀 공**이 움직여요. **기울기가 안 되면 폰 화면의 원 안을 손가락으로 끌어도 돼요**. **힘을 모아 별을 먹고 폭탄은 피하기**. 팀마다 경기장이 따로 있어요. **5초 넘게 가만히 있는 팀원이 있으면 그 팀은 별 -1!**', run(c) {
   let tx = 0, ty = 0, src = '';
-  c.ar.innerHTML = '<div class="bt sm" id="gp" style="padding:8px 18px;border-radius:14px;background:#262233">우리 팀</div><div class="joy" id="j"><i id="dot"></i></div><div class="msg" style="font-size:17px;line-height:1.5">📱 폰을 앞뒤·좌우로 <b>살짝</b> 기울이거나<br>👆 <b>위의 원 안을 손가락으로 끌어도</b> 움직여요. <b>큰 화면을 보세요!</b></div><div class="bt sm" id="ts">별 0개</div>';
+  c.ar.innerHTML = '<div class="bt sm" id="gp" style="padding:8px 18px;border-radius:14px;background:#262233">우리 팀</div><div class="joy" id="j"><i id="dot"></i></div><div class="msg" style="font-size:17px;line-height:1.5">👆 <b>위의 원 안을 손가락으로 끌어서</b> 움직여요. <b>큰 화면을 보세요!</b></div><button class="ghost sm" id="tl" hidden>📱 기울기로 조종하기 (센서 허용)</button><div class="bt sm" id="ts">별 0개</div>';
+  /* 12/11 권한: 기울기는 학생이 버튼을 눌러 고를 때만 센서 허용을 물어요(아이폰). 안드로이드 등 허용이 필요 없는 폰은 바로 기울기도 돼요 */
+  if (TB.tilt === 'ask') { const tl = c.$('#tl'); tl.hidden = false; tl.onclick = () => TB.askMotion().then(r => { tl.textContent = r === 'granted' ? '✅ 기울기 켜짐 (손가락도 돼요)' : '기울기가 꺼져 있어요 · 손가락으로 조종해요'; tl.disabled = true; }); } else if (TB.tilt !== 'denied') c.$('.msg').innerHTML = '📱 폰을 앞뒤·좌우로 <b>살짝</b> 기울이거나<br>👆 <b>위의 원 안을 손가락으로 끌어도</b> 움직여요. <b>큰 화면을 보세요!</b>';
   const cl = v => Math.max(-1, Math.min(1, v));
   const o = e => { if (e.gamma == null || src === 'p') return; src = 't'; tx = cl(e.gamma / 18); ty = cl((e.beta - 25) / 18); }; // 민감도 높임 (예전 30° → 18°만 기울여도 끝까지)
   addEventListener('deviceorientation', o); c.onStop(() => removeEventListener('deviceorientation', o));
@@ -1206,32 +1243,6 @@ TB.G = [
   c.every(() => c.send({ t: 'tilt', x: +tx.toFixed(2), y: +ty.toFixed(2) }), 300);
   c.host = v => { if (v == null) return; if (typeof v === 'object') { if (v.name) { const g = c.$('#gp'); g.textContent = v.name; g.style.background = v.color || '#262233'; } if (v.n != null) c.$('#ts').textContent = '별 ' + v.n + '개'; } else c.$('#ts').textContent = '별 ' + v + '개'; };
   c.time(40, () => {});
-} },
-{ id: 'cheer', n: '함성 대결', cat: '센서', icon: 'mic', kind: 'all', est: 3, dur: 10, d: '폰 마이크에 대고 **크게 함성!** 소리 크기만 재고 **녹음·저장은 안 해요** (마이크가 안 되면 응원 버튼)', run(c) {
-  let s = 0, peak = 0;
-  TB.shell(c, `폰을 입에서 <b style="color:#ffd23f">한 뼘 떨어뜨리고</b> 크게 함성! · 소리 크기만 재요 (녹음 안 함)`,
-    `<div class="gs-big" id="v">0</div><div class="gs-sub" style="margin-top:-6px">점</div>
-     <style>/* 📣 12/11 그림 고도화(함성 대결): 밤 경기장 응원 무대. 소리 크기가 LED 칸으로 솟아오르고, 클수록 관중석 응원봉이 높이 들려요 */
-      .ch-stage{position:relative;width:100%;max-width:420px;height:min(24vh,190px);border-radius:18px;overflow:hidden;padding:10px 10px 0;box-sizing:border-box;background:radial-gradient(ellipse at 50% 110%,#3b2a6a,#120e24 70%);box-shadow:inset 0 0 0 2px #ffffff12,0 10px 18px #0007}
-      .ch-stage #eq{position:relative;z-index:2;height:100%}
-      .ch-stage #eq i{background-image:repeating-linear-gradient(to top,currentColor 0 7px,#0000 7px 10px)!important;background-color:transparent!important;filter:drop-shadow(0 0 6px currentColor);border-radius:3px!important}
-      .ch-crowd{position:absolute;left:0;right:0;bottom:0;height:34%;z-index:3;pointer-events:none;background:radial-gradient(circle at 6% 100%,#0b0816 0 22px,#0000 23px),radial-gradient(circle at 18% 100%,#0b0816 0 26px,#0000 27px),radial-gradient(circle at 31% 100%,#0b0816 0 21px,#0000 22px),radial-gradient(circle at 44% 100%,#0b0816 0 27px,#0000 28px),radial-gradient(circle at 57% 100%,#0b0816 0 22px,#0000 23px),radial-gradient(circle at 70% 100%,#0b0816 0 26px,#0000 27px),radial-gradient(circle at 83% 100%,#0b0816 0 21px,#0000 22px),radial-gradient(circle at 95% 100%,#0b0816 0 25px,#0000 26px)}
-      .ch-stick{position:absolute;bottom:18%;width:5px;height:26px;border-radius:3px;z-index:3;transition:transform .08s;box-shadow:0 0 10px currentColor;background:currentColor}
-    </style><div class="ch-stage"><div style="display:flex;align-items:flex-end;gap:5px" id="eq">${'<i style="flex:1;height:4%;color:#2fd18b;transition:height .06s"></i>'.repeat(12)}</div><div class="ch-crowd"></div>${[8, 22, 35, 48, 61, 74, 87].map((l, i) => `<i class="ch-stick" style="left:${l}%;color:${['#ffd23f', '#ff4fa3', '#25c7e8', '#2fd18b'][i % 4]}"></i>`).join('')}</div>
-     <div class="gs-meter" aria-hidden="true"><i id="mv"></i></div><div class="gs-sub" id="m">마이크 허용을 눌러 주세요</div>`);
-  const bars = [...c.ar.querySelectorAll('#eq i')];
-  const lvl = vol => { bars.forEach((b, i) => { const h = Math.max(4, Math.min(100, vol * (0.6 + .8 * Math.abs(Math.sin(i * 1.7 + performance.now() / 120))))); b.style.height = h + '%'; b.style.color = h > 75 ? '#ff5a5f' : h > 45 ? '#ffd23f' : '#2fd18b'; }); c.$('#mv').style.width = vol + '%'; c.ar.querySelectorAll('.ch-stick').forEach((e, i) => { e.style.transform = `translateY(${-vol * (.25 + (i % 3) * .08)}px) rotate(${Math.sin(performance.now() / 90 + i) * vol * .25}deg)`; }); if (vol > peak + 5 && vol > 60) { peak = vol; c.fb(vol > 90 ? '📢 엄청난 함성!' : '🔥 더 크게!', 'gold'); } };
-  const tapMode = () => { if (c.over()) return; c.$('#m').textContent = '마이크를 쓸 수 없어요'; c.fb('응원 버튼을 연타하세요!', ''); c.$('.ch-stage').insertAdjacentHTML('afterend', '<button class="pri" id="fbt" style="min-height:110px;width:min(80vw,320px);font:400 34px \'Black Han Sans\'">📣 응원!</button>'); let v2 = 0; c.every(() => { v2 *= .85; lvl(v2); }, 50); c.$('#fbt').onpointerdown = e => { e.preventDefault(); if (!c.paused()) { s += 3; v2 = Math.min(100, v2 + 22); c.score(s); c.$('#v').textContent = s; } }; };
-  const gm = navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }) : Promise.reject();
-  gm.then(st => {
-    if (c.over()) { st.getTracks().forEach(t => t.stop()); return; }
-    c.onStop(() => st.getTracks().forEach(t => t.stop()));
-    const ac = TB.ac || new (window.AudioContext || window.webkitAudioContext)(); TB.ac = ac; ac.resume();
-    const an = ac.createAnalyser(); an.fftSize = 512; ac.createMediaStreamSource(st).connect(an); const buf = new Float32Array(512);
-    c.$('#m').textContent = '🎤 듣고 있어요 · 소리 질러!';
-    c.every(() => { an.getFloatTimeDomainData(buf); let q = 0; for (const v of buf) q += v * v; const vol = Math.min(100, Math.sqrt(q / 512) * 300); lvl(vol); if (vol > 8 && !c.paused()) { s += Math.round(vol / 10); c.score(s); c.$('#v').textContent = s; } }, 50);
-  }).catch(tapMode);
-  c.time(10, () => c.done(s, s + '점'));
 } },
 { id: 'oe', n: '홀짝 계산기', cat: '두뇌', icon: 'brain', kind: 'brain', est: 3, dur: 30, d: '계산 결과가 **홀수인지 짝수인지** 빠르게 고르기. 틀리면 -1', run(c) {
   let s = 0, r = 0, st = 0, ok = 0, ng = 0, last = '';
@@ -2555,7 +2566,98 @@ TB.G.push({ id: 'mafia', n: '마피아', u: '점', cat: '눈치', icon: 'mask', 
     else { const x = c.$('#mfph small'); if (x && !(mf && mf.win) && P.ph !== 'end' && P.ph !== 'pre') x.textContent = `${P.d + 1}일째 · ${Math.ceil(P.left)}초`; } }, 250);
   c.score(0, '마피아'); c.time(c.D || 440, () => {});
 } });
-TB.byId = id => TB.G.find(g => g.id === id);
+/* ⚡ 회로 구조대 (12/11, 함성 대결 대신): 정전된 오락실의 전기를 되살리는 경로 연결 퍼즐.
+   타일을 누를 때마다 시계 방향 90도 회전 → 왼쪽 배터리에서 오른쪽 전구까지 전선이 이어지면 성공.
+   퍼즐은 판 시드로 만들어 모두 같은 판을 풀어요. 정답 경로를 먼저 만들고 타일을 돌려 섞기 때문에 항상 풀 수 있어요.
+   점수: 완성한 판마다 100점(대부분) + 빠르기 보너스 최대 20 + 회전 효율 보너스 최대 10. 연습판은 점수 없음. 마이크·카메라·센서 안 씀 */
+TB.CIRC = {
+  rot: m => ((m << 1) | (m >> 3)) & 15, // 열린 방향 비트: 위1 오른쪽2 아래4 왼쪽8 → 시계 방향 90도
+  D: [[-1, 0, 1, 4], [0, 1, 2, 8], [1, 0, 4, 1], [0, -1, 8, 2]], // [dr, dc, 내 방향, 상대 방향]
+  // 판 만들기: n×n, 목표 전구 수 lamps. 돌려주는 값 { n, er, ex:[행], sol:[열린방향], cur:[현재], path:Set }
+  make(seed, n, lamps) {
+    for (let at = 0; at < 60; at++) { const R = TB.rng((seed * 7919 + at * 104729 + n * 31 + lamps) >>> 0), ri = k => Math.floor(R() * k);
+      const sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }; // 기기마다 같은 판이 나오게 (sort 무작위 안 씀)
+      const sol = Array(n * n).fill(0), on = new Set(), er = ri(n), ex = [];
+      const walk = (sr, sc, avoid, goalCol) => { // 깊이 우선으로 마지막 열까지 가는 길 (무작위 순서, 지나온 칸·피할 칸 제외)
+        const seen = new Set(avoid), st = [[sr, sc]], par = {}; seen.add(sr * n + sc);
+        const dfs = (r, c2, depth) => { if (c2 === goalCol && depth > 0) return [[r, c2]]; const ds = sh([0, 1, 2, 3]); if (R() < .6) { ds.splice(ds.indexOf(1), 1); ds.unshift(1); }
+          for (const d of ds) { const [dr, dc] = TB.CIRC.D[d], nr = r + dr, nc = c2 + dc; if (nr < 0 || nc < 0 || nr >= n || nc >= n || seen.has(nr * n + nc)) continue; seen.add(nr * n + nc); const p = dfs(nr, nc, depth + 1); if (p) return [[r, c2], ...p]; } return null; };
+        return dfs(sr, sc, 0); };
+      const link = (a, b) => { for (const [dr, dc, m, o] of TB.CIRC.D) if (a[0] + dr === b[0] && a[1] + dc === b[1]) { sol[a[0] * n + a[1]] |= m; sol[b[0] * n + b[1]] |= o; } };
+      const p1 = n === 1 ? [[er, 0]] : walk(er, 0, [], n - 1); if (!p1) continue;
+      p1.forEach(q => on.add(q[0] * n + q[1])); for (let i = 1; i < p1.length; i++) link(p1[i - 1], p1[i]);
+      sol[er * n] |= 8; const e1 = p1[p1.length - 1][0]; sol[e1 * n + n - 1] |= 2; ex.push(e1);
+      if (lamps > 1) { let ok = 0; // 두 번째 전구: 첫 길의 한 칸에서 갈라져 다른 행의 오른쪽 끝으로
+        for (const b of sh(p1.slice(0, -1))) { for (const [dr, dc] of TB.CIRC.D) { const s0 = [b[0] + dr, b[1] + dc]; if (s0[0] < 0 || s0[1] < 0 || s0[0] >= n || s0[1] >= n || on.has(s0[0] * n + s0[1])) continue;
+            const p2 = s0[1] === n - 1 && !ex.includes(s0[0]) ? [s0] : walk(s0[0], s0[1], [...on], n - 1); if (!p2) continue; const e2 = p2[p2.length - 1][0]; if (ex.includes(e2) || p2[p2.length - 1][1] !== n - 1) continue;
+            if ((sol[b[0] * n + b[1]] | 0) && [1, 2, 4, 8].filter(m => sol[b[0] * n + b[1]] & m).length >= 3) continue;
+            link(b, s0); for (let i = 1; i < p2.length; i++) link(p2[i - 1], p2[i]); p2.forEach(q => on.add(q[0] * n + q[1])); sol[e2 * n + n - 1] |= 2; ex.push(e2); ok = 1; break; } if (ok) break; }
+        if (!ok) continue; }
+      for (let i = 0; i < n * n; i++) if (!on.has(i)) sol[i] = [5, 3, 3, 1, 7][ri(5)]; // 길이 아닌 칸: 곧은 선·꺾인 선·막힌 끝·T자 (헷갈리게 하는 타일)
+      const cur = sol.map(m => { let v = m; for (let k = ri(4); k > 0; k--) v = TB.CIRC.rot(v); return v; });
+      const B = { n, er, ex, sol, cur, on };
+      if (TB.CIRC.lit(B).every(Boolean)) { const i = [...on][0]; B.cur[i] = TB.CIRC.rot(B.cur[i]); if (TB.CIRC.lit(B).every(Boolean)) continue; }
+      B.opt = [...on].reduce((a, i) => { let v = B.cur[i], k = 0; while (v !== sol[i] && k < 4) { v = TB.CIRC.rot(v); k++; } return a + (k === 4 ? 0 : k); }, 0); // 정답 모양까지 최소 회전 수(길 칸만)
+      return B; }
+    return null; },
+  // 전기가 흐르는 칸 (배터리 = 왼쪽, er 행) → Set
+  flow(B) { const { n, cur, er } = B, got = new Set(); if (!(cur[er * n] & 8)) return got; const q = [er * n]; got.add(er * n);
+    while (q.length) { const i = q.shift(), r = Math.floor(i / n), c2 = i % n; for (const [dr, dc, m, o] of TB.CIRC.D) { const nr = r + dr, nc = c2 + dc; if (nr < 0 || nc < 0 || nr >= n || nc >= n) continue; const j = nr * n + nc; if (got.has(j) || !(cur[i] & m) || !(cur[j] & o)) continue; got.add(j); q.push(j); } }
+    return got; },
+  lit(B) { const f = TB.CIRC.flow(B); return B.ex.map(r => f.has(r * B.n + B.n - 1) && !!(B.cur[r * B.n + B.n - 1] & 2)); }
+};
+TB.G.push({ id: 'circuit', n: '회로 구조대', u: '점', cat: '두뇌', icon: 'bolt', kind: 'brain', est: 3, dur: 70, d: '정전된 오락실의 전기를 되살려요! 회로판의 **타일을 누르면 90도씩 돌아가요**. 왼쪽 **🔋 배터리**에서 오른쪽 **💡 전구**까지 **전선이 끊김 없이 이어지면** 불이 켜지고 다음 판으로! 처음 한 판은 **연습판**(점수 없음). 판이 갈수록 커지고 **전구가 2개**인 판도 나와요. **완성한 판 수**가 점수의 대부분이고, 빨리·적게 돌리면 작은 보너스. 조용히 할 수 있어요 (마이크·카메라 안 씀)', run(c) {
+  const lv = c.lv || 2, PLAN = [[3, 1], ...[[[3, 1], [3, 1], [4, 1], [4, 1], [4, 2], [4, 2]], [[3, 1], [4, 1], [4, 1], [4, 2], [4, 2], [4, 2]], [[4, 1], [4, 1], [4, 2], [4, 2], [4, 2], [4, 2]]][lv - 1]], seed = Math.abs(c.seedRaw || 1);
+  let bi = 0, B = null, s = 0, solved = 0, rots = 0, rotsB = 0, lock = 1, bT0 = 0, mainT0 = 0, totT = 0; const PRACT = 15;
+  TB.shell(c, `타일을 눌러 <b style="color:#ffd23f">90도 회전</b> · 🔋에서 💡까지 <b style="color:#ffd23f">전선을 이어요</b> · 첫 판은 연습`,
+    `<style>
+      .cz-top{display:flex;justify-content:space-between;align-items:center;width:min(100%,58vh);font:800 14px 'Gothic A1';color:#a59fba}
+      .cz-top b{font:400 20px 'Black Han Sans';color:#ffd23f}
+      .cz-wrap{position:relative;width:min(100%,58vh);display:grid;grid-template-columns:34px 1fr 40px;align-items:stretch;gap:4px}
+      .cz-side{display:grid;align-content:stretch}.cz-side i{display:grid;place-items:center;font-style:normal}
+      .cz-board{display:grid;gap:5px;padding:8px;border-radius:16px;background:linear-gradient(#1c2230,#11151e);box-shadow:inset 0 0 0 2px #ffffff12,0 10px 18px #0007;aspect-ratio:1;
+        background-image:radial-gradient(#ffffff0d 1px,transparent 1.5px),linear-gradient(#1c2230,#11151e);background-size:12px 12px,auto}
+      .cz-board button{padding:0;min-height:0;border-radius:10px;border:0;background:linear-gradient(160deg,#2c3447,#1d2331);box-shadow:inset 0 1px 0 #ffffff1a,0 3px 0 #0007;touch-action:manipulation}
+      .cz-board button:active{transform:scale(.95)}
+      .cz-board button.on{background:linear-gradient(160deg,#3a3a22,#252514)}
+      .cz-board svg{width:100%;height:100%;display:block}
+      .cz-done{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(26px,8vw,40px) 'Black Han Sans';color:#ffd23f;text-shadow:0 0 16px #ffd23f88,0 3px 0 #0008;background:#0b0e16aa;border-radius:16px;pointer-events:none;opacity:0;transition:opacity .2s}
+      .cz-done.show{opacity:1}
+      @keyframes czflow{to{stroke-dashoffset:-24}}
+      @media (prefers-reduced-motion:reduce){.cz-board .pw{animation:none!important}}
+    </style>
+    <div class="cz-top"><span id="czn">연습판</span><b id="czs">0판 완성</b></div>
+    <div class="cz-wrap"><div class="cz-side" id="czl"></div><div style="position:relative"><div class="cz-board" id="czb"></div><div class="cz-done" id="czd">⚡ 전기 복구!</div></div><div class="cz-side" id="czr"></div></div>`);
+  const bd = c.$('#czb');
+  const tileSvg = (m, pw) => { const col = pw ? '#ffd23f' : '#7d8699', seg = [[1, '50,50 50,0'], [2, '50,50 100,50'], [4, '50,50 50,100'], [8, '50,50 0,50']].filter(([b]) => m & b);
+    const ends = [1, 2, 4, 8].filter(b => m & b).length === 1;
+    return `<svg viewBox="0 0 100 100" aria-hidden="true">${seg.map(([, p]) => `<polyline points="${p}" stroke="#0008" stroke-width="20" stroke-linecap="round" fill="none"/>`).join('')}
+      ${seg.map(([, p]) => `<polyline class="${pw ? 'pw' : ''}" points="${p}" stroke="${col}" stroke-width="12" stroke-linecap="round" fill="none" ${pw ? 'style="filter:drop-shadow(0 0 4px #ffd23f)"' : 'stroke-dasharray="10 7"'}/>`).join('')}
+      ${pw ? seg.map(([, p]) => `<polyline class="pw" points="${p}" stroke="#fff8c9" stroke-width="4" stroke-dasharray="4 8" fill="none" style="animation:czflow .6s linear infinite"/>`).join('') : ''}
+      <circle cx="50" cy="50" r="${ends ? 13 : 9}" fill="${pw ? '#ffd23f' : '#5b6376'}" stroke="#0008" stroke-width="3"/>${ends ? `<path d="M44 44l12 12M56 44l-12 12" stroke="${pw ? '#3a2a00' : '#1d2331'}" stroke-width="3"/>` : ''}</svg>`; };
+  const draw = (spin) => { const f = TB.CIRC.flow(B), L = TB.CIRC.lit(B), n = B.n;
+    bd.style.gridTemplateColumns = `repeat(${n},1fr)`; bd.style.gridTemplateRows = `repeat(${n},1fr)`;
+    if (bd.children.length !== n * n) bd.innerHTML = Array(n * n).fill(0).map((_, i) => `<button data-i="${i}" aria-label="타일 ${Math.floor(i / n) + 1}행 ${i % n + 1}열"></button>`).join('');
+    [...bd.children].forEach((b, i) => { b.innerHTML = tileSvg(B.cur[i], f.has(i)); b.classList.toggle('on', f.has(i)); if (spin === i && !TB.calm) b.firstChild.animate([{ transform: 'rotate(-90deg)' }, { transform: 'rotate(0)' }], 120); });
+    const row = (k, html) => `<i style="grid-row:${k + 1}">${html}</i>`, rows = `grid-template-rows:repeat(${n},1fr);padding:8px 0`;
+    c.$('#czl').style.cssText = rows; c.$('#czr').style.cssText = rows;
+    c.$('#czl').innerHTML = row(B.er, `<svg viewBox="0 0 34 40" width="30" height="36" aria-label="배터리"><rect x="3" y="6" width="22" height="30" rx="4" fill="#2fd18b" stroke="#0a3" stroke-width="2"/><rect x="9" y="2" width="10" height="5" rx="1.5" fill="#bfc6d4"/><path d="M14 12l-4 10h5l-2 9 7-12h-5l3-7z" fill="#fff"/><path d="M25 21h9" stroke="${B.cur[B.er * n] & 8 ? '#ffd23f' : '#7d8699'}" stroke-width="5"/></svg>`);
+    c.$('#czr').innerHTML = B.ex.map((r, k) => row(r, `<svg viewBox="0 0 40 46" width="36" height="42" aria-label="전구 ${L[k] ? '켜짐' : '꺼짐'}"><path d="M0 20h8" stroke="${L[k] ? '#ffd23f' : '#7d8699'}" stroke-width="5"/>${L[k] ? '<circle cx="24" cy="18" r="17" fill="#ffd23f33"/>' : ''}<path d="M24 4a12 12 0 0 1 7 21.5V30h-14v-4.5A12 12 0 0 1 24 4z" fill="${L[k] ? '#ffe27a' : '#3a4150'}" stroke="${L[k] ? '#c98a00' : '#59627a'}" stroke-width="2"/><rect x="17" y="31" width="14" height="6" rx="2" fill="#9aa3b5"/><text x="24" y="45" text-anchor="middle" font-size="7.5" font-weight="900" fill="${L[k] ? '#ffd23f' : '#8a93a8'}" font-family="sans-serif">${L[k] ? 'ON' : 'OFF'}</text></svg>`)).join('');
+    return L.every(Boolean); };
+  const next = () => { if (c.over()) return; if (bi >= PLAN.length) bi = PLAN.length - 1; const [n, lp] = PLAN[bi]; B = TB.CIRC.make(seed + bi * 1013, n, lp) || TB.CIRC.make(seed + bi * 1013 + 7, 3, 1); rotsB = 0; bT0 = performance.now(); lock = 0;
+    bd.innerHTML = ''; draw(); c.$('#czn').textContent = bi === 0 ? '🧪 연습판 (점수 없음)' : `${bi}번째 회로 · ${n}×${n}${lp > 1 ? ' · 전구 2개' : ''}`;
+    if (bi === 0) { c.fb('타일을 눌러 돌려 보세요! 노란 전선이 전구까지 가면 성공', ''); c.after(() => { if (bi === 0 && !lock && !c.over()) { lock = 1; c.fb('연습 끝! 이제 진짜 회로예요', 'gold'); bi = 1; mainT0 = performance.now(); c.after(next, 700); } }, PRACT * 1000); }
+    else c.fb(lp > 1 ? '💡 전구 2개를 모두 켜야 해요 (T자 타일로 갈라져요)' : '🔋 → 💡 전선을 이어요', ''); };
+  bd.onpointerdown = e => { const b = e.target.closest('button'); if (!b || lock || c.paused()) return; const i = +b.dataset.i; B.cur[i] = TB.CIRC.rot(B.cur[i]); rotsB++; if (bi > 0) rots++; TB.tone(520 + (B.cur[i] % 7) * 40, .03);
+    if (draw(i)) { lock = 1; const dt = (performance.now() - bT0) / 1000; c.$('#czd').classList.add('show'); TB.tone(784, .1); TB.tone(1046, .14, .1); TB.vib && TB.vib(40);
+      if (bi > 0) { solved++; totT += dt; const tb = Math.max(0, Math.round(20 - dt * 1.2)), eb = Math.round(10 * Math.min(1, B.opt / Math.max(B.opt, rotsB))); s += 100 + tb + eb; c.score(s, `${solved}판`); c.$('#czs').textContent = `${solved}판 완성`; c.fb(`⚡ 복구 완료! +${100 + tb + eb} (빠르기 +${tb} · 회전 +${eb})`, 'gold'); }
+      else { mainT0 = performance.now(); c.fb('🎉 연습 성공! 이제 진짜 회로예요', 'gold'); }
+      c.after(() => { c.$('#czd').classList.remove('show'); bi++; next(); }, 900); } };
+  next(); c.time(c.D || 70, () => c.done(s, `${solved}판 완성` + (solved ? ` · 평균 ${(totT / solved).toFixed(1)}초 · 회전 ${rots}번` : '')));
+} });
+/* 🗃️ 그만 쓰는 게임 (12/11): 함성 대결은 교실 소음·마이크 권한 문제로 '회로 구조대'로 바꿨어요. 예전 기록의 이름 표시용으로만 남기고, 목록·자동 진행에는 안 나와요(마이크 코드 없음) */
+TB.OLD = [{ id: 'cheer', n: '함성 대결 (이전 게임)', cat: '센서', icon: 'mic', kind: 'all', est: 3, dur: 10, old: 1, d: '이제 쓰지 않는 게임이에요. 대신 회로 구조대를 해 보세요.', run(c) { c.done(0, '이전 게임'); } }];
+TB.byId = id => TB.G.find(g => g.id === id) || TB.OLD.find(g => g.id === id);
 /* 우리반 달리기: 시드로 똑같은 코스를 만들고, 서버 시계로 위치를 계산해서 전광판과 폰이 똑같이 움직여요 */
 TB.RUNK = { AIR: .62, AIR2: .55, ROLL: .6, REC: .1, STUN: 1.1, V0: 5, DV: .25, VMAX: 7.5, WALK: 1.7, WADE: 1.1, SWIM: 3.4, BOOST: 9, SLOW: 1.2, UP: 6, DOWN: 9, ST_RUN: 14, ST_SWIM: 17, ST_REG: 18, ST_WAKE: 30 };
 TB.runSpeed = cb => Math.min(TB.RUNK.VMAX, TB.RUNK.V0 + TB.RUNK.DV * Math.min(cb, 10));

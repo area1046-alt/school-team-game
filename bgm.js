@@ -46,6 +46,7 @@
     run:    { bpm: 156, root: 67, sc: 'maj', prog: [0, 4, 5, 3, 0, 4, 3, 4], rh: 'x..x..x.x..x..x.', bass: '0.00.00.0.00.02.', dr: ['x..x..x.x..x..x.', '....x.......x...', 'x.x.x.x.x.x.x.x.'], lead: 'sq', pad: 'arp', oct: 0 },
     // 팀·함성
     star:   { bpm: 140, root: 65, sc: 'lyd', prog: [0, 1, 4, 3], rh: 'x---x.x.x---x...', bass: '0...0.2.0...1...', dr: ['x.......x.x.....', '....x.......x...', 'x.xxx.xxx.xxx.xx'], lead: 'bell', pad: 'pad' },
+    circuit: { bpm: 96, root: 57, sc: 'dor', prog: [0, 3, 5, 3], rh: 'x...x...x...x.x.', bass: '0...0...0...0...', dr: ['x.......x.......', '....x.......x...', '..x...x...x...x.'], lead: 'organ', perc: 'clap' },
     cheer:  { bpm: 104, root: 55, sc: 'mix', prog: [0, 0, 6, 3], rh: '....x.x.....x.x.', bass: '0.......0.......', dr: ['x.x.....x.x.....', '....x.......x...', '................'], lead: 'organ', perc: 'clap' },
     // 두뇌·퀴즈: 경쾌하고 또렷하게
     oe:     { bpm: 128, root: 64, sc: 'maj', prog: [0, 2, 3, 4], rh: 'x.x.xx.xx.x.x...', bass: '0..2..0.1..2..0.', dr: ['x.......x...x...', '....x.......x...', 'x...x...x...x...'], lead: 'pluck' },

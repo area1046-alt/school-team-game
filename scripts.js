@@ -155,15 +155,15 @@ star: [
  '그만! 우리 팀 호흡 어땠나요?',
  '가장 많이 모은 팀은 {선두팀}! 진짜 한마음이었어요!',
  '팀워크 최고! 다음은 {다음게임}!'],
-cheer: [
- '이번엔 우리 반 목소리 크기를 재 보겠습니다! 함성 대결!',
- '폰 마이크에 대고 크게 소리 지르면 소리 크기만큼 점수가 쌓여요. 녹음은 하지 않고 크기만 재니까 걱정 마세요! 마이크가 안 되는 폰은 응원 버튼이 나오니까 연타하면 돼요. 폰을 입에서 한 뼘 정도 떨어뜨려 주세요.',
- '마이크 허용 창이 뜨면 허용을 눌러 주세요. 우리 모둠 구호 하나 정해 볼까요? 다 같이 숨 크게 들이마시고!',
- '3, 2, 1! 소리 질러!',
- '더 크게! 우리 모둠 이름 외쳐요! 마지막 3초!',
- '그만! 귀가 얼얼하네요. 옆 반에서 놀러 올 것 같아요!',
- '오늘의 함성 왕 모둠은 {선두팀}! 목 아프게 외쳐 준 모두 고마워요. 물 한 모금씩 마셔요!',
- '목을 쉬게 해 주고, 머리를 써 볼까요? 다음은 {다음게임}!'],
+circuit: [
+ '이번엔 조용히 머리를 쓰는 시간! 회로 구조대입니다!',
+ '오락실 전기가 나갔어요. 회로판의 타일을 누르면 90도씩 돌아가요. 왼쪽 배터리에서 오른쪽 전구까지 전선을 이어서 불을 켜 주세요!',
+ '첫 판은 연습판이라 점수가 없어요. 천천히 돌려 보면서 감을 잡아요.',
+ '이제 진짜 회로예요! 판이 점점 커지고, 전구가 두 개인 판도 나와요.',
+ '전구 두 개는 T자 타일로 길을 나눠야 해요. 마지막 10초!',
+ '그만! 불을 켜 준 전기 기사님들 수고했어요!',
+ '가장 많이 복구한 모둠은 {선두팀}! 꼼꼼하게 계획한 친구들 최고!',
+ '전기가 돌아왔으니 다음 게임! {다음게임}!'],
 oe: [
  '수학 시간이 아닙니다, 게임 시간입니다! 홀짝 계산기!',
  '화면에 계산 문제가 나와요. 정답을 다 구할 필요는 없어요. 결과가 홀수면 홀, 짝수면 짝을 누르세요. 맞히면 1점, 틀리면 1점 깎여요.',
@@ -437,10 +437,10 @@ function autoProgram(minutes, form, mood, played) { // played: 이 행사에서 
   const pools = {
     warm: ['tap', 'odd', 'ten', 'rub', 'shake'],
     speed: ['mole', 'react', 'num', 'bal', 'rps', 'lemon', 'recycle', 'burger'],
-    brain: ['oe', 'lr', 'bomb', 'flash', 'safe', 'lines', 'piano', 'cho', 'bag'],
-    team: ['star'], all: ['cheer', 'beat', 'gugu'], tense: ['tower', 'meteor', 'kart', 'run', 'quiz', 'mugung']
+    brain: ['oe', 'lr', 'bomb', 'flash', 'safe', 'lines', 'piano', 'cho', 'bag', 'circuit'],
+    team: ['star'], all: ['beat', 'gugu'], tense: ['tower', 'meteor', 'kart', 'run', 'quiz', 'mugung']
   };
-  const moodBias = { fun: ['shake', 'rub', 'bal', 'cheer', 'rps', 'beat'], compete: ['react', 'num', 'tower', 'kart', 'quiz', 'meteor'], coop: ['star', 'cheer', 'gugu'], party: ['shake', 'cheer', 'beat', 'kart', 'run', 'bal', 'tap', 'mugung', 'burger'] }[mood] || [];
+  const moodBias = { fun: ['shake', 'rub', 'bal', 'rps', 'beat'], compete: ['react', 'num', 'tower', 'kart', 'quiz', 'meteor'], coop: ['star', 'gugu'], party: ['shake', 'beat', 'kart', 'run', 'bal', 'tap', 'mugung', 'burger'] }[mood] || [];
   const done = new Set(played || []), rnd = {}; Object.values(pools).flat().forEach(id => rnd[id] = Math.random()); // 누를 때마다 새로 섞어요
   const score = id => rnd[id] + (moodBias.includes(id) ? .45 : 0) - (done.has(id) ? 1 : 0);              // 분위기에 맞으면 조금 앞으로, 이미 한 게임은 뒤로
   const order = (arr) => [...arr].sort((a, b) => score(b) - score(a));
