@@ -504,6 +504,41 @@ TB.G = [
 { id: 'lemon', n: '과일 베기', u: '점', cat: '조작', icon: 'star', kind: 'speed', est: 3, dur: 25, d: '튀어오르는 과일을 **손가락으로 쓱 그어서 베기!** **연속으로 베면 콤보**, 3콤보부터 **보너스 점수**! **폭탄을 베면 -3점**. 점점 많이 올라와요', run(c) {
   const { cv, x, W, H } = c.canvas('<div class="msg" id="m">과일을 쓱 그어 보세요</div>'); cv.style.touchAction = 'none';
   const FR = [['#ff4b3e', '#ffd0c8'], ['#ffcc00', '#fff6c2'], ['#2fd18b', '#dcffe9'], ['#b36bff', '#eedfff'], ['#ff7a1a', '#ffe2c8']], G = H * 1.25;
+  /* 🍎 12/11 그림 고도화(과일 베기): 나무 도마 위 과일 시장. 사과·레몬·수박·자두·오렌지를 모양과 단면으로 구별하고, 폭탄은 심지가 타는 만화 폭탄.
+     자른 자리에는 과즙 자국이 잠깐 남아요. 판정(반지름 f.r)·점수는 그대로예요 */
+  const lay = (w, h, fn) => { const o = document.createElement('canvas'), d = devicePixelRatio || 1; o.width = w * d; o.height = h * d; const g = o.getContext('2d'); g.scale(d, d); fn(g); return o; };
+  const BOARD = lay(W, H, g => { const pw = Math.max(70, W / 5); for (let i = 0; i * pw < W + pw; i++) { const gr = g.createLinearGradient(i * pw, 0, i * pw + pw, 0); const b = [['#8a5a34', '#7a4c2a'], ['#94623a', '#83552f'], ['#7f5230', '#6f4527']][i % 3]; gr.addColorStop(0, b[0]); gr.addColorStop(1, b[1]); g.fillStyle = gr; g.fillRect(i * pw, 0, pw, H);
+      g.strokeStyle = '#00000022'; g.lineWidth = 1; for (let k = 0; k < 7; k++) { const xx = i * pw + 8 + k * pw / 7; g.beginPath(); g.moveTo(xx, 0); for (let yy = 0; yy <= H; yy += 30) g.lineTo(xx + Math.sin(yy / 50 + k + i) * 3, yy); g.stroke(); } g.fillStyle = '#00000040'; g.fillRect(i * pw + pw - 2, 0, 2, H); }
+    const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .75); v.addColorStop(0, '#0000'); v.addColorStop(1, '#0008'); g.fillStyle = v; g.fillRect(0, 0, W, H); });
+  const SKIN = [['#e8382e', '#9e1a16'], ['#ffd52e', '#d9a40a'], ['#2f9e4a', '#1d6a30'], ['#8a3fc4', '#55207f'], ['#ff8a1a', '#d4600a']], FLESH = ['#fff3d6', '#fff6a8', '#ff4f5e', '#ffd86b', '#ffb347'];
+  let splats = [];
+  const fruit = (k, r) => { const [c1, c2] = SKIN[k], g = x.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r * 1.05); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.beginPath();
+    if (k === 1) x.ellipse(0, 0, r * 1.15, r * .85, 0, 0, 7); else if (k === 0) { x.moveTo(0, -r * .7); x.bezierCurveTo(r * 1.2, -r * 1.2, r * 1.3, r * .6, 0, r); x.bezierCurveTo(-r * 1.3, r * .6, -r * 1.2, -r * 1.2, 0, -r * .7); } else x.arc(0, 0, r, 0, 7); x.fill();
+    if (k === 2) { x.strokeStyle = '#174f25'; x.lineWidth = r * .12; for (let j = -2; j <= 2; j++) { x.beginPath(); x.ellipse(0, 0, Math.abs(j) * r * .3 + r * .05, r, 0, 0, 7); x.stroke(); } }
+    if (k === 1) { x.fillStyle = c2; x.beginPath(); x.ellipse(r * 1.1, 0, r * .16, r * .12, 0, 0, 7); x.ellipse(-r * 1.1, 0, r * .16, r * .12, 0, 0, 7); x.fill(); }
+    if (k === 4) { x.fillStyle = '#00000022'; for (let j = 0; j < 9; j++) { const a = j * 2.3; x.beginPath(); x.arc(Math.cos(a) * r * .55, Math.sin(a) * r * .55, r * .05, 0, 7); x.fill(); } }
+    if (k === 3) { x.strokeStyle = '#ffffff33'; x.lineWidth = r * .08; x.beginPath(); x.arc(r * .1, 0, r * .8, -1.2, 1.2); x.stroke(); }
+    x.fillStyle = '#ffffff66'; x.beginPath(); x.ellipse(-r * .38, -r * .42, r * .26, r * .16, -.6, 0, 7); x.fill();
+    if (k === 0 || k === 4 || k === 3) { x.strokeStyle = '#5a3a1a'; x.lineWidth = Math.max(2, r * .1); x.lineCap = 'round'; x.beginPath(); x.moveTo(0, -r * .75); x.lineTo(r * .08, -r * 1.12); x.stroke(); x.lineCap = 'butt'; x.fillStyle = '#3fae4a'; x.beginPath(); x.ellipse(r * .32, -r * 1.05, r * .3, r * .13, -.5, 0, 7); x.fill(); } };
+  /* 조각: 실제로 그은 선(방향·위치) 그대로 잘라요. 선이 가운데를 지나면 반반, 가장자리를 지나면 큰 조각·작은 조각.
+     절단면은 과일마다 다르고(씨·과육 결·껍질 두께), 씨 위치와 과즙 방울은 자를 때마다 달라요 */
+  const piece = q => { const r = q.r, th = q.th, nx = Math.cos(th), ny = Math.sin(th), ux = -ny, uy = nx, L = r * 3, dc = q.dc, sg = q.sg;
+    x.save(); x.beginPath(); x.moveTo(nx * dc + ux * L, ny * dc + uy * L); x.lineTo(nx * dc - ux * L, ny * dc - uy * L); x.lineTo(nx * (dc + sg * L) - ux * L, ny * (dc + sg * L) - uy * L); x.lineTo(nx * (dc + sg * L) + ux * L, ny * (dc + sg * L) + uy * L); x.closePath(); x.clip();
+    x.save(); x.rotate(q.w); fruit(q.k, r); x.restore();
+    // 절단면: 자른 선을 따라 길쭉한 단면 (조각 쪽으로 살짝 기울어 보여요)
+    const hl = Math.sqrt(Math.max(0, r * r - dc * dc)) * (q.k === 1 ? 1.08 : 1), th2 = r * q.fz, cx = nx * (dc + sg * th2 * .55), cy = ny * (dc + sg * th2 * .55);
+    x.translate(cx, cy); x.rotate(th + Math.PI / 2); const rind = [.1, .12, .2, .08, .14][q.k];
+    x.fillStyle = q.k === 2 ? '#e9ffe9' : q.k === 1 ? '#fff7c2' : SKIN[q.k][0]; x.beginPath(); x.ellipse(0, 0, hl, th2, 0, 0, 7); x.fill();
+    const fg = x.createRadialGradient(0, 0, 1, 0, 0, hl); fg.addColorStop(0, FLESH[q.k]); fg.addColorStop(1, q.k === 2 ? '#ff2f45' : q.k === 0 ? '#ffe7b8' : FLESH[q.k]); x.fillStyle = fg; x.beginPath(); x.ellipse(0, 0, hl * (1 - rind), th2 * (1 - rind * 1.6), 0, 0, 7); x.fill();
+    if (q.k === 1 || q.k === 4) { x.strokeStyle = '#ffffffb0'; x.lineWidth = 1.1; for (let j = 0; j < q.seg; j++) { const a = j / q.seg * Math.PI * 2 + q.so; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * hl * .86, Math.sin(a) * th2 * .7); x.stroke(); } }
+    if (q.k === 0) { x.strokeStyle = '#e8c890'; x.lineWidth = 1; x.beginPath(); x.ellipse(0, 0, hl * .35, th2 * .45, 0, 0, 7); x.stroke(); }
+    if (q.k === 3) { x.fillStyle = '#9a4a24'; x.beginPath(); x.ellipse(q.seeds[0][0] * hl * .3, 0, hl * .2, th2 * .45, 0, 0, 7); x.fill(); }
+    if (q.k === 0 || q.k === 2) { x.fillStyle = '#2a1a10'; q.seeds.forEach(([a, b]) => { if (Math.abs(a) < .9) { x.beginPath(); x.ellipse(a * hl * (q.k === 0 ? .3 : .75), b * th2 * .5, Math.max(1.2, r * .05), Math.max(.8, r * .028), 0, 0, 7); x.fill(); } }); }
+    x.fillStyle = '#ffffff44'; x.beginPath(); x.ellipse(-hl * .3, -th2 * .25, hl * .25, th2 * .18, 0, 0, 7); x.fill();
+    x.restore(); };
+  const bombD = (r, tt) => { x.fillStyle = '#8a8f9e'; x.fillRect(-r * .28, -r * 1.12, r * .56, r * .3); const g = x.createRadialGradient(-r * .35, -r * .35, r * .1, 0, 0, r); g.addColorStop(0, '#5a5f70'); g.addColorStop(1, '#14151c'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill();
+    x.strokeStyle = '#ff5a5f'; x.lineWidth = r * .14; x.beginPath(); x.arc(0, 0, r * .62, 0, 7); x.stroke(); x.fillStyle = '#ff5a5f'; x.font = `900 ${r * .9}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', 0, r * .05); x.textBaseline = 'alphabetic';
+    x.strokeStyle = '#c9a46b'; x.lineWidth = r * .1; x.beginPath(); x.moveTo(0, -r * 1.1); x.quadraticCurveTo(r * .5, -r * 1.6, r * .7, -r * 1.35); x.stroke(); const sp = .6 + .4 * Math.sin(tt * 40); x.fillStyle = '#ffb020'; x.beginPath(); x.arc(r * .72, -r * 1.36, r * .2 * sp + r * .08, 0, 7); x.fill(); x.fillStyle = '#fff3c4'; x.beginPath(); x.arc(r * .72, -r * 1.36, r * .08, 0, 7); x.fill(); };
   let F = [], P = [], trail = [], s = 0, t = 0, acc = 0, last = performance.now(), down = 0, lp = null, ok = 0, boom = 0, flash = 0, combo = 0, lastCut = 0, best = 0, pops = [];
   const spawn = () => { const x0 = W * (.15 + .7 * c.r()), apex = H * (.12 + .3 * c.r()), vy = -Math.sqrt(2 * G * (H + 30 - apex)), bomb = c.r() < Math.min(.28, .08 + t * .008); F.push({ x: x0, y: H + 30, vx: (W / 2 - x0) * (.2 + c.r() * .5), vy, r: Math.min(W, H) * (.055 + c.r() * .02), k: bomb ? -1 : c.ri(FR.length), rot: 0 }); };
   const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -511,26 +546,26 @@ TB.G = [
   cv.onpointerdown = e => { down = 1; lp = pos(e); trail = [[...lp, performance.now()]]; try { cv.setPointerCapture(e.pointerId); } catch (er) {} };
   cv.onpointermove = e => {
     if (!down || c.paused()) return; const p = pos(e); trail.push([...p, performance.now()]);
-    for (const f of F) { if (f.cut || seg(lp, p, [f.x, f.y]) > f.r) continue; f.cut = 1; if (f.k < 0) { s -= 3; boom++; flash = 12; combo = 0; c.$('#m').textContent = '펑! -3점 (콤보 끊김)'; } else { const nw2 = performance.now(); combo = nw2 - lastCut < 700 ? combo + 1 : 1; lastCut = nw2; best = Math.max(best, combo); const bonus = combo >= 3 ? Math.min(3, combo - 2) : 0; s += 1 + bonus; ok++; if (ok % 10 === 0) pops.push({ x: W / 2, y: H * .45, t: `🎉 ${ok}개 돌파!`, life: 1.1 }); if (combo >= 2) { c.$('#m').textContent = `${combo}콤보!` + (bonus ? ` 보너스 +${bonus}` : ''); pops.push({ x: f.x, y: f.y, t: `${combo}콤보${bonus ? ' +' + (1 + bonus) : ''}`, life: .9 }); TB.tone(600 + combo * 70, .07, 0, .14); } const ang = Math.atan2(p[1] - lp[1], p[0] - lp[0]) + Math.PI / 2; for (const sg of [-1, 1]) P.push({ x: f.x, y: f.y, vx: f.vx + Math.cos(ang) * sg * 120, vy: f.vy * .3 + Math.sin(ang) * sg * 120 - 80, r: f.r, k: f.k, a: ang + (sg > 0 ? Math.PI : 0), life: 1.2 }); } c.score(s, s + '점'); }
+    for (const f of F) { if (f.cut || seg(lp, p, [f.x, f.y]) > f.r) continue; f.cut = 1; if (f.k < 0) { s -= 3; boom++; flash = 12; combo = 0; splats.push({ x: f.x, y: f.y, c: '#2a2a33', l: 1.4, b: [...Array(8)].map(() => [(Math.random() - .5) * f.r * 3, (Math.random() - .5) * f.r * 3, f.r * (.3 + Math.random() * .4)]) }); c.$('#m').textContent = '펑! -3점 (콤보 끊김)'; } else { const nw2 = performance.now(); combo = nw2 - lastCut < 700 ? combo + 1 : 1; lastCut = nw2; best = Math.max(best, combo); const bonus = combo >= 3 ? Math.min(3, combo - 2) : 0; s += 1 + bonus; ok++; if (ok % 10 === 0) pops.push({ x: W / 2, y: H * .45, t: `🎉 ${ok}개 돌파!`, life: 1.1 }); if (combo >= 2) { c.$('#m').textContent = `${combo}콤보!` + (bonus ? ` 보너스 +${bonus}` : ''); pops.push({ x: f.x, y: f.y, t: `${combo}콤보${bonus ? ' +' + (1 + bonus) : ''}`, life: .9 }); TB.tone(600 + combo * 70, .07, 0, .14); } const ang = Math.atan2(p[1] - lp[1], p[0] - lp[0]) + Math.PI / 2; splats.push({ x: f.x, y: f.y, c: FLESH[f.k], l: 1.6, b: [...Array(6)].map(() => [(Math.random() - .5) * f.r * 2, (Math.random() - .5) * f.r * 2, f.r * (.15 + Math.random() * .3)]) }); if (splats.length > 14) splats.shift(); const dc = Math.max(-f.r * .72, Math.min(f.r * .72, (lp[0] - f.x) * Math.cos(ang) + (lp[1] - f.y) * Math.sin(ang))), w0 = Math.sin(f.rot) * .35, seeds = [...Array(5)].map(() => [Math.random() * 2 - 1, Math.random() * 2 - 1]), seg = 6 + Math.floor(Math.random() * 4), so = Math.random() * 6, fz = .16 + Math.random() * .14;
+      for (const sg of [-1, 1]) { const big = sg * dc < 0 ? 1 : .7; P.push({ x: f.x, y: f.y, vx: f.vx + Math.cos(ang) * sg * 120 * (2 - big), vy: f.vy * .3 + Math.sin(ang) * sg * 120 * (2 - big) - 80, r: f.r, k: f.k, th: ang, dc, sg, w: w0, a: 0, sp: (Math.random() - .5) * 4 * (2 - big), seeds, seg, so, fz, life: 1.2 }); } } c.score(s, s + '점'); }
     lp = p;
   };
   cv.onpointerup = cv.onpointercancel = () => { down = 0; };
   c.every(() => {
     const nw = performance.now(), dt = Math.min(.05, (nw - last) / 1000); last = nw; if (c.paused()) return; t += dt; acc += dt;
     if (acc > Math.max(.32, 1.05 - t * .03)) { acc = 0; spawn(); if (t > 8 && c.r() < .4) spawn(); if (t > 16 && c.r() < .4) spawn(); }
-    x.fillStyle = flash > 0 ? '#5a1a1a' : '#3b2516'; flash = Math.max(0, flash - 1); x.fillRect(0, 0, W, H);
-    x.strokeStyle = '#ffffff10'; x.lineWidth = 2; for (let i = 1; i < 6; i++) { x.beginPath(); x.moveTo(0, H * i / 6); x.lineTo(W, H * i / 6 + 20); x.stroke(); }
+    x.drawImage(BOARD, 0, 0, W, H); splats = splats.filter(q => (q.l -= dt) > 0); splats.forEach(q => { x.globalAlpha = Math.min(.55, q.l * .5); x.fillStyle = q.c; q.b.forEach(([bx, by, br]) => { x.beginPath(); x.arc(q.x + bx, q.y + by, br, 0, 7); x.fill(); }); x.globalAlpha = 1; });
+    if (flash > 0) { x.fillStyle = `rgba(40,30,30,${flash / 24})`; x.fillRect(0, 0, W, H); } flash = Math.max(0, flash - 1);
     for (const f of F) { f.vy += G * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += dt * 2; if (f.cut) continue;
-      if (f.k < 0) { x.fillStyle = '#111'; x.beginPath(); x.arc(f.x, f.y, f.r, 0, 7); x.fill(); x.strokeStyle = '#ff4b3e'; x.lineWidth = 4; x.stroke(); x.fillStyle = '#ff4b3e'; x.font = `900 ${f.r}px sans-serif`; x.textAlign = 'center'; x.fillText('!', f.x, f.y + f.r * .35); }
-      else { x.fillStyle = FR[f.k][0]; x.beginPath(); x.arc(f.x, f.y, f.r, 0, 7); x.fill(); x.fillStyle = '#ffffff55'; x.beginPath(); x.arc(f.x - f.r * .35, f.y - f.r * .35, f.r * .3, 0, 7); x.fill(); x.fillStyle = '#2e7d32'; x.fillRect(f.x - 3, f.y - f.r - 8, 6, 10); } }
+      x.save(); x.translate(f.x, f.y); x.fillStyle = '#0003'; x.beginPath(); x.ellipse(f.r * .15, f.r * 1.05, f.r * .8, f.r * .18, 0, 0, 7); x.fill(); if (f.k < 0) bombD(f.r, t); else { x.rotate(Math.sin(f.rot) * .35); fruit(f.k, f.r); } x.restore(); }
     F = F.filter(f => !f.cut && f.y < H + 80 || (f.cut && false));
-    for (const p of P) { p.vy += G * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = FR[p.k][0]; x.beginPath(); x.arc(0, 0, p.r, 0, Math.PI); x.fill(); x.fillStyle = FR[p.k][1]; x.beginPath(); x.ellipse(0, 1, p.r * .85, p.r * .25, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
+    for (const p of P) { p.vy += G * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; p.a += p.sp * dt; x.save(); x.translate(p.x, p.y); x.rotate(p.a); piece(p); x.restore(); }
     P = P.filter(p => p.life > 0);
     if (combo >= 2) { x.fillStyle = '#16141dcc'; x.beginPath(); if (x.roundRect) x.roundRect(W - 118, 10, 108, 40, 20); else x.rect(W - 118, 10, 108, 40); x.fill(); x.fillStyle = '#ffd23f'; x.font = '400 24px "Black Han Sans",sans-serif'; x.textAlign = 'center'; x.fillText(`🔥 ${combo}콤보`, W - 64, 39); }
     x.fillStyle = '#ffffffcc'; x.font = '800 15px "Gothic A1",sans-serif'; x.textAlign = 'left'; x.fillText(`🍉 ${ok}개 · 최고 ${best}콤보`, 12, 26);
     pops = pops.filter(p => (p.life -= dt) > 0); pops.forEach(p => { p.y -= 60 * dt; x.globalAlpha = Math.min(1, p.life * 2); x.fillStyle = '#ffd23f'; x.font = '400 28px "Black Han Sans",sans-serif'; x.textAlign = 'center'; x.fillText(p.t, p.x, p.y); x.globalAlpha = 1; });
     if (combo && performance.now() - lastCut > 700) combo = 0;
-    trail = trail.filter(p => nw - p[2] < 180); if (trail.length > 1) { x.strokeStyle = '#ffffffdd'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); trail.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); }
+    trail = trail.filter(p => nw - p[2] < 180); if (trail.length > 1) { x.lineCap = 'round'; for (let i = 1; i < trail.length; i++) { const k2 = i / trail.length; x.strokeStyle = `rgba(220,245,255,${.25 + k2 * .7})`; x.lineWidth = 2 + k2 * 7; x.beginPath(); x.moveTo(trail[i - 1][0], trail[i - 1][1]); x.lineTo(trail[i][0], trail[i][1]); x.stroke(); } x.lineCap = 'butt'; } // 칼날 자국: 뒤로 갈수록 가늘고 흐려져요
   }, 16);
   c.time(25, () => c.done(s, `${s}점 (과일 ${ok}·최고 ${best}콤보)`));
 } },
