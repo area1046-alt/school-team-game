@@ -474,7 +474,7 @@ TB.G = [
   c.$('#b').onpointerdown = e => { e.preventDefault(); if (st !== 1 || c.paused()) return; stop(el()); };
   c.time(TOT, () => { if (st === 1) { st = 2; c.$('#t').textContent = '시간 끝'; c.fb('못 눌렀어요!', 'bad'); c.done(0, '못 누름'); } });
 } },
-{ id: 'beat', n: '박자왕', u: '점', cat: '리듬', icon: 'music', kind: 'all', est: 3, dur: 30, fixDur: 31, d: '**노래에 맞춰 누르는 4줄 리듬게임!** 징글벨·작은 별 같은 **다 아는 노래**가 나오고, 음표 하나하나가 노래의 멜로디예요. 음표가 **노란 선에 닿는 순간 그 줄을 탭**! 정확하면 퍼펙트, 콤보가 이어지면 점수가 쑥쑥 (무음 모드는 꺼 주세요)', run(c) {
+{ id: 'beat', n: '박자왕', u: '점', cat: '리듬', icon: 'music', kind: 'all', est: 3, dur: 30, fixDur: 31, d: '**노래에 맞춰 누르는 4줄 리듬게임!** 징글벨·작은 별 같은 **다 아는 노래**가 나오고, 음표 하나하나가 노래의 멜로디예요. 음표가 **노란 선에 닿는 순간 그 줄을 탭**! 정확하면 퍼펙트, 콤보가 이어지면 점수가 쑥쑥 (무음 모드는 꺼 주세요)', run(c) { let BEATBG = null;
   /* 곡은 저작권이 끝난 옛 노래. [음높이(MIDI), 길이(8분음표 개수)] */
   const SONGS = [
     ['징글벨', [[76,2],[76,2],[76,4],[76,2],[76,2],[76,4],[76,2],[79,2],[72,3],[74,1],[76,8],[77,2],[77,2],[77,3],[77,1],[77,2],[76,2],[76,2],[76,1],[76,1],[76,2],[74,2],[74,2],[76,2],[74,4],[79,4],[76,2],[76,2],[76,4],[76,2],[76,2],[76,4],[76,2],[79,2],[72,3],[74,1],[76,8],[77,2],[77,2],[77,3],[77,1],[77,2],[76,2],[76,2],[76,1],[76,1],[79,2],[79,2],[77,2],[74,2],[72,8]], [60, 60, 65, 60, 67, 60, 67, 60]],
@@ -507,12 +507,21 @@ TB.G = [
   c.every(() => { const T = now(), nw = performance.now(), dt = Math.min(.05, (nw - lastF) / 1000); lastF = nw;
     // 박자마다 배경이 살짝 숨 쉬어요
     const beatPh = T > 0 ? ((T - LEAD) / (e8 * 2)) % 1 : 1, pulse = T > LEAD - .1 && T < END + 1 ? Math.max(0, 1 - beatPh * 4) : 0;
-    x.fillStyle = '#100d1c'; x.fillRect(0, 0, W, H);
-    for (let l = 0; l < LN; l++) { x.fillStyle = l % 2 ? '#191428' : '#1d1730'; x.fillRect(l * lw + 2, 0, lw - 4, H); if (fl[l] > 0) { const g = x.createLinearGradient(0, hy, 0, 0); g.addColorStop(0, LC[l] + '88'); g.addColorStop(1, LC[l] + '00'); x.fillStyle = g; x.fillRect(l * lw + 2, 0, lw - 4, hy); fl[l] -= dt * 4; } }
-    x.fillStyle = `rgba(255,210,63,${.75 + pulse * .25})`; x.fillRect(0, hy - 3 - pulse * 2, W, 6 + pulse * 4);
-    for (let l = 0; l < LN; l++) { x.strokeStyle = LC[l]; x.lineWidth = 3; x.beginPath(); x.arc((l + .5) * lw, hy, Math.min(lw * .32, 28) + pulse * 3, 0, 7); x.stroke(); }
+    /* 🎤 12/11 그림 고도화(박자왕): 작은 라이브 무대. 위에서 조명이 비추고, 줄마다 바닥에 색 조명 레인, 판정선은 박자에 맞춰 숨쉬는 무대 앞 단.
+       음표는 진짜 음표 모양(머리 + 기둥)이라 색 없이도 보이고, 판정 타이밍·위치는 그대로예요 */
+    if (!BEATBG) BEATBG = (() => { const o = document.createElement('canvas'), d = devicePixelRatio || 1; o.width = W * d; o.height = H * d; const g = o.getContext('2d'); g.scale(d, d);
+      const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#07060f'); bg.addColorStop(.7, '#140f26'); bg.addColorStop(1, '#241a3a'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      [[.2, '#7f5cff'], [.5, '#ff4fa3'], [.8, '#25c7e8']].forEach(([fx, col]) => { const gr = g.createLinearGradient(W * fx, 0, W * fx, H * .8); gr.addColorStop(0, col + '33'); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.beginPath(); g.moveTo(W * fx - 6, 0); g.lineTo(W * fx + 6, 0); g.lineTo(W * fx + W * .22, H * .8); g.lineTo(W * fx - W * .22, H * .8); g.fill(); g.fillStyle = '#2b2b36'; g.fillRect(W * fx - 9, 0, 18, 8); g.fillStyle = col; g.fillRect(W * fx - 6, 8, 12, 3); });
+      return o; })();
+    x.drawImage(BEATBG, 0, 0, W, H);
+    for (let l = 0; l < LN; l++) { const lg = x.createLinearGradient(0, 0, 0, hy); lg.addColorStop(0, LC[l] + '00'); lg.addColorStop(1, LC[l] + '1c'); x.fillStyle = lg; x.fillRect(l * lw + 3, 0, lw - 6, hy); x.fillStyle = '#ffffff10'; x.fillRect(l * lw + 2, 0, 1, H); if (fl[l] > 0) { const g = x.createLinearGradient(0, hy, 0, 0); g.addColorStop(0, LC[l] + '88'); g.addColorStop(1, LC[l] + '00'); x.fillStyle = g; x.fillRect(l * lw + 2, 0, lw - 4, hy); fl[l] -= dt * 4; } }
+    { const sg = x.createLinearGradient(0, hy, 0, H); sg.addColorStop(0, '#3a2e55'); sg.addColorStop(1, '#1a1428'); x.fillStyle = sg; x.fillRect(0, hy, W, H - hy); }
+    x.shadowColor = '#ffd23f'; x.shadowBlur = 10 + pulse * 14; x.fillStyle = `rgba(255,210,63,${.75 + pulse * .25})`; x.fillRect(0, hy - 3 - pulse * 2, W, 6 + pulse * 4); x.shadowBlur = 0;
+    for (let l = 0; l < LN; l++) { const cx = (l + .5) * lw, rr = Math.min(lw * .32, 28) + pulse * 3; x.fillStyle = '#0006'; x.beginPath(); x.arc(cx, hy, rr, 0, 7); x.fill(); x.strokeStyle = LC[l]; x.lineWidth = 3; x.stroke(); x.fillStyle = LC[l] + '55'; x.beginPath(); x.arc(cx, hy, rr * .45, 0, 7); x.fill(); }
     for (const n of N) { if (!n.h && !n.x && T - n.t > .12) { n.x = 1; combo = 0; ms++; jt = { t: nw, l: n.l, k: 0 }; } if (n.h) continue; const y = hy - (n.t - T) * sp; if (y < -30 || y > H + 30) continue;
-      const cx = (n.l + .5) * lw, w = lw * .78; x.fillStyle = n.x ? '#444' : LC[n.l]; x.beginPath(); if (x.roundRect) x.roundRect(cx - w / 2, y - 13, w, 26, 12); else x.rect(cx - w / 2, y - 13, w, 26); x.fill(); if (!n.x) { x.fillStyle = '#ffffff66'; x.fillRect(cx - w / 2 + 8, y - 9, w - 16, 4); } }
+      const cx = (n.l + .5) * lw, hr = Math.min(lw * .26, 20), col = n.x ? '#555' : LC[n.l]; x.save(); x.translate(cx, y); if (!n.x) { x.shadowColor = col; x.shadowBlur = 12; }
+      x.fillStyle = col; x.beginPath(); x.ellipse(-hr * .15, 0, hr, hr * .74, -.35, 0, 7); x.fill(); x.shadowBlur = 0; x.fillRect(hr * .62, -hr * 2.3, Math.max(3, hr * .2), hr * 2.3); x.beginPath(); x.moveTo(hr * .62 + Math.max(3, hr * .2), -hr * 2.3); x.quadraticCurveTo(hr * 1.6, -hr * 1.8, hr * 1.2, -hr * 1.1); x.lineTo(hr * 1.1, -hr * 1.3); x.quadraticCurveTo(hr * 1.3, -hr * 1.8, hr * .62 + Math.max(3, hr * .2), -hr * 1.9); x.fill();
+      if (!n.x) { x.fillStyle = '#ffffff77'; x.beginPath(); x.ellipse(-hr * .45, -hr * .25, hr * .3, hr * .16, -.35, 0, 7); x.fill(); } x.restore(); }
     rings = rings.filter(r => { const a = 1 - (nw - r.t) / 380; if (a <= 0) return false; x.strokeStyle = r.c; x.globalAlpha = a; x.lineWidth = 5 * a + 1; x.beginPath(); x.arc(r.x, hy, (r.big ? 26 : 18) + (1 - a) * (r.big ? 60 : 38), 0, 7); x.stroke(); x.globalAlpha = 1; return true; });
     parts = parts.filter(p => { p.life -= dt * 1.8; if (p.life <= 0) return false; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; x.globalAlpha = p.life; x.fillStyle = p.c; x.fillRect(p.x - 3, p.y - 3, 6, 6); x.globalAlpha = 1; return true; });
     if (combo >= 4) { x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = combo >= 20 ? '#ffd23f' : '#ffffffcc'; x.font = `400 ${Math.min(64, 30 + combo)}px "Black Han Sans",sans-serif`; x.globalAlpha = .9; x.fillText(combo + ' COMBO', W / 2, H * .3); x.globalAlpha = 1; }
