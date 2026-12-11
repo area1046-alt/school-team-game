@@ -1414,7 +1414,15 @@ TB.G = [
 { id: 'cho', n: '초성 퀴즈', cat: '퀴즈', icon: 'quiz', kind: 'brain', est: 4, dur: 60, d: '**초성을 보고 단어 맞히기** (사자성어도 나와요). 몇 글자인지 바로 보이고, **4초 뒤 힌트**, **8초 뒤 두 번째 힌트**, **12초 뒤 첫 글자**, **18초 뒤 마지막 글자**가 열려요. 모르면 패스 (문제는 진행자가 바꿀 수 있어요)', run(c) {
   const base = Array.isArray(c.content) && c.content.length ? c.content : TB.WORDS; let s = 0, list = c.shuf(base), k = 0, ps = 0, no = 0, t0 = 0;
   TB.shell(c, `초성을 보고 <b style="color:#ffd23f">단어를 입력</b>해요 · <b style="color:#2fd18b">4초·8초 힌트</b> · 12초 첫 글자 · 18초 마지막 글자 · 모르면 패스`,
-    `<div style="display:flex;justify-content:space-between;width:100%;font:800 15px 'Gothic A1';color:#a59fba"><span id="no">1번 문제</span><span id="len"></span></div>
+    `<style>/* 🔤 12/11 그림 고도화(초성 퀴즈): 글자 퍼즐 쇼 보드. 초성은 뒤집히는 나무 글자판, 열린 글자는 초록 판으로 뒤집혀요. 힌트는 쪽지 카드 */
+      #q span{position:relative;background:linear-gradient(#f3e2c0,#d9bf8f)!important;border:0!important;color:#4a3420!important;box-shadow:0 5px 0 #8a6a3e,0 8px 10px #0006,inset 0 2px 0 #fff8;border-radius:10px!important}
+      #q span.op{background:linear-gradient(#5fe3a1,#26b673)!important;color:#0c3a24!important;box-shadow:0 5px 0 #137a4a,0 8px 10px #0006;animation:chf .35s}
+      #q span::after{content:'';position:absolute;left:6px;right:6px;top:50%;height:1px;background:#0000001a}
+      @keyframes chf{from{transform:rotateX(90deg)}to{transform:none}}
+      #hb{background:#fff7e0!important;color:#3b2c16;box-shadow:0 6px 12px #0006;transform:rotate(-.6deg);border-radius:6px!important}
+      #hb b{color:#c2410c!important}#hb span{color:#7a6a50!important}
+      @media (prefers-reduced-motion:reduce){#q span.op{animation:none}}
+    </style><div style="display:flex;justify-content:space-between;width:100%;font:800 15px 'Gothic A1';color:#a59fba"><span id="no">1번 문제</span><span id="len"></span></div>
      <div id="q" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div>
      <div id="hb" style="width:100%;max-width:440px;background:#ffffff0d;border-radius:14px;padding:10px 12px;text-align:center;font:800 clamp(17px,4.6vw,21px) 'Gothic A1';line-height:1.5;min-height:3.2em;display:grid;place-items:center"></div>
      <div class="gs-meter" aria-hidden="true"><i id="hm" style="width:0;transition:width .2s linear"></i></div>
@@ -1422,7 +1430,7 @@ TB.G = [
      <div class="gs-sub" id="m">맞힌 단어 0개</div>`);
   const a = c.$('#a'); a.focus();
   const cur = () => list[k], word = () => cur().w, plain = () => word().replace(/\s/g, '');
-  const tiles = (open1, openL) => { const w = word(), cs = [...TB.cho(w)], nL = cs.filter(ch => ch !== ' ').length; let wi = 0; c.$('#q').innerHTML = cs.map((ch, i) => { if (ch === ' ') return '<i style="width:12px"></i>'; const real = w[i], idx = wi++, show = (open1 && idx === 0) || (openL && nL >= 3 && idx === nL - 1) ? real : ch; return `<span style="min-width:clamp(46px,13vw,64px);padding:6px 4px;border-radius:14px;background:${show !== ch ? '#2fd18b22' : '#262233'};border:2px solid ${show !== ch ? '#2fd18b' : '#3a3550'};font:400 clamp(32px,10vw,48px) 'Black Han Sans';color:${show !== ch ? '#2fd18b' : '#ffd23f'};text-align:center">${TB.esc(show)}</span>`; }).join(''); };
+  const tiles = (open1, openL) => { const w = word(), cs = [...TB.cho(w)], nL = cs.filter(ch => ch !== ' ').length; let wi = 0; c.$('#q').innerHTML = cs.map((ch, i) => { if (ch === ' ') return '<i style="width:12px"></i>'; const real = w[i], idx = wi++, show = (open1 && idx === 0) || (openL && nL >= 3 && idx === nL - 1) ? real : ch; return `<span class="${show !== ch ? 'op' : ''}" style="min-width:clamp(46px,13vw,64px);padding:6px 4px;font:400 clamp(32px,10vw,48px) 'Black Han Sans';text-align:center">${TB.esc(show)}</span>`; }).join(''); };
   const hintText = (two) => { const it = cur(); if (!it.h) return '💡 힌트가 없는 문제예요 · 곧 첫 글자가 나와요'; return '💡 힌트: <b style="color:#ffd23f">' + TB.esc(it.h) + '</b>' + (two && it.h2 ? '<br>💡 힌트 2: <b style="color:#ffd23f">' + TB.esc(it.h2) + '</b>' : ''); };
   let step = 0;
   const q = () => { if (k >= list.length) { list = c.shuf(base); k = 0; } no++; step = 0; t0 = performance.now(); tiles(false);
@@ -1444,9 +1452,15 @@ TB.G = [
 { id: 'quiz', n: '상식 퀴즈', cat: '퀴즈', icon: 'quiz', kind: 'tense', est: 5, dur: 60, d: '객관식·OX 상식 문제를 **최대한 많이 맞히기**. 틀리면 정답과 해설이 나와요', run(c) {
   const base = Array.isArray(c.content) && c.content.length ? c.content : TB.QUIZ, Q = c.shuf(base); let k = 0, s = 0, w = 0, lock = 0, st = 0;
   TB.shell(c, `문제를 읽고 <b style="color:#ffd23f">정답을 골라요</b> · 틀리면 정답과 해설을 보여 줘요`,
-    `<div style="display:flex;justify-content:space-between;width:100%;font:800 14px 'Gothic A1';color:#a59fba"><span id="no">1번 문제</span><span id="sc">✔ 0 · ✘ 0</span></div>
-     <div class="qq" id="q" style="width:100%;background:#ffffff0d;border-radius:18px;padding:18px 14px;line-height:1.55"></div><div class="opts one" id="o" style="width:100%"></div><div class="gs-sub" id="x" style="min-height:2.6em;line-height:1.5">&nbsp;</div>`);
-  const show = () => { const it = Q[k % Q.length], ox = it.w.length === 1 && /^[OX]$/.test(it.a); c.$('#no').textContent = `${k + 1}번 문제`; c.$('#q').textContent = it.q; const op = ox ? ['O', 'X'] : c.shuf([it.a, ...it.w]); c.$('#o').className = 'opts ' + (ox ? 'ox' : 'one'); c.$('#o').innerHTML = op.map((v, i) => `<button data-v="${TB.esc(v)}" style="min-height:${ox ? 110 : 60}px;${ox ? `font:400 48px 'Black Han Sans';color:#fff;background:${v === 'O' ? '#3d8bff' : '#ff5a5f'}` : 'text-align:left;padding:12px 16px'}">${ox ? v : `<b style="color:#ffd23f;margin-right:8px">${i + 1}</b>` + TB.esc(v)}</button>`).join(''); c.$('#x').textContent = ' '; };
+    `<style>/* 🎤 12/11 그림 고도화(상식 퀴즈): 차분한 퀴즈쇼 무대. 문제는 Q 배지가 달린 큰 카드, 보기는 번호 원판이 달린 발판, O·X는 동그라미·엑스 모양 */
+      .qz-card{position:relative;width:100%;border-radius:20px;padding:26px 16px 18px!important;background:linear-gradient(#2b2a4a,#1b1a30)!important;box-shadow:inset 0 0 0 2px #7f8cff44,0 10px 18px #0007;text-align:center}
+      .qz-card::before{content:'Q';position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:400 18px 'Black Han Sans';color:#1b1a30;background:#ffd23f;box-shadow:0 3px 0 #0005}
+      #o.one button{border-radius:999px!important;background:linear-gradient(#2c2a46,#201e34)!important;box-shadow:inset 0 0 0 1.5px #7f8cff44,0 4px 0 #0005;display:flex;align-items:center}
+      #o.one button b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffd23f;color:#1b1a30!important;flex:none}
+      #o.ox button{border-radius:22px!important;position:relative;box-shadow:0 6px 0 #0006,inset 0 2px 0 #ffffff44}
+    </style><div style="display:flex;justify-content:space-between;width:100%;font:800 14px 'Gothic A1';color:#a59fba"><span id="no">1번 문제</span><span id="sc">✔ 0 · ✘ 0</span></div>
+     <div class="qq qz-card" id="q" style="line-height:1.55"></div><div class="opts one" id="o" style="width:100%"></div><div class="gs-sub" id="x" style="min-height:2.6em;line-height:1.5">&nbsp;</div>`);
+  const show = () => { const it = Q[k % Q.length], ox = it.w.length === 1 && /^[OX]$/.test(it.a); c.$('#no').textContent = `${k + 1}번 문제`; c.$('#q').textContent = it.q; const op = ox ? ['O', 'X'] : c.shuf([it.a, ...it.w]); c.$('#o').className = 'opts ' + (ox ? 'ox' : 'one'); c.$('#o').innerHTML = op.map((v, i) => `<button data-v="${TB.esc(v)}" style="min-height:${ox ? 110 : 60}px;${ox ? `font:400 48px 'Black Han Sans';color:#fff;background:${v === 'O' ? '#3d8bff' : '#ff5a5f'}` : 'text-align:left;padding:12px 16px'}">${ox ? (v === 'O' ? '<svg viewBox="0 0 60 60" width="56" height="56" aria-label="O"><circle cx="30" cy="30" r="20" fill="none" stroke="#fff" stroke-width="9"/></svg>' : '<svg viewBox="0 0 60 60" width="56" height="56" aria-label="X"><path d="M14 14L46 46M46 14L14 46" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg>') : `<b style="color:#ffd23f;margin-right:8px">${i + 1}</b>` + TB.esc(v)}</button>`).join(''); c.$('#x').textContent = ' '; };
   c.$('#o').onpointerdown = e => { const b = e.target.closest('button'); if (!b || lock || c.paused()) return; lock = 1; const it = Q[k % Q.length], ok = b.dataset.v === it.a;
     if (ok) { s++; st++; c.fb(st >= 3 ? `🔥 ${st}문제 연속 정답!` : '정답!', st >= 3 ? 'gold' : 'good'); TB.tone(990, .08); } else { w++; st = 0; c.fb('아쉬워요!', 'bad'); c.ar.querySelectorAll('#o button').forEach(x => { if (x.dataset.v === it.a) { x.style.background = '#2fd18b'; x.style.color = '#fff'; } }); }
     c.score(s, s + '문제'); c.$('#sc').textContent = `✔ ${s} · ✘ ${w}`; b.style.background = ok ? '#2fd18b' : '#ff4b3e'; b.style.color = '#fff';
