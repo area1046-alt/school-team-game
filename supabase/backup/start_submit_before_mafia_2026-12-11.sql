@@ -1,0 +1,3 @@
+-- 마피아 추가 전 (2026-12-11): stg_start 길이 상한 300초, stg_submit server_only 목록
+-- stg_start: ... greatest(5,least(300,p_duration)) ... (2곳)
+-- stg_submit: if s.game_id in ('luck', 'vs', 'gun', 'swap', 'loyal', 'sum21') then return ... 'server_only'

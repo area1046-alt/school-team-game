@@ -14,7 +14,7 @@ const API = {
      stgp-코드 = 학생이 보내는 진행 상황 (진행자·전광판만 받음 — 학생 폰은 구독하지 않고 보내기만 해요)
      stgm-코드-키 = 전광판 전용 (학생 화면 갤러리·별잡기 고속 데이터). 진행 교사가 발급한 단기 만료 전광판 키를 아는 화면만 받아요
      메시지가 모든 학생 폰에 퍼지면 무료 요금제의 초당 메시지 한도를 넘어 신호가 버려져서, 필요한 화면만 받게 나눴어요 */
-  HOST_EV: { ping: 1, spy: 1, star: 1, runs: 1, luck: 1, vs: 1, gun: 1, hfix: 1, ckst: 1, swap: 1 },
+  HOST_EV: { ping: 1, spy: 1, star: 1, runs: 1, luck: 1, vs: 1, gun: 1, hfix: 1, ckst: 1, swap: 1, mf: 1 },
   TV_EV: { mirror: 1, star: 1, gun: 1, ckst: 1, swap: 1 },
   channel(code, handlers, onStatus, opts) {
     opts = opts || {};

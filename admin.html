@@ -6,7 +6,7 @@
 <title>진행자 · 우리반 오락실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612111100">
+<link rel="stylesheet" href="style.css?v=202612111300">
 <style>
 .danger-zone{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 8px;border:1px dashed #ff5a5f88;border-radius:10px}
 .danger-txt{color:#ff8a8e!important}
@@ -157,11 +157,11 @@ canvas#arena{width:100%;aspect-ratio:5/3;border-radius:14px;background:#0b0a1a;d
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="config.js?v=202612111100"></script>
-<script src="games.js?v=202612111100"></script>
-<script src="scripts.js?v=202612111100"></script>
-<script src="api.js?v=202612111100"></script>
-<script src="fit.js?v=202612111100"></script>
+<script src="config.js?v=202612111300"></script>
+<script src="games.js?v=202612111300"></script>
+<script src="scripts.js?v=202612111300"></script>
+<script src="api.js?v=202612111300"></script>
+<script src="fit.js?v=202612111300"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], E = TB.esc, LS = API.LS;
@@ -668,7 +668,7 @@ setInterval(async () => { const s = ST && ST.session, V = s && TB.VOTE[s.game]; 
   const t = (API.now() - s.start) / 1000; if (t < 0 || t > V.R * V.L + 4) return; if (Date.now() - BALB.at < 800) return;
   BALB.busy = true; BALB.at = Date.now();
   try { const P = TB.votePh(s.game, t), r = P.r, closed = i => i < r || (i === r && (P.ph === 'end' || (P.ph === 'show' && P.off >= V.T + V.V + .3)));
-    if (s.game === 'sum21' && (!BALB.meta || BALB.meta.sid !== s.id)) { const m = await API.rpc('stg_vote_meta', { p_session: s.id }); BALB.meta = { sid: s.id, m: (m && m.m) || {} }; }
+    if ((s.game === 'sum21' || s.game === 'loyal') && (!BALB.meta || BALB.meta.sid !== s.id)) { const m = await API.rpc('stg_vote_meta', { p_session: s.id }); BALB.meta = { sid: s.id, m: (m && m.m) || {} }; }
     let msg;
     if (s.game === 'vs') { const all = await API.rpc('stg_bal_tally', { p_session: s.id }) || []; msg = { sid: s.id, t: all.map((x, i) => closed(i) ? x : null), r, n: all[r] ? (+all[r][0] + +all[r][1]) : 0 }; }
     else { const all = await API.rpc('stg_vote_tally', { p_session: s.id }) || []; msg = { sid: s.id, v: all.map((x, i) => closed(i) ? x : null), r, n: all[r] ? +all[r].n : 0, m: BALB.meta && BALB.meta.sid === s.id ? BALB.meta.m : null }; }
@@ -686,6 +686,15 @@ setInterval(async () => { const s = ST && ST.session; if (!EV || !s || s.game !=
     if (API.now() >= P.R + 1500 && !$('#swgo')) { const b = document.createElement('button'); b.id = 'swgo'; b.className = 'pri'; b.textContent = '⏭ 결과로 넘어가기 (스페이스바)'; b.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;min-height:64px;padding:0 28px;font:400 24px "Black Han Sans";box-shadow:0 8px 30px #0008'; b.onclick = () => swapGo(); document.body.appendChild(b); API.toast('점수가 바뀌었어요! 결과를 충분히 보여 준 뒤 스페이스바를 누르세요'); }
     return; } if (API.now() < P.R || SWAPB) return; SWAPB = 1; // 바꿀 순간 전에는 아무것도 하지 않아요
   try { const v = await API.rpc('stg_swap_roll', { p_session: s.id }); if (v && CH) { CH.send('swap', { sid: s.id, v }); CH.sendTV && CH.sendTV('swap', { sid: s.id, v }); } ping(); await refresh(); API.toast('🔀 체인지! 누적 점수가 바뀌었어요 (결과 취소로 되돌릴 수 있어요)'); } catch (e) { API.toast(API.err(e)); } finally { SWAPB = 0; } }, 200);
+/* 🕶️ 마피아: 1초마다 서버에 '지난 단계 처리'를 부탁해요(역할 배정·밤 결과·투표 결과). 바뀌면 상태를 다시 받아 폰·전광판에 공개 정보만 보내요.
+   승부가 나면 20초 동안 정체 공개를 보여 준 뒤 종료 */
+let MFB = 0, MFAT = 0;
+setInterval(async () => { const s = ST && ST.session; if (!EV || !s || s.game !== 'mafia' || s.status !== 'playing' || MFB) return; MFB = 1;
+  try { const r = await API.rpc('stg_mafia_tick', { p_session: s.id });
+    if (r && r.changed) { await refresh(); const s2 = ST && ST.session; if (CH && s2 && s2.content && s2.content.mf) CH.send('mf', { sid: s2.id, mf: s2.content.mf }); ping(); }
+    else if (CH && Date.now() - MFAT > 4000 && s.content && s.content.mf) { MFAT = Date.now(); CH.send('mf', { sid: s.id, mf: s.content.mf }); } // 늦게 들어온 화면도 맞춰요
+    const W = ST && ST.session && ST.session.content && ST.session.content.mf; if (W && W.win && API.now() > (+W.winAt || 0) + 20000 && !autoClosed[s.id]) { autoClosed[s.id] = 1; try { await API.rpc('stg_close', { p_session: s.id }); ping(); await refresh(); API.toast('마피아 게임이 끝났어요'); } catch (e) { delete autoClosed[s.id]; } }
+  } catch (e) {} finally { MFB = 0; } }, 1000);
 let SWAPB = 0;
 /* 점수 바꾸기 결과 → 종료 (진행자가 직접 넘겨요) */
 async function swapGo() { const s = ST && ST.session; if (!s || s.game !== 'swap' || s.status !== 'playing' || !(s.content && s.content.swap) || SWAPB) return false; SWAPB = 1; autoClosed[s.id] = 1;
@@ -806,7 +815,8 @@ async function confirmRes(manual) {
   try {
     if (s.game === 'gun') { const rows = (gsim && gsim.sid === s.id) ? gunRows(s) : LS.get('stg_gun_' + s.id, []); await locked('딱총 서바이벌 순위를 저장하는 중…', () => API.rpc('stg_gun_result', { p_session: s.id, p_rows: rows })); }
     if (s.game === 'vs') await locked('밸런스 게임 점수를 계산하는 중…', () => API.rpc('stg_bal_score', { p_session: s.id })); // 다수파 점수는 서버가 계산해요
-    if (s.game === 'loyal' || s.game === 'sum21') await locked('투표 점수를 계산하는 중…', () => API.rpc('stg_vote_score', { p_session: s.id })); // 의리게임·합계 21 점수도 서버가 계산해요
+    if (s.game === 'loyal' || s.game === 'sum21') await locked('투표 점수를 계산하는 중…', () => API.rpc('stg_vote_score', { p_session: s.id }));
+    if (s.game === 'mafia') await locked('마피아 점수를 계산하는 중…', () => API.rpc('stg_mafia_score', { p_session: s.id })); // 의리게임·합계 21 점수도 서버가 계산해요
     let raw = null; if (TB.byId(s.game).team) { raw = (sim && sim.sid === s.id) ? sim.cnt : LS.get('stg_star_' + s.id, {}); stopSim(); if (Object.keys(raw).some(k => k[0] === 'g')) { const tot = Object.values(raw).reduce((a, v) => a + (+v || 0), 0); raw = { [ST.teams[0].idx]: tot }; } }
     if (!raw) { const fl = await locked('기록을 확인하는 중…', () => API.rpc('stg_review', { p_session: s.id }));
       // 자동 넘기기 중이고 확인할 의심 기록이 없으면 바로 확정해요 (있으면 선생님이 보고 고르도록 창을 띄워요)
